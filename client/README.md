@@ -71,3 +71,35 @@ export default defineConfig([
   },
 ])
 ```
+src/
+├── assets/                 # Static assets (images, fonts, global CSS)
+├── components/             # Shared UI components (Buttons, Inputs, Modals, Loaders)
+│   ├── common/             # Truly generic components
+│   └── layout/             # Layout components (Header, Sidebar, Footer)
+├── config/                 # App configuration
+│   └── roles.js            # Define ROLES constants (SUPER_ADMIN, ADMIN, SUB_ADMIN)
+├── features/               # CORE LOGIC: Each functional requirement gets a folder
+│   ├── auth/               # Login, Forgot Password, AuthSlice
+│   ├── analytics/          # Analytics charts, data visualization
+│   ├── certification/      # Certificate CRUD, verification logic
+│   ├── company/            # Company management (Super Admin specific)
+│   ├── crew/               # Crew lists, profiles, onboarding
+│   └── meetings/           # Scheduler, calendar views
+├── hooks/                  # Global custom hooks (useAuth, useDebounce)
+├── layouts/                # Wrapper layouts
+│   ├── AuthLayout.jsx      # Layout for login/signup pages
+│   └── DashboardLayout.jsx # The main shell (Sidebar + Header + Outlet)
+├── pages/                  # Route entry points (lazy loaded)
+│   ├── DashboardHome.jsx
+│   ├── CrewPage.jsx
+│   └── ...
+├── routes/                 # Routing logic
+│   ├── AppRoutes.jsx       # Main router setup
+│   ├── ProtectedRoute.jsx  # HOC to check authentication
+│   └── RoleRoute.jsx       # HOC to check specific role permissions
+├── services/               # API configuration (Axios or RTK Query base setup)
+│   └── api.js
+├── store/                  # Redux Store Configuration
+│   ├── rootReducer.js      # Combine all feature slices here
+│   └── store.js            # Main store setup
+└── utils/                  # Helper functions (date formatters, validators)

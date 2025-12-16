@@ -1,16 +1,15 @@
 
 
 import './App.css'
+import Header from './components/layout/Header'
 
 function App() {
 
 
   return (
     <div>
+      <Header/>
       
-      <div className="bg-red-500 text-white">
-        Admin dashboard
-      </div>
       
     </div>
   )
