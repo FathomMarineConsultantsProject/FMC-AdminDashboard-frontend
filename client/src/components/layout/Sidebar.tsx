@@ -97,7 +97,7 @@ const Sidebar: React.FC = () => {
                                 <span className="transition-colors duration-200 shrink-0 group-hover:text-[#FFA45D]">
                                     {menu.icon}
                                 </span>
-                                <span className={`transition-all duration-300 ${!open ? "opacity-0 translate-x-28 absolute" : "opacity-100 translate-x-0 relative"}`}>
+                                <span className={`transition-all duration-300  ${!open ? "opacity-0 translate-x-28 absolute" : "opacity-100 translate-x-0 relative"}`}>
                                     {menu.title}
                                 </span>
                             </button>
