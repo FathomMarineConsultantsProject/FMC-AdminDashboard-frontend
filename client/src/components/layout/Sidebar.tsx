@@ -53,16 +53,11 @@ const Sidebar: React.FC = () => {
 
     return (
         <div
-            // CHANGED: Calculated height to account for header (approx 80px)
             className={`${open ? "w-72" : "w-20"} h-[calc(100vh-80px)] sticky top-[80px] duration-300 transition-all ease-in-out flex flex-col shrink-0 shadow-2xl z-40`}
             style={{ background: `linear-gradient(160deg, ${colors.nileBlue} 0%, ${colors.pine} 100%)` }}
         >
-            
-            {/* SECTION 1: STICKY TOP TOGGLE 
-            This is the "Top Section" you requested. It stays at the top.
-            */}
+            {/* STICKY TOP TOGGLE */}
             <div className={`flex items-center p-4 sticky top-0 z-10 ${open ? "justify-end" : "justify-center"}`} 
-                 // Added background color here so content doesn't scroll visibly "behind" it
                 style={{ background: colors.nileBlue }}>
                 <button
                     onClick={() => setOpen(!open)}
@@ -78,7 +73,7 @@ const Sidebar: React.FC = () => {
                 </button>
             </div>
 
-            {/* SECTION 2: SCROLLABLE MENU */}
+            {/* SCROLLABLE MENU */}
             <div className='flex-1 overflow-y-auto overflow-x-hidden no-scrollbar px-3 pb-4'>
 
                 {/* Main Section Header */}
@@ -92,18 +87,14 @@ const Sidebar: React.FC = () => {
                     {mainMenus.map((menu, index) => (
                         <li key={index}>
                             <button
-                                className={`flex items-center gap-x-4 p-3 text-sm font-medium rounded-xl cursor-pointer w-full text-left transition-all duration-200 group relative overflow-hidden whitespace-nowrap ${!menu.active && 'text-slate-300 hover:bg-white/10 hover:text-white'
-                                    }`}
+                                className={`flex items-center gap-x-4 p-3 text-sm font-medium rounded-xl cursor-pointer w-full text-left transition-all duration-200 group relative overflow-hidden whitespace-nowrap ${!menu.active && 'text-slate-300 hover:bg-white/10 hover:text-white'}`}
                                 style={menu.active ? {
                                     backgroundColor: colors.pine,
                                     color: 'white',
                                     borderLeft: `4px solid ${colors.sunsetOrange}`
                                 } : {}}
                             >
-                                <span
-                                    className="transition-colors duration-200 shrink-0 group-hover:text-white"
-                                    style={menu.active ? { color: colors.tangerine } : {}}
-                                >
+                                <span className="transition-colors duration-200 shrink-0 group-hover:text-[#FFA45D]">
                                     {menu.icon}
                                 </span>
                                 <span className={`transition-all duration-300 ${!open ? "opacity-0 translate-x-28 absolute" : "opacity-100 translate-x-0 relative"}`}>
@@ -116,7 +107,7 @@ const Sidebar: React.FC = () => {
 
                 {/* Management Section Header */}
                 <div className={`transition-all duration-300 overflow-hidden ${!open ? "h-0 opacity-0" : "h-auto opacity-80"}`}>
-                    <h1 className="text-xs font-bold uppercase tracking-widest mb-3 mt-8 pl-2" style={{ color: colors.seaGreen }}>
+                    <h1 className="text-xs font-bold uppercase tracking-widest mb-2 mt-4 pl-2" style={{ color: colors.seaGreen }}>
                         Management
                     </h1>
                 </div>
@@ -137,10 +128,25 @@ const Sidebar: React.FC = () => {
                 </ul>
             </div>
 
-            {/* SECTION 3: USER PROFILE 
-            */}
+            {/* --- SIGN OUT  --- */}
+            <div className='p-2 border-t border-white/10'>
+                <button 
+                    className={`w-full flex items-center gap-x-4 p-3 text-sm font-medium rounded-xl transition-colors duration-200 group overflow-hidden ${!open ? "justify-center" : ""} text-red-400 hover:bg-red-500/10 hover:text-red-300`}
+                >
+                    <span className="shrink-0">
+                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12" />
+                        </svg>
+                    </span>
+                    <span className={`whitespace-nowrap transition-all duration-300 ${!open ? "opacity-0 translate-x-28 absolute" : "opacity-100 translate-x-0 relative"}`}>
+                        Sign out
+                    </span>
+                </button>
+            </div>
+
+            {/* USER PROFILE */}
             <div
-                className={`flex items-center gap-x-4 p-4 rounded-xl cursor-pointer transition-all duration-300 whitespace-nowrap overflow-hidden shrink-0 mt-auto border-t border-white/10 ${!open ? "justify-center bg-transparent" : "bg-[#01585b] hover:bg-[#014f52]"}`}
+                className={`flex items-center gap-x-4 p-4 rounded-xl cursor-pointer transition-all duration-300 whitespace-nowrap overflow-hidden shrink-0 mt-auto ${!open ? "justify-center bg-transparent" : "bg-[#01585b] hover:bg-[#014f52]"}`}
             >
                 <div className="w-9 h-9 rounded-full border-2 bg-slate-200 shrink-0 overflow-hidden" style={{ borderColor: colors.seaGreen }}>
                     <img src="https://www.gravatar.com/avatar/?d=mp" alt="user" />
