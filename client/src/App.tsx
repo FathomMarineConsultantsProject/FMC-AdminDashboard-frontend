@@ -5,17 +5,14 @@ import Sidebar from './components/layout/Sidebar'
 function App() {
 
   return (
-    // 1. Top Level Container: Flex Column (Header Top, Body Bottom)
+    
     <div className='flex flex-col h-screen bg-gray-50 overflow-hidden'>
       
-      {/* 2. Header: Now spans full width at the very top */}
       <Header/>
 
-      {/* 3. Body Container: Flex Row (Sidebar Left | Content Right) */}
-      {/* 'flex-1' ensures this section takes up all remaining height below the header */}
       <div className='flex flex-1 overflow-hidden relative'>
         
-        {/* Sidebar: Sits on the left, below the header */}
+        {/* Sidebar */}
         <Sidebar/>
 
         {/* Main Content: Sits on the right */}
@@ -26,9 +23,7 @@ function App() {
               
               {/* Example content */}
               <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div className="h-40 bg-white rounded-xl shadow-sm border border-slate-200"></div>
-                  <div className="h-40 bg-white rounded-xl shadow-sm border border-slate-200"></div>
-                  <div className="h-40 bg-white rounded-xl shadow-sm border border-slate-200"></div>
+                
               </div>
           </div>
         </main>
