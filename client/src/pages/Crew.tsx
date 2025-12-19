@@ -149,9 +149,15 @@ const Crew = () => {
   return (
     <div className='space-y-6 animate-fade-in'>
       {/**Title */}
-      <div className='flex justify-between items-end'>
-        <h1 className='text-2xl font-bold text-[#043E52]'>Crew Management</h1>
-        <span className='text-slate-500 mt-1'>Manage seafarers, track status and monitor compliance</span>
+      <div className='flex justify-between items-center mb-6'>
+        <div className='flex flex-col'>
+          <h1 className='text-3xl font-bold text-[#043E52] tracking-tight'>
+            Crew Management
+          </h1>
+          <p className='text-slate-500 mt-1 text-sm font-medium'>
+            Manage seafarers, track status, and monitor compliance
+          </p>
+        </div>      
       </div>
       {/*KPI*/}
       <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4'>
@@ -180,7 +186,7 @@ const Crew = () => {
 
           {/*Search crew*/}
           <div className='lg:col-span-1'>
-            <label className='block text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2'>Search</label>
+            <label className='block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2'>Search</label>
             <div className='relative'>
               <input type='text' placeholder='Search Crew'
                 className='w-full pl-3 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none'
