@@ -1,24 +1,53 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {loginUser} from '../features/auth/api'
 
 interface LoginData {
   username: string;
   password: string;
 }
 
+
 const Login: React.FC = () => {
+
   const [data, setData] = useState<LoginData>({
     username: "",
     password: "",
   });
 
+  
+  const [error,setError] = useState<string | null>(null);
+
+
+  const navigate = useNavigate();
+
+  
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setData((prev) => ({ ...prev, [name]: value }));
+    if(error) setError(null);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async(e: React.FormEvent) => {
     e.preventDefault();
-    console.log(data);
+    setError(null);
+   // console.log(data);
+
+    try {
+      const result = await loginUser(data);
+      console.log("Login successful: ",result);
+      if(result.token)
+      {
+        localStorage.setItem('token', result.token);
+      }
+      navigate('/dashboard');
+    } catch (error: unknown) {
+      if(error instanceof Error)
+      {
+        setError(error.message)
+      }
+      setError( "An unexpected error occured")
+    }
   };
   
 
