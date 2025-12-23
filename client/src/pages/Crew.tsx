@@ -1,6 +1,7 @@
-
+import { useState,useEffect } from 'react';
 
 import Table, {Column} from '../components/common/Table';
+import { fetchAllCrewData } from '@/features/crew/api';
 interface CrewMember {
   id:string;
   name:string;
@@ -8,11 +9,23 @@ interface CrewMember {
   embark:string;
   disembark:string;
   userId:string;
-  password:string;
+  password?:string;
   status:string;
+  rank?:string;
+  company?:string;
 }
 
 const Crew = () => {
+
+  const [users,setUsers] = useState<CrewMember>([]);
+  const [loading,setLoading]  = useState<boolean>(false);
+  const [error,setError] = useState<string | null>(null);
+
+  const [searchedTerm,setSearchedTerm] = useState("");
+  const [selectedCompany,setSelectedCompany] = useState("");
+  const [selectedRank, setSelectedRank] = useState("All Rank");
+  const [selectedStatus, setSelectedStatus] = useState("All Status");
+  
 
   const columns: Column<CrewMember>[] = [
     {header: "Seafarer ID", accessor:"id"},
@@ -26,7 +39,7 @@ const Crew = () => {
   ]
 
   // --- DUMMY DATA ---
-  const crewList: CrewMember[] = [
+  {/*const crewList: CrewMember[] = [
   { 
     id: "SEA001", name: "Alex Rover", trip: "TR-001", 
     embark: "2024-01-01", disembark: "2024-06-01", 
@@ -77,7 +90,7 @@ const Crew = () => {
     embark: "2024-02-28", disembark: "2024-08-28", 
     status: "Onboard", userId: "kthrace_10", password: "hashed_password_10" 
   }
-];
+];*/}
   const kpi = [
     {
       name: "Total Crew",
@@ -146,6 +159,33 @@ const Crew = () => {
     "In Progress",
   ];
 
+  //Fetch data on mount
+  useEffect(()=>{
+    const loadUsers = async()=>{
+      try {
+        setLoading(true);
+        const data = await fetchAllCrewData();
+        setUsers(data);
+      } catch (error: unknown) {
+        if (error instanceof Error) setError(error.message);
+        else setError("Could not load crew list");
+      }finally{
+        setLoading(false);
+      }
+    };loadUsers();
+  },[]);
+
+  //filter logic
+  const filteredUsers = users.filter((user:CrewMember)=>{
+    const matchesSearch = user.name.toLowerCase().includes(searchedTerm.toLowerCase());
+    const matchesCompany = user.company===selectedCompany;
+    const matchesStatus =selectedStatus==="All status" || user.status === selectedStatus;
+    const matchesRank = selectedRank==="All Rank" || user.rank === selectedRank;
+
+    return matchesSearch && matchesCompany && matchesStatus && matchesRank;
+  });
+
+
   return (
     <div className='space-y-6 animate-fade-in'>
       {/**Title */}
@@ -188,7 +228,10 @@ const Crew = () => {
           <div className='lg:col-span-1'>
             <label className='block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2'>Search</label>
             <div className='relative'>
-              <input type='text' placeholder='Search Crew'
+              <input type='text'
+                value={searchedTerm}
+                placeholder='Search Name'
+                onChange={(e)=>setSearchedTerm(e.target.value)}
                 className='w-full pl-3 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none'
               />
             </div>
@@ -200,7 +243,10 @@ const Crew = () => {
             <label className='block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2'>
               Search by company
             </label>
-            <select className='w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none focus:border-[#1C9290] focus:ring-1 focus:ring-[#1C9290] transition-all cursor-pointer'>
+            <select 
+              value={selectedCompany}
+              onChange={(e)=>setSelectedCompany(e.target.value)}
+              className='w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none focus:border-[#1C9290] focus:ring-1 focus:ring-[#1C9290] transition-all cursor-pointer'>
               {companies.map((comp, index) => (
                 <option key={index}>
                   {comp}
@@ -215,7 +261,11 @@ const Crew = () => {
             <label className='block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2'>
               Search by rank
             </label>
-            <select className='w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none focus:border-[#1C9290] focus:ring-1 focus:ring-[#1C9290] transition-all cursor-pointer'>
+            <select 
+              value={selectedRank}
+              onChange={(e)=>setSelectedRank(e.target.value)}
+              className='w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none focus:border-[#1C9290] focus:ring-1 focus:ring-[#1C9290] transition-all cursor-pointer'
+              >
               {rank.map((rk, index) => (
                 <option key={index}>
                   {rk}
@@ -230,7 +280,11 @@ const Crew = () => {
             <label className='block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2'>
               Select Status
             </label>
-            <select className='w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none focus:border-[#1C9290] focus:ring-1 focus:ring-[#1C9290] transition-all cursor-pointer'>
+            <select 
+              value={selectedStatus}
+              onChange={(e)=>setSelectedStatus(e.target.value)}
+              className='w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none focus:border-[#1C9290] focus:ring-1 focus:ring-[#1C9290] transition-all cursor-pointer'
+              >
               {status.map((stat, index) => (
                 <option key={index}>
                   {stat}
@@ -250,9 +304,15 @@ const Crew = () => {
       </div>
 
 
-      {/*List for now onnly dummy data*/}
+      {/*List for now only dummy data*/}
       <div>
-        <Table columns={columns} data={crewList}/>
+        {loading ? (
+          <div className='p-10 text-center text-[#1C9290]'>Loading Data...</div>
+        ):error ? (
+          <div className="p-10 text-center text-red-500">{error}</div>
+        ):(
+          <Table columns={columns} data={filteredUsers}/>
+        )}
       </div>
 
     </div>
