@@ -14,9 +14,9 @@ import Crew from './pages/Crew.tsx';
 import Ships from './pages/Ships.tsx';
 import Analytics from './pages/Analytics.tsx';
 import Profile from './pages/Profile.tsx';
-import AddCompany from './features/ships/addCompany.tsx';
-import AddShip from './features/ships/addShip.tsx';
-import ViewShips from './features/ships/viewShips.tsx';
+import AddCompany from './features/ships/AddCompany.tsx';
+import AddShip from './features/ships/AddShip.tsx';
+import ViewShips from './features/ships/ViewShips.tsx';
 
 
 createRoot(document.getElementById('root')!).render(
