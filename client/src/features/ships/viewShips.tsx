@@ -1,11 +1,11 @@
 import React from 'react'
 
-const viewShips = () => {
+const ViewShips = () => {
     return (
         <div>
-            
+            viewShips
         </div>
     )
 }
 
-export default viewShips
+export default ViewShips
