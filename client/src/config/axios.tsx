@@ -17,17 +17,7 @@ api.interceptors.request.use((config)=>{
 });
 
 {/**
-User clicks "Get Users" (token expired)
-↓
-api.get('/users') → 401 from backend
-↓
-Interceptor: "Catch! Refreshing token..."
-↓
-POST /auth/refresh → New token received
-↓
-localStorage updated → Retry api.get('/users')
-↓
-Success! User sees data, unaware of refresh
+    Asks refresh token on expiration and update the token
  */}
 api.interceptors.response.use(
     (response)=>response,
