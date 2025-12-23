@@ -16,7 +16,7 @@ import Analytics from './pages/Analytics.tsx';
 import Profile from './pages/Profile.tsx';
 import AddCompany from './features/ships/AddCompany.tsx';
 import AddShip from './features/ships/AddShip.tsx';
-import ViewShips from './features/ships/ViewShips.tsx';
+
 
 
 createRoot(document.getElementById('root')!).render(
@@ -43,7 +43,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path='ships' element={<Ships/>}/>
           <Route path='ships/addCompany' element={<AddCompany/>}/>
           <Route path='ships/addShip' element={<AddShip/>}/>
-          <Route path='ships/viewShip' element={<ViewShips/>}/>
+
           <Route path='analytics' element={<Analytics/>}/>
 
           {/*User Routes*/}
