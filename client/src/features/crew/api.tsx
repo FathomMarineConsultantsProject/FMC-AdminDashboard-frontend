@@ -3,7 +3,7 @@ import api from "../../config/axios";
 export const fetchAllCrewData = async()=>{
 
     try {
-        const res = await api.get('/getAllUsers')
+        const res = await api.get('/users/')
         return res.data;
     } catch (error:unknown) {
         if(error instanceof Error)

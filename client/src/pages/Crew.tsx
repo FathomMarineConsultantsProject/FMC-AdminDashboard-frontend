@@ -9,15 +9,15 @@ interface CrewMember {
   embark:string;
   disembark:string;
   userId:string;
-  password?:string;
+  password:string;
   status:string;
-  rank?:string;
-  company?:string;
+  rank:string;
+  company:string;
 }
 
 const Crew = () => {
 
-  const [users,setUsers] = useState<CrewMember>([]);
+  const [users,setUsers] = useState<CrewMember[]>([]);
   const [loading,setLoading]  = useState<boolean>(false);
   const [error,setError] = useState<string | null>(null);
 
@@ -38,59 +38,7 @@ const Crew = () => {
     {header:"Password", accessor:"password"},
   ]
 
-  // --- DUMMY DATA ---
-  {/*const crewList: CrewMember[] = [
-  { 
-    id: "SEA001", name: "Alex Rover", trip: "TR-001", 
-    embark: "2024-01-01", disembark: "2024-06-01", 
-    status: "Onboard", userId: "arover_01", password: "hashed_password_1" 
-  },
-  { 
-    id: "SEA002", name: "Sarah Connor", trip: "TR-002", 
-    embark: "2023-12-15", disembark: "2024-05-15", 
-    status: "Vacation", userId: "sconnor_02", password: "hashed_password_2" 
-  },
-  { 
-    id: "SEA003", name: "John Doe", trip: "TR-003", 
-    embark: "2024-02-10", disembark: "2024-08-10", 
-    status: "Onboard", userId: "jdoe_03", password: "hashed_password_3" 
-  },
-  { 
-    id: "SEA004", name: "Ellen Ripley", trip: "TR-004", 
-    embark: "2024-03-01", disembark: "2024-09-01", 
-    status: "Onboard", userId: "eripley_04", password: "hashed_password_4" 
-  },
-  { 
-    id: "SEA005", name: "James Holden", trip: "TR-005", 
-    embark: "2024-01-20", disembark: "2024-07-20", 
-    status: "Onboard", userId: "jholden_05", password: "hashed_password_5" 
-  },
-  { 
-    id: "SEA006", name: "Naomi Nagata", trip: "TR-006", 
-    embark: "2023-11-10", disembark: "2024-04-10", 
-    status: "Vacation", userId: "nnagata_06", password: "hashed_password_6" 
-  },
-  { 
-    id: "SEA007", name: "Arthur Curry", trip: "TR-007", 
-    embark: "2024-04-05", disembark: "2024-10-05", 
-    status: "Onboard", userId: "acurry_07", password: "hashed_password_7" 
-  },
-  { 
-    id: "SEA008", name: "Hester Shaw", trip: "TR-008", 
-    embark: "2024-05-12", disembark: "2024-11-12", 
-    status: "Onboard", userId: "hshaw_08", password: "hashed_password_8" 
-  },
-  { 
-    id: "SEA009", name: "Jack Sparrow", trip: "TR-009", 
-    embark: "2023-10-01", disembark: "2024-03-01", 
-    status: "Vacation", userId: "jsparrow_09", password: "hashed_password_9" 
-  },
-  { 
-    id: "SEA010", name: "Kara Thrace", trip: "TR-010", 
-    embark: "2024-02-28", disembark: "2024-08-28", 
-    status: "Onboard", userId: "kthrace_10", password: "hashed_password_10" 
-  }
-];*/}
+
   const kpi = [
     {
       name: "Total Crew",
@@ -165,7 +113,20 @@ const Crew = () => {
       try {
         setLoading(true);
         const data = await fetchAllCrewData();
-        setUsers(data);
+
+        const formattedData = data.map((user: any) => ({
+        id: user.seafarer_id,
+        name: user.full_name || "Unknown", // Handle potential nulls
+        trip: user.trip || "N/A",
+        embark: user.embarkation_date,
+        disembark: user.disembarkation_date,
+        status: user.status || "Unknown",
+        userId: user.username,
+        password: "••••••••", // Don't show real hashes in the table
+        rank: user.rank,
+        company: user.company_id
+      }));
+        setUsers(formattedData);
       } catch (error: unknown) {
         if (error instanceof Error) setError(error.message);
         else setError("Could not load crew list");
@@ -176,14 +137,24 @@ const Crew = () => {
   },[]);
 
   //filter logic
-  const filteredUsers = users.filter((user:CrewMember)=>{
-    const matchesSearch = user.name.toLowerCase().includes(searchedTerm.toLowerCase());
-    const matchesCompany = user.company===selectedCompany;
-    const matchesStatus =selectedStatus==="All status" || user.status === selectedStatus;
-    const matchesRank = selectedRank==="All Rank" || user.rank === selectedRank;
+  const filteredUsers = users.filter((user: CrewMember) => {
+  
+  const name = user.name ?? "";
+  const matchesSearch = name.toLowerCase().includes(searchedTerm.toLowerCase());
+  
+  
+  const matchesCompany = selectedCompany === "" || 
+                        selectedCompany === "All companies" || 
+                        user.company === selectedCompany;
 
-    return matchesSearch && matchesCompany && matchesStatus && matchesRank;
-  });
+  const matchesStatus = selectedStatus === "All status" || 
+                        user.status === selectedStatus;
+
+  const matchesRank = selectedRank === "All Rank" || 
+                      user.rank === selectedRank;
+
+  return matchesSearch && matchesCompany && matchesStatus && matchesRank;
+});
 
 
   return (
