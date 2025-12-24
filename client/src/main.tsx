@@ -17,6 +17,7 @@ import Profile from './pages/Profile.tsx';
 import AddCompany from './features/ships/AddCompany.tsx';
 import ManageShips from './features/ships/ManageShips.tsx';
 import EditCompany from './features/ships/EditCompany.tsx';
+import AddShip from './features/ships/AddShip.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -43,6 +44,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path='ships/addCompany' element={<AddCompany/>}/>
           <Route path='ships/editCompany' element={<EditCompany/>}/>
           <Route path='ships/manageShip' element={<ManageShips/>}/>
+          <Route path='ships/manageShip/addShip' element={<AddShip/>}/>
 
           
           <Route path='analytics' element={<Analytics/>}/>
