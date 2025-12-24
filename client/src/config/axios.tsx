@@ -31,12 +31,12 @@ api.interceptors.response.use(
 
             try {
                 const refreshResponse = await axios.post('http://localhost:4000/auth/refresh',{
-                    token: localStorage.getItem('refreshToken'),
+                    refreshToken: localStorage.getItem('refreshToken'),
                 });
-                const {token} = refreshResponse.data;
-                localStorage.setItem('token', token);
+                const {access_token} = refreshResponse.data;
+                localStorage.setItem('token', access_token);
 
-                originalRequest.headers.Authorization = `Bearer ${token}`;
+                originalRequest.headers.Authorization = `Bearer ${access_token}`;
                 return api(originalRequest);
             } catch (refreshError) {
                 localStorage.clear();

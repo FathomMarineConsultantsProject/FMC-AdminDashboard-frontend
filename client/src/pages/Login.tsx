@@ -30,8 +30,13 @@ const Login: React.FC = () => {
 
     try {
       const result = await loginUser(data);
-      if (result.token) {
-        localStorage.setItem('token', result.token);
+      if (result.access_token) {
+        localStorage.setItem('token', result.access_token);
+        
+        // Store the refresh_token so your interceptor can find it later
+        if (result.refresh_token) {
+          localStorage.setItem('refreshToken', result.refresh_token);
+        }
         navigate('/dashboard');
       }
     } catch (err: unknown) {
