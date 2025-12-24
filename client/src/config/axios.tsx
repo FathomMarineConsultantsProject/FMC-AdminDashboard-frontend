@@ -30,13 +30,16 @@ api.interceptors.response.use(
             originalRequest._retry=true;
 
             try {
-                const refreshResponse = await axios.post('http://localhost:4000/auth/refresh',{
-                    token: localStorage.getItem('refreshToken'),
+                const refreshResponse = await axios.post('http://localhost:4000/auth/refresh', {
+                    // Backend expects 'refresh_token'
+                    refresh_token: localStorage.getItem('refreshToken'), 
                 });
-                const {token} = refreshResponse.data;
-                localStorage.setItem('token', token);
+                
+                // Backend returns 'access_token'
+                const { access_token } = refreshResponse.data; 
+                localStorage.setItem('token', access_token);
 
-                originalRequest.headers.Authorization = `Bearer ${token}`;
+                originalRequest.headers.Authorization = `Bearer ${access_token}`;
                 return api(originalRequest);
             } catch (refreshError) {
                 localStorage.clear();
