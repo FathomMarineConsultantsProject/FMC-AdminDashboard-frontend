@@ -2,7 +2,11 @@ import React from 'react'
 
 const viewShips = () => {
   return (
-    <div>viewShips</div>
+    <div>
+      <div>
+        
+      </div>
+    </div>
   )
 }
 

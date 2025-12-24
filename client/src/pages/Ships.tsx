@@ -1,4 +1,5 @@
 import React from 'react'
+import { useNavigate } from 'react-router-dom'
 interface company {
   id: string,
   name: string,
@@ -69,7 +70,7 @@ const Ships = () => {
       password: "Oceanic@2024",
     },
   ];
-
+  const navigate = useNavigate();
 
   return (
     <div className='min-h-screen p-8 animate-fade-in space-y-8'
@@ -95,7 +96,8 @@ const Ships = () => {
           </div>
         </div>
 
-        <button className='bg-[#2A9D8F] hover:bg-[#21867a] text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md shadow-[#2A9D8F]/20 transition-all flex items-center gap-2'>
+        <button className='bg-[#2A9D8F] hover:bg-[#21867a] text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md shadow-[#2A9D8F]/20 transition-all flex items-center gap-2'
+          onClick={navigate('/addCompany')}>
           <span>+ </span>Add New Company
         </button>
       </div>
