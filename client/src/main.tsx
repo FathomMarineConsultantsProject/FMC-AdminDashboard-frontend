@@ -21,7 +21,7 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <Routes>
         {/*public route with no sidebar and header*/}
-        <Route path='/login' element={<Login/>}/>
+        <Route path='/auth/login' element={<Login/>}/>
         <Route path='/register' element={<Register/>}/>
         <Route path='/forgot-password' element={<ForgotPassword/>}/>
         
