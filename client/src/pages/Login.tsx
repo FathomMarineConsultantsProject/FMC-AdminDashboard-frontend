@@ -30,8 +30,8 @@ const Login: React.FC = () => {
 
     try {
       const result = await loginUser(data);
-      if (result.access_token) {
-        localStorage.setItem('token', result.access_token);
+      if (result.token) {
+        localStorage.setItem('token', result.token);
         
         // Store the refresh_token so your interceptor can find it later
         if (result.refresh_token) {

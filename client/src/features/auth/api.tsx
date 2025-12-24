@@ -13,7 +13,7 @@ interface ApiErrorResponse{
 export const loginUser = async(credentials: LoginCredentials)=>
 {
     try {
-        const response = await api.post('/login',credentials);
+        const response = await api.post('/auth/login',credentials);
         return response.data;
     } catch (error:unknown) {
         const axiosError = error as AxiosError<ApiErrorResponse>;
