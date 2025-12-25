@@ -113,6 +113,7 @@ const Crew = () => {
       try {
         setLoading(true);
         const data = await fetchAllCrewData();
+        console.log(data);
 
         const formattedData = data.map((user: any) => ({
         id: user.seafarer_id,

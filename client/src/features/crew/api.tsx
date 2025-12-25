@@ -4,6 +4,7 @@ export const fetchAllCrewData = async()=>{
 
     try {
         const res = await api.get('/users/')
+        console.log('from api file',res);
         return res.data;
     } catch (error:unknown) {
         if(error instanceof Error)
