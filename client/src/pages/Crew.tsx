@@ -14,6 +14,17 @@ interface CrewMember {
   rank:string;
   company:string;
 }
+interface RawUser{
+  seafarer_id: string;
+  full_name: string | null;
+  rank: string | null;
+  trip: number | null;
+  embarkation_date: string | null;
+  disembarkation_date: string | null;
+  status: string | null;
+  username: string | null;
+  company_id: string | null;
+}
 
 const Crew = () => {
 
@@ -22,7 +33,7 @@ const Crew = () => {
   const [error,setError] = useState<string | null>(null);
 
   const [searchedTerm,setSearchedTerm] = useState("");
-  const [selectedCompany,setSelectedCompany] = useState("");
+  const [selectedCompany,setSelectedCompany] = useState("All Companies");
   const [selectedRank, setSelectedRank] = useState("All Rank");
   const [selectedStatus, setSelectedStatus] = useState("All Status");
   
@@ -67,7 +78,7 @@ const Crew = () => {
   ];
 
   const companies = [
-    "All companies",
+    "All Companies",
     "Eastaway Ship Management",
     "PIL-Pacific International Lines",
     "Seaspan Ship Management Ltd."
@@ -100,7 +111,7 @@ const Crew = () => {
     "Superintendent"
   ];
   const status = [
-    "All status",
+    "All Status",
     "Onboard",
     "Vacation",
     "Completed",
@@ -112,22 +123,29 @@ const Crew = () => {
     const loadUsers = async()=>{
       try {
         setLoading(true);
-        const data = await fetchAllCrewData();
-        console.log(data);
+        const response = await fetchAllCrewData();
+        console.log(response);
 
-        const formattedData = data.map((user: any) => ({
+        const rawUser: RawUser[] = response.data
+
+        const formattedData: CrewMember[] = rawUser.map((user: RawUser) => ({
         id: user.seafarer_id,
-        name: user.full_name || "Unknown", // Handle potential nulls
-        trip: user.trip || "N/A",
-        embark: user.embarkation_date,
-        disembark: user.disembarkation_date,
+        name: user.full_name || "Unknown", 
+        
+        trip: user.trip ? String(user.trip) : "N/A", 
+        
+        embark: user.embarkation_date || "N/A",
+        disembark: user.disembarkation_date || "N/A",
         status: user.status || "Unknown",
-        userId: user.username,
-        password: "••••••••", // Don't show real hashes in the table
-        rank: user.rank,
-        company: user.company_id
+        userId: user.username || "N/A",
+        password: "••••••••", 
+        rank: user.rank || "N/A",
+        company: user.company_id || "N/A"
       }));
-        setUsers(formattedData);
+      setUsers(formattedData);
+      console.log('formattedData is ',formattedData);
+        
+        console.log("users are ", users);
       } catch (error: unknown) {
         if (error instanceof Error) setError(error.message);
         else setError("Could not load crew list");
@@ -145,10 +163,11 @@ const Crew = () => {
   
   
   const matchesCompany = selectedCompany === "" || 
-                        selectedCompany === "All companies" || 
+                        selectedCompany === "All Companies" || 
                         user.company === selectedCompany;
 
   const matchesStatus = selectedStatus === "All status" || 
+                        selectedStatus === "All Status" ||
                         user.status === selectedStatus;
 
   const matchesRank = selectedRank === "All Rank" || 
@@ -156,6 +175,7 @@ const Crew = () => {
 
   return matchesSearch && matchesCompany && matchesStatus && matchesRank;
 });
+console.log("filtered users are ", filteredUsers)
 
 
   return (
