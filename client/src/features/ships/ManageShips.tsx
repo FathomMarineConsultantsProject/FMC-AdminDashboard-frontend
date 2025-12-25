@@ -1,16 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-
-interface Ship {
-  name: string;
-  imo: string;
-  flag: string;
-  class: string;
-  owner: string;
-}
+import axios from 'axios';
+import { fetchAllShips, Ships } from './api';
 
 const ManageShips = () => {
   const navigate = useNavigate();
+  const [ships, setShips] = useState<Ships[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
   const rowHeader = [
     "Name",
@@ -22,21 +19,54 @@ const ManageShips = () => {
     "Actions",
   ];
 
-  const [ships, setShips] = useState<Ship[]>([]);
+  useEffect(() => {
+    const getShips = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const data = await fetchAllShips();
+        setShips(data);
+      } catch (err: unknown) {
+        if (axios.isAxiosError(err)) {
+          setError(err.response?.data?.error || "Failed to load fleet data.");
+        } else {
+          setError("An unexpected error occurred.");
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    getShips();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#2A9D8F]"></div>
+          <p className="text-slate-500 font-medium">Synchronizing fleet data...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen p-4 md:p-8 bg-slate-50 animate-fade-in space-y-8">
-      
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-8">
         <div>
-          <h1 className="text-3xl font-bold text-[#264653] tracking-tight">
-            Manage Fleet
-          </h1>
-          <p className="text-slate-500 mt-1 text-sm font-medium">
-            View ship details and upload crew manifests via Excel.
-          </p>
+          <h1 className="text-3xl font-bold text-[#264653] tracking-tight">Manage Fleet</h1>
+          <p className="text-slate-500 mt-1 text-sm font-medium">View ship details and upload crew manifests.</p>
         </div>
+        
+        {error && (
+          <div className="bg-red-50 text-red-600 px-4 py-2 rounded-xl text-sm font-bold border border-red-100 flex items-center gap-2">
+            {error}
+          </div>
+        )}
+
         <button 
           onClick={() => navigate('/ships/manageShip/addShip')}
           className="bg-[#2A9D8F] hover:bg-[#21867a] text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-lg shadow-[#2A9D8F]/20 transition-all active:scale-95 flex items-center gap-2"
@@ -61,10 +91,10 @@ const ManageShips = () => {
 
             <tbody className="divide-y divide-slate-50">
               {ships.length > 0 ? (
-                ships.map((ship, index) => (
-                  <tr key={index} className="hover:bg-slate-50/50 transition-colors group">
-                    <td className="px-6 py-4 text-sm font-bold text-[#264653]">{ship.name}</td>
-                    <td className="px-6 py-4 text-sm text-slate-600 font-mono">{ship.imo}</td>
+                ships.map((ship) => (
+                  <tr key={ship.ship_id} className="hover:bg-slate-50/50 transition-colors group">
+                    <td className="px-6 py-4 text-sm font-bold text-[#264653]">{ship.ship_name}</td>
+                    <td className="px-6 py-4 text-sm text-slate-600 font-mono">{ship.imo_number}</td>
                     <td className="px-6 py-4 text-sm text-slate-600">{ship.flag}</td>
                     <td className="px-6 py-4 text-sm text-slate-600">{ship.class}</td>
                     <td className="px-6 py-4 text-sm text-slate-600">{ship.owner}</td>
@@ -84,14 +114,7 @@ const ManageShips = () => {
               ) : (
                 <tr>
                   <td colSpan={rowHeader.length} className="px-6 py-20 text-center">
-                    <div className="flex flex-col items-center space-y-2">
-                      <div className="p-4 bg-slate-50 rounded-full">
-                        <svg className="w-8 h-8 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
-                        </svg>
-                      </div>
-                      <p className="text-slate-400 font-medium italic text-sm">No ships registered in the fleet yet.</p>
-                    </div>
+                    <p className="text-slate-400 font-medium italic text-sm">No ships registered in the fleet yet.</p>
                   </td>
                 </tr>
               )}

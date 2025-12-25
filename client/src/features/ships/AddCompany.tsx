@@ -1,6 +1,7 @@
 import React, { useState, ChangeEvent, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-
+import { registerCompany } from './api';
+import axios from 'axios';
 
 interface CompanyData {
   companyName: string;
@@ -17,6 +18,9 @@ interface CompanyData {
 
 const AddCompany = () => {
   const navigate = useNavigate();
+  const [loading,setLoading] = useState(false);
+  const [error,setError] = useState<string|null>(null);
+
   const [company, setCompany] = useState<CompanyData>({
     companyName: "",
     addressRegional: "",
@@ -36,10 +40,25 @@ const AddCompany = () => {
     setCompany((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async(e: FormEvent) => {
     e.preventDefault();
-    console.log("Submitting Company Data:", company);
-    // Logic for api.post('/addCompany', company)
+    setLoading(true);
+    setError(null);
+    try {
+      await registerCompany(company);
+      navigate('/ships')
+    } catch (err:unknown) {
+        if (axios.isAxiosError(err)) {
+        const errorMessage = err.response?.data?.error || "Failed to register organization";
+        setError(errorMessage);
+      } else if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError("An unexpected error occurred");
+      }
+    }finally{
+      setLoading(false);
+    }
   };
 
   return (
@@ -62,6 +81,15 @@ const AddCompany = () => {
       <div className='max-w-4xl mx-auto bg-white rounded-[2rem] shadow-xl shadow-slate-200/60 border border-slate-100 overflow-hidden'>
         <form onSubmit={handleSubmit} className='p-8 md:p-12 space-y-10'>
           
+          {/* error alert --- */}
+          {error && (
+            <div className="mb-6 p-4 text-sm text-red-600 bg-red-50 rounded-xl border border-red-100 flex items-center gap-2">
+              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+              </svg>
+              {error}
+            </div>
+          )}
           {/* Section 1: Basic Information */}
           <section className='space-y-6'>
             <div className='flex items-center gap-4 mb-2'>
@@ -147,8 +175,19 @@ const AddCompany = () => {
 
           <div className='pt-6'>
             <button type="submit" 
-              className='w-full py-4 bg-[#2A9D8F] hover:bg-[#21867a] text-white rounded-2xl font-black text-sm uppercase tracking-widest shadow-lg shadow-[#2A9D8F]/30 transition-all active:scale-[0.98]'>
-              Register Organization
+              className='w-full py-4 bg-[#2A9D8F] hover:bg-[#21867a] text-white rounded-2xl font-black text-sm uppercase tracking-widest shadow-lg shadow-[#2A9D8F]/30 transition-all active:scale-[0.98]'
+            >
+              {loading ? (
+                <>
+                  <svg className="animate-spin h-5 w-5 text-white" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                  </svg>
+                  Processing...
+                </>
+              ) : (
+                'Register Company'
+              )}
             </button>
           </div>
         </form>

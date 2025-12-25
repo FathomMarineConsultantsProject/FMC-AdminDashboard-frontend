@@ -1,0 +1,129 @@
+import api from '../../config/axios'
+import axios from 'axios';
+
+export interface CompanyData {
+    companyName: string;
+    addressRegional: string;
+    addressIsm: string;
+    role: string;
+    shipType: string;
+    personOfContact: string;
+    phoneNumber: string;
+    email: string;
+    username: string;
+    password?: string;
+}
+
+export interface Company {
+    company_id: string;     
+    company_name: string;    
+    role: string;
+    regional_address: string; 
+    ism_address: string;     
+    type: string;
+    contact_person_name: string; 
+    phone_no: string;        
+    email: string;
+    username: string;        
+}
+
+
+export interface Ships {
+    ship_id: string;      
+    ship_name: string;    
+    imo_number: string;   
+    flag: string;         
+    class: string;        
+    owner: string;        
+    company_name?: string; 
+}
+
+
+export const fetchCompanyById = async (id: string): Promise<CompanyData> => {
+    try {
+        const response = await api.get(`/companies/${id}`);
+        return response.data;
+    } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+            const message = error.response?.data?.error || 'Failed to fetch company details';
+            throw new Error(message);
+        }
+        throw new Error('An unexpected error occurred');
+    }
+};
+
+/**
+ * Register a new company (Super Admin only)
+ */
+export const registerCompany = async (companyData: CompanyData) => {
+    try {
+        const response = await api.post('/companies/createCompany', companyData);
+        return response.data;
+    } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+            const message = error.response?.data?.error || 'Failed to register company';
+            throw new Error(message);
+        }
+        throw new Error('An unexpected error occurred');
+    }
+};
+
+/**
+ * Update existing company details
+ */
+export const editCompany = async (id: string, companyData: CompanyData) => {
+    try {
+        // Map frontend camelCase to backend snake_case
+        const payload = {
+            company_name: companyData.companyName,
+            regional_address: companyData.addressRegional,
+            ism_address: companyData.addressIsm,
+            role: companyData.role,
+            type: companyData.shipType,
+            contact_person_name: companyData.personOfContact,
+            phone_no: companyData.phoneNumber,
+            email: companyData.email,
+            username: companyData.username,
+            // is_active, code, etc., should be added if your form includes them
+        };
+
+        console.log("Sending Payload to Backend:", payload);
+
+        const response = await api.put(`/companies/${id}`, payload);
+        return response.data;
+    } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+            const message = error.response?.data?.error || 'Failed to update the company';
+            throw new Error(message);
+        }
+        throw new Error('An unexpected error occurred');
+    }
+};
+
+//Fetch all companies from the database
+export const fetchAllCompanies = async (): Promise<Company[]> => {
+    try {
+        const response = await api.get('/companies');
+        
+        return response.data; 
+    } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+        const message = error.response?.data?.error || 'Failed to load companies';
+        throw new Error(message);
+        }
+        throw new Error('An unexpected error occurred while fetching companies');
+    }
+};
+
+export const fetchAllShips = async(): Promise<Ships[]> => {
+    try {
+        const response = await api.get('/ships/getAllShips');
+        return response.data;
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+        const message = error.response?.data?.error || 'Failed to load companies';
+        throw new Error(message);
+        }
+        throw new Error('An unexpected error occurred while fetching companies');
+    }
+}
