@@ -1,3 +1,4 @@
+
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
 interface company {
@@ -97,7 +98,7 @@ const Ships = () => {
         </div>
 
         <button className='bg-[#2A9D8F] hover:bg-[#21867a] text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md shadow-[#2A9D8F]/20 transition-all flex items-center gap-2'
-          onClick={navigate('/addCompany')}>
+          onClick={()=>navigate('/ships/addCompany')}>
           <span>+ </span>Add New Company
         </button>
       </div>
@@ -148,10 +149,12 @@ const Ships = () => {
             </div>
             {/**View Ships, Add Ships, Edit Companies  */}
             <div className='bg-slate-50/50 px-6 py-4 border-t border-slate-100 flex items-center justify-between gap-4'>
-              <button className='flex-1 felx items-center justify-center gap-2 bg-[#264653] text-white px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-[#1d353f] transition-all active:scale-95 shadow-sm shadow-[#264653]/20'>
+              <button onClick={()=>navigate('/ships/editCompany')}
+              className='flex-1 felx items-center justify-center gap-2 bg-[#264653] text-white px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-[#1d353f] transition-all active:scale-95 shadow-sm shadow-[#264653]/20'>
                 Edit Company Data
               </button>
-              <button className='flex-1 flex items-center justify-center gap-2 border-2 border-[#2A9D8F] text-[#2A9D8F] px-4 py-2 rounded-xl text-sm font-bold hover:bg-[#2A9D8F] hover:text-white transition-all active:scale-95'>
+              <button onClick={()=>navigate('/ships/manageShip')}
+                className='flex-1 flex items-center justify-center gap-2 border-2 border-[#2A9D8F] text-[#2A9D8F] px-4 py-2 rounded-xl text-sm font-bold hover:bg-[#2A9D8F] hover:text-white transition-all active:scale-95'>
                 Manage Ships
               </button>
             </div>
