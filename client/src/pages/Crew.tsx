@@ -1,5 +1,5 @@
 import { useState,useEffect } from 'react';
-
+import * as XLSX from 'xlsx';
 import Table, {Column} from '../components/common/Table';
 import { fetchAllCrewData } from '@/features/crew/api';
 interface CrewMember {
@@ -181,7 +181,39 @@ const Crew = () => {
 });
 
 console.log("filtered users are ", filteredUsers)
+
+const handleExport = () => {
+  //check to ensure there is data to export
+  if (filteredUsers.length === 0) {
+    alert("No data available to export.");
+    return;
+  }
+
+  // Map the data to column headers
  
+  const exportData = filteredUsers.map((user) => ({
+    "Seafarer ID": user.id,
+    "Full Name": user.name,
+    "Trip": user.trip,
+    "Embarkation": user.embark,
+    "Disembarkation": user.disembark,
+    "Rank": user.rank,
+    "Status": user.status,
+    "Username": user.userId,
+    "Company ID": user.company
+  }));
+
+  // Convert the JSON data to a worksheet
+  const worksheet = XLSX.utils.json_to_sheet(exportData);
+
+  //Create a new workbook and append the worksheet
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Crew List");
+
+  // Generate the Excel file and trigger the browser download
+  const fileName = `Crew_List_Report_${new Date().toISOString().split('T')[0]}.xlsx`;
+  XLSX.writeFile(workbook, fileName);
+};
 
   return (
     <div className='space-y-6 animate-fade-in'>
@@ -292,7 +324,8 @@ console.log("filtered users are ", filteredUsers)
 
           {/**Exports */}
           <div className='lg:col-span-1'>
-            <button className='w-full bg-white border-2 border-[#1C9290] text-[#1C9290] hover:bg-[#1C9290] hover:text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-all flex justify-center items-center gap-2'>
+            <button onClick={handleExport} 
+              className='w-full bg-white border-2 border-[#1C9290] text-[#1C9290] hover:bg-[#1C9290] hover:text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-all flex justify-center items-center gap-2'>
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
               Export Crew
             </button>
