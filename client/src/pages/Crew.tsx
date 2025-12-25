@@ -24,6 +24,7 @@ interface RawUser{
   status: string | null;
   username: string | null;
   company_id: string | null;
+  password_hash:string | null;
 }
 
 const Crew = () => {
@@ -43,6 +44,7 @@ const Crew = () => {
     {header:"Name", accessor:"name"},
     {header:"Trip", accessor:"trip"},
     {header:"Embarkation", accessor:"embark"},
+    {header:"Rank", accessor:"rank"},
     {header:"Disembarkation", accessor:"disembark"},
     {header:"Status", accessor:"status"},
     {header:"UserId", accessor:"userId"},
@@ -86,6 +88,7 @@ const Crew = () => {
   const rank = [
     "All Rank",
     "Master",
+    "Captain",
     "Chief Officer",
     "Second Officer",
     "Third Officer",
@@ -126,19 +129,19 @@ const Crew = () => {
         const response = await fetchAllCrewData();
         console.log(response);
 
-        const rawUser: RawUser[] = response.data
+        const rawUser: RawUser[] = response
 
         const formattedData: CrewMember[] = rawUser.map((user: RawUser) => ({
         id: user.seafarer_id,
         name: user.full_name || "Unknown", 
         
-        trip: user.trip ? String(user.trip) : "N/A", 
+        trip: user.trip!=null  ? String(user.trip) : "N/A", 
         
         embark: user.embarkation_date || "N/A",
         disembark: user.disembarkation_date || "N/A",
         status: user.status || "Unknown",
         userId: user.username || "N/A",
-        password: "••••••••", 
+        password: user.password_hash || "********", 
         rank: user.rank || "N/A",
         company: user.company_id || "N/A"
       }));
@@ -156,6 +159,7 @@ const Crew = () => {
   },[]);
 
   //filter logic
+  
   const filteredUsers = users.filter((user: CrewMember) => {
   
   const name = user.name ?? "";
@@ -175,8 +179,9 @@ const Crew = () => {
 
   return matchesSearch && matchesCompany && matchesStatus && matchesRank;
 });
-console.log("filtered users are ", filteredUsers)
 
+console.log("filtered users are ", filteredUsers)
+ 
 
   return (
     <div className='space-y-6 animate-fade-in'>
