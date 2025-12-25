@@ -1,6 +1,7 @@
 import React, { useState, ChangeEvent, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+
 interface CompanyData {
   companyName: string;
   addressRegional: string;
@@ -28,6 +29,7 @@ const AddCompany = () => {
     username: "",
     password: "",
   });
+
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
