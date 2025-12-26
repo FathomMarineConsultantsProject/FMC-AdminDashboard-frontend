@@ -1,34 +1,31 @@
 import React, { useState, useEffect, ChangeEvent } from 'react';
-import axios from 'axios';
+import { useNavigate, useParams } from 'react-router-dom';
 import { fetchAllShips, Ships } from './api';
+import axios from 'axios';
 
 const ManageShips = () => {
+  const navigate = useNavigate();
+  const { companyId } = useParams<{ companyId: string }>();
   
   const [ships, setShips] = useState<Ships[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<{ [key: string]: File }>({});
 
-  const rowHeader = ["Name", "IMO", "Flag", "Class", "Owner", "File", "Actions"];
+  const rowHeader = ["Name", "IMO", "Flag", "Class", "Owner", "Crew Data (Excel)", "Actions"];
 
-  // Logic to handle file selection for a specific ship
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>, shipId: string) => {
-    if (e.target.files && e.target.files[0]) {
-      setSelectedFiles(prev => ({ ...prev, [shipId]: e.target.files![0] }));
-    }
-  };
-
+  // Fetch Ships on Mount
   useEffect(() => {
     const getShips = async () => {
       try {
         setLoading(true);
         setError(null);
-        // The backend identifies the user via token and filters by company_id
         const data = await fetchAllShips();
         setShips(data);
       } catch (err: unknown) {
         if (axios.isAxiosError(err)) {
-          setError(err.response?.data?.error || "Failed to load fleet data.");
+          setError(err.response?.data?.error || "Failed to load ships.");
         } else {
           setError("An unexpected error occurred.");
         }
@@ -39,52 +36,86 @@ const ManageShips = () => {
     getShips();
   }, []);
 
+  // Handle local file selection per ship
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>, shipId: string) => {
+    if (e.target.files && e.target.files[0]) {
+      setSelectedFiles(prev => ({ ...prev, [shipId]: e.target.files![0] }));
+    }
+  };
+
+  // Frontend Filtering Logic
+  const filteredShips = ships.filter(s => {
+    const matchesCompany = companyId ? String(s.company_id) === String(companyId) : true;
+    const matchesSearch = s.ship_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         s.imo_number?.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesCompany && matchesSearch;
+  });
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="flex flex-col items-center gap-4">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#2A9D8F]"></div>
-          <p className="text-slate-500 font-medium">Synchronizing fleet data...</p>
-        </div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2A9D8F]"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen p-4 md:p-8 bg-slate-50 animate-fade-in space-y-8">
-      {/* Header Section */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-[#264653] tracking-tight">Fleet Management</h1>
-          <p className="text-slate-500 mt-1 text-sm font-medium">
-            Viewing ships for your company.
+    <div className='min-h-screen p-4 md:p-8 animate-fade-in space-y-8' 
+      style={{ background: 'linear-gradient(135deg, rgba(0, 175, 185, 0.08) 0%, rgba(254,217,183,0.08) 100%)' }}>
+      
+      {/** Header Section **/}
+      <div className='flex items-center justify-between border-b border-slate-200 pb-6'>
+        <div className='flex flex-col'>
+          <h1 className='text-3xl font-bold text-[#264653] tracking-tight'>Fleet Management</h1>
+          <p className='text-slate-500 mt-1 text-sm font-medium'>
+            {companyId ? `Detailed vessel list for Org: ${companyId}` : "Managing all organization vessels"}
           </p>
         </div>
-        
-        {error && (
-          <div className="bg-red-50 text-red-600 px-4 py-2 rounded-xl text-sm font-bold border border-red-100 flex items-center gap-2">
-            {error}
-          </div>
-        )}
+        <button 
+          onClick={() => navigate(-1)} 
+          className='text-slate-400 hover:text-[#264653] font-bold text-sm transition-colors'
+        >
+          &larr; Back to Fleet
+        </button>
       </div>
 
-      {/* Table Container */}
+      {/** Search and Add Action Bar **/}
+      <div className='bg-white/40 backdrop-blur-md p-6 rounded-2xl border border-white/60 shadow-sm flex flex-col md:flex-row md:items-end justify-between gap-4'>
+        <div className='flex-1 max-w-md'>
+          <label className='block text-xs font-bold text-[#264653] uppercase tracking-widest mb-2'>Quick Search</label>
+          <input 
+            type='text' 
+            placeholder='Search name or IMO...' 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className='w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2A9D8F]/30 transition-all'
+          />
+        </div>
+        <button 
+          className='bg-[#2A9D8F] hover:bg-[#21867a] text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md transition-all flex items-center gap-2'
+          onClick={() => navigate(`/ships/manageShip/${companyId}/addShip`)}
+        >
+          <span>+ </span>Add New Vessel
+        </button>
+      </div>
+
+      {/** Table View  **/}
       <div className="bg-white rounded-[2rem] shadow-xl shadow-slate-200/60 border border-slate-100 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50/50 border-b border-slate-100">
-                {rowHeader.map((row, index) => (
+                {rowHeader.map((header, index) => (
                   <th key={index} className="px-6 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
-                    {row}
+                    {header}
                   </th>
                 ))}
               </tr>
             </thead>
 
             <tbody className="divide-y divide-slate-50">
-              {ships.length > 0 ? (
-                ships.map((ship) => (
+              {filteredShips.length > 0 ? (
+                filteredShips.map((ship) => (
                   <tr key={ship.ship_id} className="hover:bg-slate-50/50 transition-colors group">
                     <td className="px-6 py-4 text-sm font-bold text-[#264653]">{ship.ship_name}</td>
                     <td className="px-6 py-4 text-sm text-slate-600 font-mono">{ship.imo_number}</td>
@@ -92,28 +123,35 @@ const ManageShips = () => {
                     <td className="px-6 py-4 text-sm text-slate-600">{ship.class}</td>
                     <td className="px-6 py-4 text-sm text-slate-600">{ship.owner}</td>
                     
-                    {/* File Selection Logic */}
+                    {/** Excel File Selection **/}
                     <td className="px-6 py-4">
-                      <label className="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-500 px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all inline-block truncate max-w-[150px]">
-                        {selectedFiles[ship.ship_id] ? selectedFiles[ship.ship_id].name : "Choose File"}
+                      <label className="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-500 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all inline-block truncate max-w-[140px]">
+                        {selectedFiles[ship.ship_id] ? selectedFiles[ship.ship_id].name : "Select Excel"}
                         <input 
                           type="file" 
+                          accept=".xlsx, .xls, .csv"
                           className="hidden" 
                           onChange={(e) => handleFileChange(e, ship.ship_id)} 
                         />
                       </label>
                     </td>
 
-                    <td className="px-6 py-4">
+                    {/** Actions **/}
+                    <td className="px-6 py-4 flex items-center gap-3">
                       <button 
                         disabled={!selectedFiles[ship.ship_id]}
-                        className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider shadow-sm transition-all active:scale-95 ${
+                        className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${
                           selectedFiles[ship.ship_id] 
-                          ? "bg-[#2A9D8F] hover:bg-[#21867a] text-white" 
-                          : "bg-slate-200 text-slate-400 cursor-not-allowed"
+                          ? "bg-[#2A9D8F] text-white hover:bg-[#21867a] shadow-sm active:scale-95" 
+                          : "bg-slate-100 text-slate-300 cursor-not-allowed"
                         }`}
                       >
-                        Upload Crew
+                        Upload
+                      </button>
+                      <button className="text-slate-400 hover:text-red-500 transition-colors">
+                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
                       </button>
                     </td>
                   </tr>
@@ -121,7 +159,7 @@ const ManageShips = () => {
               ) : (
                 <tr>
                   <td colSpan={rowHeader.length} className="px-6 py-20 text-center">
-                    <p className="text-slate-400 font-medium italic text-sm">No ships registered under your company.</p>
+                    <p className="text-slate-400 font-medium italic text-sm">No vessels found matching your criteria.</p>
                   </td>
                 </tr>
               )}

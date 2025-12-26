@@ -48,8 +48,10 @@ export interface Ships {
     imo_number: string;   
     flag: string;         
     class: string;        
-    owner: string;        
-    company_name?: string; 
+    owner: string;  
+    company_id: string | number;      
+    company_name?: string;
+    
 }
 
 export interface NewShip {
@@ -157,16 +159,19 @@ export const fetchAllCompanies = async (): Promise<Company[]> => {
     }
 };
 
-export const fetchAllShips = async(): Promise<Ships[]> => {
+//  fetchAllShips
+export const fetchAllShips = async (companyId?: string): Promise<Ships[]> => {
     try {
-        const response = await api.get('/ships');
+        
+        const url = companyId ? `/ships?company_id=${companyId}` : '/ships';
+        const response = await api.get(url);
         return response.data;
     } catch (error) {
         if (axios.isAxiosError(error)) {
-        const message = error.response?.data?.error || 'Failed to load companies';
-        throw new Error(message);
+            const message = error.response?.data?.error || 'Failed to load ships';
+            throw new Error(message);
         }
-        throw new Error('An unexpected error occurred while fetching companies');
+        throw new Error('An unexpected error occurred while fetching ships');
     }
 }
 

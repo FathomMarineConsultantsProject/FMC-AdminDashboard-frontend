@@ -128,22 +128,25 @@ const Ships = () => {
                 <p><span className='font-bold text-black'>Password:</span> {company.password_hash}</p>
               </div>
 
+
               <div className='bg-slate-50/50 px-6 py-4 border-t border-slate-100 flex items-center justify-between gap-3'>
                 <button 
                   onClick={() => navigate(`/ships/editCompany/${company.company_id}`)}
-                  className='flex-1 bg-[#264653] text-white px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-[#1d353f] transition-all active:scale-95 shadow-sm shadow-[#264653]/20'
+                  className='flex-1 bg-[#264653] text-white px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-[#1d353f]'
                 >
                   Edit Company
                 </button>
                 <button 
-                  onClick={() => navigate('/ships/manageShip')}
-                  className='flex-1 border-2 border-[#2A9D8F] text-[#2A9D8F] px-4 py-2 rounded-xl text-sm font-bold hover:bg-[#2A9D8F] hover:text-white transition-all active:scale-95'
+                  // Passing the company_id to the ManageShips route
+                  onClick={() => navigate(`/ships/manageShip/${company.company_id}`)}
+                  className='flex-1 border-2 border-[#2A9D8F] text-[#2A9D8F] px-4 py-2 rounded-xl text-sm font-bold'
                 >
                   View Ships
                 </button>
                 <button 
+                  // Passing the company_id to the AddShip route
                   onClick={() => navigate(`/ships/manageShip/${company.company_id}/addShip`)}
-                  className='flex-1 border-2 border-[#2A9D8F] text-[#2A9D8F] px-4 py-2 rounded-xl text-sm font-bold hover:bg-[#2A9D8F] hover:text-white transition-all active:scale-95'
+                  className='flex-1 border-2 border-[#2A9D8F] text-[#2A9D8F] px-4 py-2 rounded-xl text-sm font-bold'
                 >
                   Add Ship
                 </button>

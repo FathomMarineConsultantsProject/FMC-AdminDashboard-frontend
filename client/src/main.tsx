@@ -46,7 +46,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path='ships' element={<Ships/>}/>
             <Route path='ships/addCompany' element={<AddCompany/>}/>
             <Route path='ships/editCompany/:id' element={<EditCompany/>}/>
-            <Route path='ships/manageShip' element={<ManageShips/>}/>
+            <Route path='ships/manageShip/:companyId' element={<ManageShips/>}/>
             <Route path='ships/manageShip/:companyId/addShip' element={<AddShip/>}/>
             
             <Route path='analytics' element={<Analytics/>}/>
