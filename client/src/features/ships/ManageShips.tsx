@@ -9,6 +9,15 @@ const ManageShips = () => {
   const [ships, setShips] = useState<Ships[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [selectedFiles,setSelectedFiles] = useState<{[key:string]: File}>({});
+  
+  const handleFileChange = (e:ChangeEvent<HTMLInputElement>, shipId:string) => {
+    if(e.target.files && e.target.file[0])
+    {
+      setSelectedFiles(prev =>({...prev,[shipId]: e.target.files?.[0]}))
+    }
+  }
 
   const rowHeader = [
     "Name",
@@ -67,13 +76,6 @@ const ManageShips = () => {
             {error}
           </div>
         )}
-
-        <button 
-          onClick={() => navigate('/ships/manageShip/addShip')}
-          className="bg-[#2A9D8F] hover:bg-[#21867a] text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-lg shadow-[#2A9D8F]/20 transition-all active:scale-95 flex items-center gap-2"
-        >
-          <span>+</span> Add New Ship
-        </button>
       </div>
 
       {/* Table Section */}

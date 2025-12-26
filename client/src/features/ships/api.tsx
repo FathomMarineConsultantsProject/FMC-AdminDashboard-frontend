@@ -12,6 +12,8 @@ export interface CompanyData {
     email: string;
     username: string;
     password?: string;
+    ships_count?: number; 
+    metadata_json?: Record<string, unknown>; 
 }
 
 export interface Company {
@@ -52,12 +54,29 @@ export const fetchCompanyById = async (id: string): Promise<CompanyData> => {
     }
 };
 
+
 /**
  * Register a new company (Super Admin only)
  */
 export const registerCompany = async (companyData: CompanyData) => {
     try {
-        const response = await api.post('/companies/createCompany', companyData);
+        // Map frontend camelCase to backend snake_case
+        const payload = {
+            company_name: companyData.companyName,
+            regional_address: companyData.addressRegional,
+            ism_address: companyData.addressIsm,
+            role: companyData.role,
+            type: companyData.shipType,
+            contact_person_name: companyData.personOfContact,
+            phone_no: companyData.phoneNumber,
+            email: companyData.email,
+            username: companyData.username,
+            password_hash: companyData.password,
+            ships_count: 0,
+            metadata_json: {}
+        };
+
+        const response = await api.post('/companies', payload); 
         return response.data;
     } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
@@ -84,7 +103,6 @@ export const editCompany = async (id: string, companyData: CompanyData) => {
             phone_no: companyData.phoneNumber,
             email: companyData.email,
             username: companyData.username,
-            // is_active, code, etc., should be added if your form includes them
         };
 
         console.log("Sending Payload to Backend:", payload);

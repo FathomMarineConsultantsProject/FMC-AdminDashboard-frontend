@@ -79,7 +79,7 @@ const Ships = () => {
       <div className='bg-white/40 backdrop-blur-md p-6 rounded-2xl border border-white/60 shadow-sm flex flex-col md:flex-row md:items-end justify-between gap-4'>
         <div className='flex-1 max-w-md'>
           <label className='block text-xs font-bold text-[#264653] uppercase tracking-widest mb-2'>
-            Search Organization
+            Search Company
           </label>
           <input 
             type='text' 
@@ -148,13 +148,19 @@ const Ships = () => {
                   onClick={() => navigate(`/ships/editCompany/${company.company_id}`)}
                   className='flex-1 flex items-center justify-center gap-2 bg-[#264653] text-white px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-[#1d353f] transition-all active:scale-95 shadow-sm shadow-[#264653]/20'
                 >
-                  Edit Company Data
+                  Edit Company
                 </button>
                 <button 
                   onClick={() => navigate('/ships/manageShip')}
                   className='flex-1 flex items-center justify-center gap-2 border-2 border-[#2A9D8F] text-[#2A9D8F] px-4 py-2 rounded-xl text-sm font-bold hover:bg-[#2A9D8F] hover:text-white transition-all active:scale-95'
                 >
-                  Manage Ships
+                  View Ships
+                </button>
+                <button 
+                  onClick={() => navigate('/ships/manageShip/addShip')}
+                  className='flex-1 flex items-center justify-center gap-2 border-2 border-[#2A9D8F] text-[#2A9D8F] px-4 py-2 rounded-xl text-sm font-bold hover:bg-[#2A9D8F] hover:text-white transition-all active:scale-95'
+                >
+                  Add Ship
                 </button>
               </div>
             </div>
