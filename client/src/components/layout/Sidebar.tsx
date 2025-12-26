@@ -66,6 +66,13 @@ const Sidebar: React.FC = () => {
         return location.pathname.includes(route);
     };
 
+    const handleSignOut=()=>{
+        localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');
+        
+        navigate('/login', { replace: true });
+    }
+
     return (
         <div
             className={`${open ? "w-72" : "w-20"} h-full flex flex-col shrink-0 shadow-2xl z-40 transition-all duration-300`}
@@ -157,7 +164,7 @@ const Sidebar: React.FC = () => {
             {/* --- SIGN OUT --- */}
             <div className='p-2 border-t border-white/10'>
                 <button 
-                    onClick={() => navigate('/login')} // Added navigation to login
+                    onClick={handleSignOut} // Added navigation to login
                     className={`w-full flex items-center gap-x-4 p-3 text-sm font-medium rounded-xl transition-colors duration-200 group overflow-hidden ${!open ? "justify-center" : ""} text-red-400 hover:bg-red-500/10 hover:text-red-300`}
                 >
                     <span className="shrink-0">

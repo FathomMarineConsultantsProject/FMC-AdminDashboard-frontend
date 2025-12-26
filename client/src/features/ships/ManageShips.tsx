@@ -1,5 +1,4 @@
-
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { fetchAllShips, Ships } from './api';
@@ -9,32 +8,23 @@ const ManageShips = () => {
   const [ships, setShips] = useState<Ships[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [uploadingId, setUploadingId] = useState<string | null>(null);
-  const [selectedFiles,setSelectedFiles] = useState<{[key:string]: File}>({});
-  
-  const handleFileChange = (e:ChangeEvent<HTMLInputElement>, shipId:string) => {
-    if(e.target.files && e.target.file[0])
-    {
-      setSelectedFiles(prev =>({...prev,[shipId]: e.target.files?.[0]}))
-    }
-  }
+  const [selectedFiles, setSelectedFiles] = useState<{ [key: string]: File }>({});
 
-  const rowHeader = [
-    "Name",
-    "IMO",
-    "Flag",
-    "Class",
-    "Owner",
-    "File",
-    "Actions",
-  ];
+  const rowHeader = ["Name", "IMO", "Flag", "Class", "Owner", "File", "Actions"];
+
+  // Logic to handle file selection for a specific ship
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>, shipId: string) => {
+    if (e.target.files && e.target.files[0]) {
+      setSelectedFiles(prev => ({ ...prev, [shipId]: e.target.files![0] }));
+    }
+  };
 
   useEffect(() => {
     const getShips = async () => {
       try {
         setLoading(true);
         setError(null);
-
+        // The backend identifies the user via token and filters by company_id
         const data = await fetchAllShips();
         setShips(data);
       } catch (err: unknown) {
@@ -47,7 +37,6 @@ const ManageShips = () => {
         setLoading(false);
       }
     };
-
     getShips();
   }, []);
 
@@ -67,8 +56,10 @@ const ManageShips = () => {
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-8">
         <div>
-          <h1 className="text-3xl font-bold text-[#264653] tracking-tight">Manage Fleet</h1>
-          <p className="text-slate-500 mt-1 text-sm font-medium">View ship details and upload crew manifests.</p>
+          <h1 className="text-3xl font-bold text-[#264653] tracking-tight">Fleet Management</h1>
+          <p className="text-slate-500 mt-1 text-sm font-medium">
+            Viewing ships for your company.
+          </p>
         </div>
         
         {error && (
@@ -78,7 +69,7 @@ const ManageShips = () => {
         )}
       </div>
 
-      {/* Table Section */}
+      {/* Table Container */}
       <div className="bg-white rounded-[2rem] shadow-xl shadow-slate-200/60 border border-slate-100 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -101,14 +92,28 @@ const ManageShips = () => {
                     <td className="px-6 py-4 text-sm text-slate-600">{ship.flag}</td>
                     <td className="px-6 py-4 text-sm text-slate-600">{ship.class}</td>
                     <td className="px-6 py-4 text-sm text-slate-600">{ship.owner}</td>
+                    
+                    {/* File Selection Logic */}
                     <td className="px-6 py-4">
-                      <label className="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-500 px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all inline-block">
-                        Choose File
-                        <input type="file" className="hidden" />
+                      <label className="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-500 px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all inline-block truncate max-w-[150px]">
+                        {selectedFiles[ship.ship_id] ? selectedFiles[ship.ship_id].name : "Choose File"}
+                        <input 
+                          type="file" 
+                          className="hidden" 
+                          onChange={(e) => handleFileChange(e, ship.ship_id)} 
+                        />
                       </label>
                     </td>
+
                     <td className="px-6 py-4">
-                      <button className="bg-[#264653] hover:bg-[#1d353f] text-white px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider shadow-sm transition-all active:scale-95">
+                      <button 
+                        disabled={!selectedFiles[ship.ship_id]}
+                        className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider shadow-sm transition-all active:scale-95 ${
+                          selectedFiles[ship.ship_id] 
+                          ? "bg-[#2A9D8F] hover:bg-[#21867a] text-white" 
+                          : "bg-slate-200 text-slate-400 cursor-not-allowed"
+                        }`}
+                      >
                         Upload Crew
                       </button>
                     </td>
@@ -117,7 +122,7 @@ const ManageShips = () => {
               ) : (
                 <tr>
                   <td colSpan={rowHeader.length} className="px-6 py-20 text-center">
-                    <p className="text-slate-400 font-medium italic text-sm">No ships registered in the fleet yet.</p>
+                    <p className="text-slate-400 font-medium italic text-sm">No ships registered under your company.</p>
                   </td>
                 </tr>
               )}
@@ -130,4 +135,3 @@ const ManageShips = () => {
 };
 
 export default ManageShips;
-

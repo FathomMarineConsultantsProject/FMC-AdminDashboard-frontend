@@ -135,7 +135,7 @@ export const fetchAllCompanies = async (): Promise<Company[]> => {
 
 export const fetchAllShips = async(): Promise<Ships[]> => {
     try {
-        const response = await api.get('/ships/getAllShips');
+        const response = await api.get('/ships');
         return response.data;
     } catch (error) {
         if (axios.isAxiosError(error)) {

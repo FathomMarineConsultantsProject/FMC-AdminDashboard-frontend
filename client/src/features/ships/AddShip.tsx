@@ -8,6 +8,7 @@ interface NewShip {
     class: string;
     owner: string;
     validity: string;
+    shipType: string; // Added field to interface
     username: string;
     password: string;
 }
@@ -21,11 +22,12 @@ const AddShip = () => {
         class: "",
         owner: "",
         validity: "",
+        shipType: "", // Initialized field
         username: "",
         password: "",
     });
 
-    const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
         setShip((prev) => ({ ...prev, [name]: value }));
     }
@@ -84,6 +86,17 @@ const AddShip = () => {
                             />
                         </div>
 
+                        {/** Vessel Type Field */}
+                        <div className='flex flex-col gap-2'>
+                            <label className='text-xs font-bold text-[#264653] uppercase ml-1'>Vessel Type</label>
+                            <input 
+                                type='text' name='shipType' value={ship.shipType} onChange={handleChange}
+                                placeholder='e.g. Container, Tanker, LNG'
+                                className='px-4 py-3 bg-white/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2A9D8F]/30 transition-all'
+                                required
+                            />
+                        </div>
+
                         <div className='flex flex-col gap-2'>
                             <label className='text-xs font-bold text-[#264653] uppercase ml-1'>Flag</label>
                             <input 
@@ -103,7 +116,7 @@ const AddShip = () => {
                         </div>
 
                         <div className='flex flex-col gap-2'>
-                            <label className='text-xs font-bold text-[#264653] uppercase ml-1'>Classification</label>
+                            <label className='text-xs font-bold text-[#264653] uppercase ml-1'>Class</label>
                             <input 
                                 type='text' name='class' value={ship.class} onChange={handleChange}
                                 placeholder='Enter Class'
@@ -111,8 +124,8 @@ const AddShip = () => {
                             />
                         </div>
 
-                        <div className='flex flex-col gap-2'>
-                            <label className='text-xs font-bold text-[#264653] uppercase ml-1'>DOC Validity</label>
+                        <div className='flex flex-col gap-2 md:col-span-2 lg:col-span-1'>
+                            <label className='text-xs font-bold text-[#264653] uppercase ml-1'>Validity</label>
                             <input 
                                 type='date' name='validity' value={ship.validity} onChange={handleChange}
                                 className='px-4 py-3 bg-white/80 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2A9D8F]/30 transition-all'
@@ -120,9 +133,7 @@ const AddShip = () => {
                         </div>
 
                         {/** Section: Credentials */}
-                        <div className='space-y-4 md:col-span-2 pt-4'>
-                            <h2 className='text-[#E9C46A] font-bold text-xs uppercase tracking-widest border-b border-[#E9C46A]/20 pb-2'>System Access</h2>
-                        </div>
+                    
 
                         <div className='flex flex-col gap-2'>
                             <label className='text-xs font-bold text-[#264653] uppercase ml-1'>Username</label>
