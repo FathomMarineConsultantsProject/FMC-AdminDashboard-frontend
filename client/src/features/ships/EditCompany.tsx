@@ -1,7 +1,7 @@
 import React, { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { editCompany, fetchCompanyById, CompanyData } from './api';
+import { editCompany, fetchCompanyById, CompanyData, BackendCompanyResponse} from './api';
 
 const EditCompany = () => {
   const navigate = useNavigate();
@@ -24,37 +24,40 @@ const EditCompany = () => {
   });
 
   useEffect(() => {
-    const loadData = async () => {
-      if (!id) return;
-      try {
-        setLoading(true);
-        const data: any = await fetchCompanyById(id);
-        
-        // Mapping backend snake_case to frontend camelCase
-        setCompany({
-          companyName: data.company_name || "",
-          addressRegional: data.regional_address || "",
-          addressIsm: data.ism_address || "",
-          role: data.role || "",
-          shipType: data.type || "",
-          personOfContact: data.contact_person_name || "",
-          phoneNumber: data.phone_no || "",
-          email: data.email || "",
-          username: data.username || "",
-          password: "" 
-        });
-      } catch (err: unknown) {
-        if (axios.isAxiosError(err)) {
-          setError(err.response?.data?.error || "Failed to load data");
-        } else {
-          setError("An unexpected error occurred");
-        }
-      } finally {
-        setLoading(false);
+  const loadData = async () => {
+    if (!id) return;
+    try {
+      setLoading(true);
+      setError(null);
+      
+      // Replace : any with the specific backend response interface
+      const data = await fetchCompanyById(id) as unknown as BackendCompanyResponse;
+      
+      // Mapping logic remains the same but is now type-safe
+      setCompany({
+        companyName: data.company_name || "",
+        addressRegional: data.regional_address || "",
+        addressIsm: data.ism_address || "",
+        role: data.role || "",
+        shipType: data.type || "",
+        personOfContact: data.contact_person_name || "",
+        phoneNumber: data.phone_no || "",
+        email: data.email || "",
+        username: data.username || "",
+        password: "" 
+      });
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err)) {
+        setError(err.response?.data?.error || "Failed to load data");
+      } else {
+        setError("An unexpected error occurred");
       }
-    };
-    loadData();
-  }, [id]);
+    } finally {
+      setLoading(false);
+    }
+  };
+  loadData();
+}, [id]);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;

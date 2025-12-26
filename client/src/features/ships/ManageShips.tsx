@@ -1,10 +1,9 @@
 import React, { useState, useEffect, ChangeEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { fetchAllShips, Ships } from './api';
 
 const ManageShips = () => {
-  const navigate = useNavigate();
+  
   const [ships, setShips] = useState<Ships[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);

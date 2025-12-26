@@ -1,5 +1,7 @@
 import React, { ChangeEvent, FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import {registerShip} from './api'
 
 interface NewShip {
     name: string;
@@ -22,20 +24,22 @@ const AddShip = () => {
         class: "",
         owner: "",
         validity: "",
-        shipType: "", // Initialized field
+        shipType: "", 
         username: "",
         password: "",
     });
+    const { companyId } = useParams<{ companyId: string }>();
 
     const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
         setShip((prev) => ({ ...prev, [name]: value }));
     }
 
-    const handleSubmit = (e: FormEvent) => {
-        e.preventDefault();
-        console.log("Creating New Ship:", ship);
-    }
+    const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    await registerShip(ship, companyId); 
+    navigate(-1);
+  };
 
     return (
         <div className='min-h-screen p-8 animate-fade-in space-y-8'

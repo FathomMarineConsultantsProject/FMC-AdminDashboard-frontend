@@ -16,6 +16,17 @@ export interface CompanyData {
     metadata_json?: Record<string, unknown>; 
 }
 
+export interface BackendCompanyResponse {
+    company_name: string;
+    regional_address: string;
+    ism_address: string;
+    role: string;
+    type: string;
+    contact_person_name: string;
+    phone_no: string;
+    email: string;
+    username: string;
+}
 export interface Company {
     company_id: string;     
     company_name: string;    
@@ -26,7 +37,8 @@ export interface Company {
     contact_person_name: string; 
     phone_no: string;        
     email: string;
-    username: string;        
+    username: string;     
+    password_hash?: string;   
 }
 
 
@@ -40,10 +52,22 @@ export interface Ships {
     company_name?: string; 
 }
 
+export interface NewShip {
+    name: string;
+    ImoNumber: string;
+    flag: string;
+    class: string;
+    owner: string;
+    validity: string;
+    shipType: string; 
+    username: string;
+    password: string;
+}
 
-export const fetchCompanyById = async (id: string): Promise<CompanyData> => {
+
+export const fetchCompanyById = async (id: string): Promise<BackendCompanyResponse> => {
     try {
-        const response = await api.get(`/companies/${id}`);
+        const response = await api.get<BackendCompanyResponse>(`/companies/${id}`);
         return response.data;
     } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
@@ -145,3 +169,33 @@ export const fetchAllShips = async(): Promise<Ships[]> => {
         throw new Error('An unexpected error occurred while fetching companies');
     }
 }
+
+/**
+ * Register a new ship (Admin/Super Admin)
+ */
+export const registerShip = async (shipData: NewShip, companyId?: string) => {
+    try {
+        
+        const payload = {
+            ship_name: shipData.name,
+            imo_number: shipData.ImoNumber,
+            flag: shipData.flag,
+            class: shipData.class,
+            owner: shipData.owner,
+            validity: shipData.validity, 
+            ship_type: shipData.shipType, 
+            username: shipData.username,
+            password_hash: shipData.password,
+            company_id: companyId,
+        };
+
+        const response = await api.post('/ships', payload); 
+        return response.data;
+    } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+            const message = error.response?.data?.error || 'Failed to register ship';
+            throw new Error(message);
+        }
+        throw new Error('An unexpected error occurred');
+    }
+};

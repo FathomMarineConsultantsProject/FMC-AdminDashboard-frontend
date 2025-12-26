@@ -7,18 +7,21 @@ const Ships = () => {
   const navigate = useNavigate();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null); // Restored error state
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     const getCompanies = async () => {
       try {
         setLoading(true);
+        setError(null); 
+
         const data = await fetchAllCompanies();
         setCompanies(data);
       } catch (err: unknown) {
         if (axios.isAxiosError(err)) {
-          setError(err.response?.data?.error || "Failed to load companies.");
+          // Extracts error message from backend or use fallback
+          setError(err.response?.data?.error || "Failed to load fleet data.");
         } else {
           setError("An unexpected error occurred.");
         }
@@ -34,10 +37,34 @@ const Ships = () => {
     c.company_id?.toString().toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  // Loading State
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2A9D8F]"></div>
+      </div>
+    );
+  }
+
+  // Error UI Block: Displays when fetch fails
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-8 bg-slate-50">
+        <div className="bg-white p-8 rounded-[2rem] shadow-xl border border-red-100 text-center max-w-md animate-fade-in">
+          <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg className="w-8 h-8 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <h2 className="text-xl font-bold text-[#264653] mb-2">Sync Error</h2>
+          <p className="text-slate-500 text-sm mb-6">{error}</p>
+          <button 
+            onClick={() => window.location.reload()} 
+            className="w-full bg-[#264653] text-white py-3 rounded-xl font-bold text-sm hover:bg-[#1d353f] transition-all"
+          >
+            Retry Connection
+          </button>
+        </div>
       </div>
     );
   }
@@ -51,7 +78,7 @@ const Ships = () => {
         <h1 className='text-3xl font-bold text-[#264653] tracking-tight'>
           Ships and Companies
         </h1>
-        <p className='text-slate-500 mt-1 text-sm font-medium'>Manage your organization's fleet space and partnerships</p>
+        <p className='text-slate-500 mt-1 text-sm font-medium'>Manage your organization's fleet space </p>
       </div>
 
       {/** Search and Add Button **/}
@@ -77,7 +104,7 @@ const Ships = () => {
         </button>
       </div>
 
-      {/** List of companies with required data fields **/}
+      {/** Company List **/}
       <div className='grid grid-cols-1 lg:grid-cols-2 gap-6'>
         {filteredCompanies.length === 0 ? (
           <div className="col-span-full py-20 text-center text-slate-400 italic">No companies found.</div>
@@ -89,7 +116,6 @@ const Ships = () => {
                 <span className='bg-[#E9C46A]/20 text-[#264653] text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider'>{company.role}</span>
               </div>
 
-              {/** Main Data Content **/}
               <div className='p-6 flex-1 space-y-1.5 text-[14px] text-slate-700'>
                 <p><span className='font-bold text-black'>Role:</span> {company.role}</p>
                 <p><span className='font-bold text-black'>Regional Address:</span> {company.regional_address}</p>
@@ -102,7 +128,6 @@ const Ships = () => {
                 <p><span className='font-bold text-black'>Password:</span> {company.password_hash}</p>
               </div>
 
-              {/** Footer Action Buttons (Delete Removed) **/}
               <div className='bg-slate-50/50 px-6 py-4 border-t border-slate-100 flex items-center justify-between gap-3'>
                 <button 
                   onClick={() => navigate(`/ships/editCompany/${company.company_id}`)}
@@ -117,7 +142,7 @@ const Ships = () => {
                   View Ships
                 </button>
                 <button 
-                  onClick={() => navigate('/ships/manageShip/addShip')}
+                  onClick={() => navigate(`/ships/manageShip/${company.company_id}/addShip`)}
                   className='flex-1 border-2 border-[#2A9D8F] text-[#2A9D8F] px-4 py-2 rounded-xl text-sm font-bold hover:bg-[#2A9D8F] hover:text-white transition-all active:scale-95'
                 >
                   Add Ship
