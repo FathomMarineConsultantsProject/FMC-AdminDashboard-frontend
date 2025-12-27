@@ -116,9 +116,9 @@ const Crew = () => {
   const status = [
     "All Status",
     "Onboard",
-    "Vacation",
-    "Completed",
-    "In Progress",
+    "On Leave",
+    "Offboard",
+    
   ];
 
   //Fetch data on mount
