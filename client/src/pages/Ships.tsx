@@ -19,6 +19,7 @@ const Ships = () => {
   const isSuperAdmin = userRole === 'super_admin' || userRole === 'superadmin';
   const isAdmin = userRole === 'admin';
   const canEditCompany = isSuperAdmin || isAdmin; 
+  {/**API fetching */}
   useEffect(() => {
     const getCompanies = async () => {
       try {
@@ -41,6 +42,7 @@ const Ships = () => {
     getCompanies();
   }, []);
 
+  {/**Search filter */}
   const filteredCompanies = companies.filter(c => 
     c.company_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
     c.company_id?.toString().toLowerCase().includes(searchQuery.toLowerCase())
@@ -87,9 +89,6 @@ const Ships = () => {
         <h1 className='text-3xl font-bold text-[#264653] tracking-tight'>
           Ships and Companies
         </h1>
-        <p className='text-slate-500 mt-1 text-sm font-medium'>
-          Logged as: <span className="text-[#2A9D8F] font-bold uppercase">{userRole || "Guest"}</span>
-        </p>
       </div>
 
       {/** Search and Add Button **/}

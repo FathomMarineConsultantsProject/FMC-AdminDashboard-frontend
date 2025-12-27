@@ -72,7 +72,7 @@ const ManageShips = () => {
         </button>
       </div>
 
-      {/* --- ADDED ERROR DISPLAY HERE --- */}
+      {/* error dispaly */}
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-2xl flex items-center justify-between shadow-sm">
           <div className="flex items-center gap-3">
@@ -121,6 +121,7 @@ const ManageShips = () => {
                     <td className="px-6 py-4 text-sm text-slate-600">{ship.class}</td>
                     <td className="px-6 py-4 text-sm text-slate-600">{ship.owner}</td>
                     
+                    {/**Excel sheet section */}
                     <td className="px-6 py-4">
                       <label className="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-500 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all inline-block truncate max-w-[140px]">
                         {selectedFiles[ship.ship_id] ? selectedFiles[ship.ship_id].name : "Select Excel"}
@@ -132,7 +133,7 @@ const ManageShips = () => {
                         />
                       </label>
                     </td>
-
+                    {/**Upload section */}
                     <td className="px-6 py-4 flex items-center gap-3">
                       <button 
                         disabled={!selectedFiles[ship.ship_id]}

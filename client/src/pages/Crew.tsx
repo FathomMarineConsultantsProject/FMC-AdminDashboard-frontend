@@ -30,13 +30,12 @@ interface RawUser {
   password_hash: string | null;
 }
 
-// Interface for backend error responses
 interface ApiErrorResponse {
   error: string;
 }
 
 const Crew = () => {
-  // Removed unused setters to fix linting warnings
+  
   const [userRole] = useState<string>(() => 
     (localStorage.getItem('role') || "").toLowerCase().trim()
   );
@@ -75,7 +74,7 @@ const Crew = () => {
         }));
         setUsers(formattedData);
       } catch (err: unknown) {
-        // Fix "Unexpected any" by using proper type guarding
+        
         const axiosError = err as AxiosError<ApiErrorResponse>;
         const message = axiosError.response?.data?.error || "Could not load crew list";
         setError(message);
@@ -129,6 +128,7 @@ const Crew = () => {
   const rank = ["All Rank", "Master", "Captain", "Chief Officer", "Second Officer", "Third Officer", "Deck Cadet", "Bosun", "Able Seaman", "Ordinary Seaman", "Trainee Os", "Chief Engineer", "Second Engineer", "Third Engineer", "Fourth Engineer", "Junior Engineer", "Electrical Engineer", "Electrician", "Assistant Electrician", "Engine Cadet", "Fitter", "Fitter / Motorman", "Oiler", "Wiper", "Cook", "Superintendent"];
   const status = ["All Status", "Onboard", "On Leave", "Offboard"];
 
+  {/**Filter crew logic */}
   const filteredUsers = users.filter((user: CrewMember) => {
     const matchesSearch = user.name.toLowerCase().includes(searchedTerm.toLowerCase());
     
@@ -144,7 +144,7 @@ const Crew = () => {
 
     return matchesSearch && matchesCompany && matchesStatus && matchesRank;
   });
-
+  {/**Excel export section */}
   const handleExport = () => {
     if (filteredUsers.length === 0) return alert("No data available to export.");
     const exportData = filteredUsers.map((user) => ({
@@ -165,7 +165,7 @@ const Crew = () => {
           
         </div>
       </div>
-
+      {/**KPI section */}
       <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4'>
         {kpi.map((kp, index) => (
           <div key={index} className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
@@ -179,7 +179,7 @@ const Crew = () => {
           </div>
         ))}
       </div>
-
+        {/**Search section */}
       <div className='bg-white p-5 rounded-2xl shadow-sm border border-slate-100'>
         <div className={`grid grid-cols-1 md:grid-cols-2 ${isSuperAdmin ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-5 items-end`}>
           <div className='lg:col-span-1'>
@@ -187,7 +187,7 @@ const Crew = () => {
             <input type='text' value={searchedTerm} placeholder='Search Name' onChange={(e) => setSearchedTerm(e.target.value)}
               className='w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-[#1C9290]' />
           </div>
-
+          {/**Companies section */}
           {isSuperAdmin && (
             <div className='lg:col-span-1'>
               <label className='block text-xs font-semibold text-slate-500 uppercase mb-2'>Company</label>
@@ -197,7 +197,7 @@ const Crew = () => {
               </select>
             </div>
           )}
-
+          {/**Rank Section */}
           <div className='lg:col-span-1'>
             <label className='block text-xs font-semibold text-slate-500 uppercase mb-2'>Rank</label>
             <select value={selectedRank} onChange={(e) => setSelectedRank(e.target.value)}
@@ -205,7 +205,7 @@ const Crew = () => {
               {rank.map((rk, index) => <option key={index} value={rk}>{rk}</option>)}
             </select>
           </div>
-
+          {/**Status Section */}
           <div className='lg:col-span-1'>
             <label className='block text-xs font-semibold text-slate-500 uppercase mb-2'>Status</label>
             <select value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)}
@@ -213,7 +213,7 @@ const Crew = () => {
               {status.map((stat, index) => <option key={index} value={stat}>{stat}</option>)}
             </select>
           </div>
-
+          {/**Export section */}
           <div className='lg:col-span-1'>
             <button onClick={handleExport} className='w-full bg-[#1C9290] text-white px-4 py-2.5 rounded-xl font-semibold text-sm hover:bg-[#157a78] transition-all flex justify-center items-center gap-2'>
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
@@ -222,7 +222,7 @@ const Crew = () => {
           </div>
         </div>
       </div>
-
+          {/**Table Section */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
         {loading ? (
           <div className='p-20 text-center text-slate-500 font-medium flex flex-col items-center gap-3'>

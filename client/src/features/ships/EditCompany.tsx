@@ -30,10 +30,8 @@ const EditCompany = () => {
       setLoading(true);
       setError(null);
       
-      // Replace : any with the specific backend response interface
       const data = await fetchCompanyById(id) as unknown as BackendCompanyResponse;
       
-      // Mapping logic remains the same but is now type-safe
       setCompany({
         companyName: data.company_name || "",
         addressRegional: data.regional_address || "",
