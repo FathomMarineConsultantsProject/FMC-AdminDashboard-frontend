@@ -40,8 +40,8 @@ const Login: React.FC = () => {
           localStorage.setItem('refreshToken', result.refresh_token);
         }
 
-        // 2. Map Backend Numeric IDs to Frontend Strings
-        const userMetadata = result.user; // Access nested object from backend
+        
+        const userMetadata = result.user; 
         
         if (userMetadata) {
           const roleId = Number(userMetadata.role_id);
@@ -53,7 +53,7 @@ const Login: React.FC = () => {
           else if (roleId === 3) roleString = "sub_admin";
           else roleString = "crew";
 
-          // 3. Persist to LocalStorage for Crew.tsx and other filters to read
+          //  Adding role and company in LocalStorage
           localStorage.setItem('role', roleString);
           localStorage.setItem('company_id', String(userMetadata.company_id || ""));
           localStorage.setItem('username', userMetadata.username || "");
@@ -65,7 +65,6 @@ const Login: React.FC = () => {
       }
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
-        // Backend uses 'error' key for messages
         setError(err.response?.data?.error || "Invalid username or password");
       } else if (err instanceof Error) {
         setError(err.message);
@@ -98,6 +97,7 @@ const Login: React.FC = () => {
           </div>
         )}
         
+        {/**Login form */}
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">
             <label className="block text-xs font-bold text-[#043E52] uppercase tracking-widest ml-1">Username</label>
@@ -142,7 +142,7 @@ const Login: React.FC = () => {
               </button>
             </div>
           </div>
-
+          {/** Submit */}
           <button
             type="submit"
             disabled={loading}

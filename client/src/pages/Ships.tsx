@@ -7,9 +7,18 @@ const Ships = () => {
   const navigate = useNavigate();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null); // Restored error state
+  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
+  //  userRole from localStorage
+  const [userRole] = useState<string>(() => 
+    (localStorage.getItem('role') || "").toLowerCase().trim()
+  );
+
+
+  const isSuperAdmin = userRole === 'super_admin' || userRole === 'superadmin';
+  const isAdmin = userRole === 'admin';
+  const canEditCompany = isSuperAdmin || isAdmin; 
   useEffect(() => {
     const getCompanies = async () => {
       try {
@@ -20,7 +29,7 @@ const Ships = () => {
         setCompanies(data);
       } catch (err: unknown) {
         if (axios.isAxiosError(err)) {
-          // Extracts error message from backend or use fallback
+          // Extracts error message from backend
           setError(err.response?.data?.error || "Failed to load fleet data.");
         } else {
           setError("An unexpected error occurred.");
@@ -46,7 +55,7 @@ const Ships = () => {
     );
   }
 
-  // Error UI Block: Displays when fetch fails
+  // Error UI Block
   if (error) {
     return (
       <div className="min-h-screen flex items-center justify-center p-8 bg-slate-50">
@@ -78,7 +87,9 @@ const Ships = () => {
         <h1 className='text-3xl font-bold text-[#264653] tracking-tight'>
           Ships and Companies
         </h1>
-        <p className='text-slate-500 mt-1 text-sm font-medium'>Manage your organization's fleet space </p>
+        <p className='text-slate-500 mt-1 text-sm font-medium'>
+          Logged as: <span className="text-[#2A9D8F] font-bold uppercase">{userRole || "Guest"}</span>
+        </p>
       </div>
 
       {/** Search and Add Button **/}
@@ -96,12 +107,15 @@ const Ships = () => {
           />
         </div>
 
-        <button 
-          className='bg-[#2A9D8F] hover:bg-[#21867a] text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md shadow-[#2A9D8F]/20 transition-all flex items-center gap-2'
-          onClick={() => navigate('/ships/addCompany')}
-        >
-          <span>+ </span>Add New Company
-        </button>
+        {/* ONLY Super Admin can Add New Company */}
+        {isSuperAdmin && (
+          <button 
+            className='bg-[#2A9D8F] hover:bg-[#21867a] text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md shadow-[#2A9D8F]/20 transition-all flex items-center gap-2'
+            onClick={() => navigate('/ships/addCompany')}
+          >
+            <span>+ </span>Add New Company
+          </button>
+        )}
       </div>
 
       {/** Company List **/}
@@ -128,23 +142,24 @@ const Ships = () => {
                 <p><span className='font-bold text-black'>Password:</span> {company.password_hash}</p>
               </div>
 
-
               <div className='bg-slate-50/50 px-6 py-4 border-t border-slate-100 flex items-center justify-between gap-3'>
+                {/* ONLY Super Admin and Admin can Edit Company */}
+                {canEditCompany && (
+                  <button 
+                    onClick={() => navigate(`/ships/editCompany/${company.company_id}`)}
+                    className='flex-1 bg-[#264653] text-white px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-[#1d353f]'
+                  >
+                    Edit Company
+                  </button>
+                )}
+                
                 <button 
-                  onClick={() => navigate(`/ships/editCompany/${company.company_id}`)}
-                  className='flex-1 bg-[#264653] text-white px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-[#1d353f]'
-                >
-                  Edit Company
-                </button>
-                <button 
-                  // Passing the company_id to the ManageShips route
                   onClick={() => navigate(`/ships/manageShip/${company.company_id}`)}
                   className='flex-1 border-2 border-[#2A9D8F] text-[#2A9D8F] px-4 py-2 rounded-xl text-sm font-bold'
                 >
                   View Ships
                 </button>
                 <button 
-                  // Passing the company_id to the AddShip route
                   onClick={() => navigate(`/ships/manageShip/${company.company_id}/addShip`)}
                   className='flex-1 border-2 border-[#2A9D8F] text-[#2A9D8F] px-4 py-2 rounded-xl text-sm font-bold'
                 >
