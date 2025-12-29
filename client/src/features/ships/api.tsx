@@ -1,5 +1,9 @@
 import api from '../../config/axios'
-import axios from 'axios';
+import axios, {AxiosError} from 'axios';
+
+interface ApiErrorResponse{
+    error:string;
+}
 
 export interface CompanyData {
     companyName: string;
@@ -198,9 +202,46 @@ export const registerShip = async (shipData: NewShip, companyId?: string) => {
         return response.data;
     } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-            const message = error.response?.data?.error || 'Failed to register ship';
+            
+            const axiosError = error as AxiosError<ApiErrorResponse>;
+
+            
+            const message = axiosError.response?.data?.error || 'Failed to register ship';
             throw new Error(message);
         }
-        throw new Error('An unexpected error occurred');
+        if (error instanceof Error) 
+        {
+            throw new Error(error.message); 
+        }
+    
+    throw new Error('An unexpected error occurred');
     }
 };
+
+export const uploadCrewExcel = async(shipId: string, companyId: string, file: File)=>{
+    try {
+        const formData = new FormData();
+        formData.append('file',file);
+        formData.append('shipId', shipId);
+        formData.append('companyId', companyId);
+
+        const response = await api.post('/users/upload-excel', formData,{
+            headers: {
+                'Content-Type' : 'multipart/form-data',
+            },
+        });
+        return response.data;
+    } catch (error:unknown) {
+        if(axios.isAxiosError(error))
+        {
+            const axiosError = error as AxiosError<ApiErrorResponse>
+            const message = axiosError.response?.data?.error || 'Failed to upload the Excel file';
+            throw new Error(message);
+        }
+        if(error instanceof Error)
+        {
+            throw new Error(error.message);
+        }
+        throw new Error("An unexpected error occured");
+    }
+}

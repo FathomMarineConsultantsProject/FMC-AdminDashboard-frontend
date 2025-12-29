@@ -1,6 +1,6 @@
 import React, { useState, useEffect, ChangeEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { fetchAllShips, Ships } from './api';
+import { fetchAllShips, Ships, uploadCrewExcel } from './api';
 import axios from 'axios';
 
 const ManageShips = () => {
@@ -12,6 +12,8 @@ const ManageShips = () => {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<{ [key: string]: File }>({});
+  const [uploadingShipId, setUploadShipId] = useState<string | null>(null);
+
 
   const rowHeader = ["Name", "IMO", "Flag", "Class", "Owner", "Crew Data (Excel)", "Actions"];
 
@@ -41,10 +43,49 @@ const ManageShips = () => {
     }
   };
 
+  const handleUpload = async(shipId:string)=>{
+
+    const file = selectedFiles[shipId];
+    if(!file || !companyId)
+    {
+      setError("Please select file first or company not entered");
+      return;
+    }
+
+    try {
+      setUploadShipId(shipId);
+      setError(null);
+      const response = await uploadCrewExcel(shipId, companyId, file);
+      alert(response.message || "File upload and processed successfully");
+
+      //clear the selection of this ship after successful upload
+      setSelectedFiles(prev =>{
+        const newState = {...prev};
+        return newState;
+      })
+    } catch (err: unknown) {
+        if(axios.isAxiosError(err))
+        {
+          setError(err.response?.data?.error || "Server error during upload")
+        }
+        else if(err instanceof Error)
+        {
+          setError(err.message);
+        }
+        else
+        {
+          setError("An unexpected error occured");
+        }
+    }finally{
+      setUploadShipId(null);
+    }
+  }
+
+
   const filteredShips = ships.filter(s => {
     const matchesCompany = companyId ? String(s.company_id) === String(companyId) : true;
     const matchesSearch = s.ship_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                        s.imo_number?.toLowerCase().includes(searchQuery.toLowerCase());
+                      s.imo_number?.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCompany && matchesSearch;
   });
 
@@ -136,19 +177,15 @@ const ManageShips = () => {
                     {/**Upload section */}
                     <td className="px-6 py-4 flex items-center gap-3">
                       <button 
-                        disabled={!selectedFiles[ship.ship_id]}
+                        disabled={!selectedFiles[ship.ship_id] || uploadingShipId === ship.ship_id}
+                        onClick={()=>handleUpload(ship.ship_id)}
                         className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${
                           selectedFiles[ship.ship_id] 
                           ? "bg-[#2A9D8F] text-white hover:bg-[#21867a] shadow-sm active:scale-95" 
                           : "bg-slate-100 text-slate-300 cursor-not-allowed"
                         }`}
                       >
-                        Upload
-                      </button>
-                      <button className="text-slate-400 hover:text-red-500 transition-colors">
-                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
+                        {uploadingShipId === ship.ship_id ? "Uploading..." : "Upload"}
                       </button>
                     </td>
                   </tr>
