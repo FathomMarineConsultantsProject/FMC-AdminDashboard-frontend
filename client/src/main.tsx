@@ -33,7 +33,7 @@ createRoot(document.getElementById('root')!).render(
         {/* 2. Wrap all authenticated routes with ProtectedRoute */}
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<App />}>
-            <Route index element={<Navigate to="/dashboard" replace/>} />
+            <Route index element={<Navigate to="/login" replace/>} />
 
             {/* Main routes */}
             <Route path='dashboard' element={<Dashboard/>}/>

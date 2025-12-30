@@ -42,3 +42,22 @@ export const updateCrewStatus = async(userId:string, newStatus:string)=>{
     }
     
 }
+export const fetchAllCompanies = async()=>{
+    
+    try {
+        const response = await api.get('/companies/');
+        return response.data;
+    } catch (error) {
+        if(error instanceof Error)
+        {
+            console.log("Fetch Error:", error.message);
+            throw error;
+        }
+        else
+        {
+            const unexpectedError = new Error("An unexpected error occurred");
+            console.error(unexpectedError.message);
+            throw unexpectedError;
+        }
+    }
+}

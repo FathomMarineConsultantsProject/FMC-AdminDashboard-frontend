@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import * as XLSX from 'xlsx';
 import Table, { Column } from '../components/common/Table';
-import { fetchAllCrewData, updateCrewStatus } from '@/features/crew/api';
-import { AxiosError } from 'axios'; // Import AxiosError for proper typing
+import { fetchAllCompanies, fetchAllCrewData, updateCrewStatus } from '@/features/crew/api';
+import axios,{ AxiosError } from 'axios';
 
 interface CrewMember {
   id: string;
@@ -30,12 +30,16 @@ interface RawUser {
   password_hash: string | null;
 }
 
+interface Company {
+    company_id: string;
+    company_name: string;
+}
+
 interface ApiErrorResponse {
   error: string;
 }
 
 const Crew = () => {
-  
   const [userRole] = useState<string>(() => 
     (localStorage.getItem('role') || "").toLowerCase().trim()
   );
@@ -46,6 +50,9 @@ const Crew = () => {
   const [users, setUsers] = useState<CrewMember[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  
+  // Changed to store objects to map ID to Name correctly
+  const [companies, setCompanies] = useState<Company[]>([]);
 
   const [searchedTerm, setSearchedTerm] = useState("");
   const [selectedCompany, setSelectedCompany] = useState("All Companies");
@@ -53,25 +60,38 @@ const Crew = () => {
   const [selectedStatus, setSelectedStatus] = useState("All Status");
 
   const isSuperAdmin = userRole === 'super_admin' || userRole === 'superadmin';
-  const isAdmin = userRole === 'admin';
+//  const isAdmin = userRole === 'admin';
 
-    //Handling status change of the user
-  const handleStatusChange = async(userId:string, newStatus:string)=>
-  {
+  const handleStatusChange = async(userId:string, newStatus:string)=> {
     try {
       await updateCrewStatus(userId, newStatus);
       setUsers(prevUsers=>prevUsers.map(user=> user.userId===userId ? {...user, status: newStatus}:user));
       alert("Status updated Successfully!")
-
-      console.log(`Updating User ID: ${userId} to Status: ${newStatus}`);
     } catch (err: unknown) { 
-        const axiosError = err as AxiosError<ApiErrorResponse>;
-        const message = axiosError.response?.data?.error || "Could not load crew list";
-        setError(message);
-      }
+        if (axios.isAxiosError(err)) {
+            const axiosError = err as AxiosError<ApiErrorResponse>;
+            setError(axiosError.response?.data?.error || "Could not update status");
+        }
+    }
   }
 
+  // Fetch all companies
+  useEffect(() => {
+    const loadCompanies = async () => {
+      try {
+        const res: Company[] = await fetchAllCompanies();
+        setCompanies(res);
+      } catch (err: unknown) {
+        if (axios.isAxiosError(err)) {
+            const axiosError = err as AxiosError<ApiErrorResponse>;
+            setError(axiosError.response?.data?.error || "Could not load companies");
+        }
+      }
+    };
+    if (isSuperAdmin) loadCompanies();
+  }, [isSuperAdmin]);
 
+  // Fetch all crew data
   useEffect(() => {
     const loadUsers = async () => {
       try {
@@ -90,10 +110,11 @@ const Crew = () => {
           company: user.company_id || "N/A"
         }));
         setUsers(formattedData);
-      } catch (err: unknown) {  
-        const axiosError = err as AxiosError<ApiErrorResponse>;
-        const message = axiosError.response?.data?.error || "Could not load crew list";
-        setError(message);
+      } catch (err: unknown) {   
+        if (axios.isAxiosError(err)) {
+            const axiosError = err as AxiosError<ApiErrorResponse>;
+            setError(axiosError.response?.data?.error || "Could not load crew list");
+        }
       } finally {
         setLoading(false);
       }
@@ -116,9 +137,9 @@ const Crew = () => {
           value={row.status}
           onChange={(e)=> handleStatusChange(row.userId, e.target.value)}
           className='bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium focus:ring-1 focus:ring-[#1C9290] outline-none cursor-pointer'>
-          <option>Onboard</option>
-          <option>OnLeave</option>
-          <option>Offboard</option>
+          <option value="Onboard">Onboard</option>
+          <option value="On Leave">On Leave</option>
+          <option value="Offboard">Offboard</option>
         </select>
       )
     },
@@ -127,53 +148,32 @@ const Crew = () => {
   ];
 
   const kpi = [
-    {
-      name: "Total Crew",
-      color: "bg-[#043E52]",
-      icon: <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>,
-      num: "52"
-    },
-    {
-      name: "Training Complete",
-      color: "bg-[#1C9290]",
-      icon: <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
-      num: "25"
-    },
-    {
-      name: "In Training",
-      color: "bg-[#FFA45D]",
-      icon: <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
-      num: "27"
-    },
-    {
-      name: "Compliance Rate",
-      color: "bg-[#E16A3D]",
-      icon: <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>,
-      num: "72%"
-    },
+    { name: "Total Crew", color: "bg-[#043E52]", icon: <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>, num: users.length.toString() },
+    { name: "Training Complete", color: "bg-[#1C9290]", icon: <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>, num: "25" },
+    { name: "In Training", color: "bg-[#FFA45D]", icon: <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>, num: "27" },
+    { name: "Compliance Rate", color: "bg-[#E16A3D]", icon: <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>, num: "72%" },
   ];
 
-  const companies = ["All Companies", "Eastaway Ship Management", "PIL-Pacific International Lines", "Seaspan Ship Management Ltd."];
-  const rank = ["All Rank", "Master", "Captain", "Chief Officer", "Second Officer", "Third Officer", "Deck Cadet", "Bosun", "Able Seaman", "Ordinary Seaman", "Trainee Os", "Chief Engineer", "Second Engineer", "Third Engineer", "Fourth Engineer", "Junior Engineer", "Electrical Engineer", "Electrician", "Assistant Electrician", "Engine Cadet", "Fitter", "Fitter / Motorman", "Oiler", "Wiper", "Cook", "Superintendent"];
-  const status = ["All Status", "Onboard", "On Leave", "Offboard"];
+  const rankOptions = ["All Rank", "Master", "Captain", "Chief Officer", "Second Officer", "Third Officer", "Deck Cadet", "Bosun", "Able Seaman", "Ordinary Seaman", "Trainee Os", "Chief Engineer", "Second Engineer", "Third Engineer", "Fourth Engineer", "Junior Engineer", "Electrical Engineer", "Electrician", "Assistant Electrician", "Engine Cadet", "Fitter", "Fitter / Motorman", "Oiler", "Wiper", "Cook", "Superintendent"];
+  const statusOptions = ["All Status", "Onboard", "On Leave", "Offboard"];
 
-  {/**Filter crew logic */}
   const filteredUsers = users.filter((user: CrewMember) => {
     const matchesSearch = user.name.toLowerCase().includes(searchedTerm.toLowerCase());
     
     let matchesCompany = true;
     if (isSuperAdmin) {
-      matchesCompany = selectedCompany === "All Companies" || user.company === selectedCompany;
-    } else if (isAdmin) {
+      
+      matchesCompany = selectedCompany === "All Companies" || String(user.company) === String(selectedCompany);
+    } else{
       matchesCompany = String(user.company) === String(userCompanyId);
     }
 
     const matchesStatus = selectedStatus === "All Status" || user.status === selectedStatus;
-    const matchesRank = selectedRank === "All Rank" || user.rank === selectedRank;
+    const matchesRank = selectedRank === "All Rank" || user.rank.toLowerCase() === selectedRank.toLowerCase();
 
     return matchesSearch && matchesCompany && matchesStatus && matchesRank;
   });
-  {/**Excel export section */}
+
   const handleExport = () => {
     if (filteredUsers.length === 0) return alert("No data available to export.");
     const exportData = filteredUsers.map((user) => ({
@@ -186,17 +186,12 @@ const Crew = () => {
     XLSX.writeFile(workbook, `Crew_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
-
-
   return (
     <div className='space-y-6 animate-fade-in'>
       <div className='flex justify-between items-center mb-6'>
-        <div className='flex flex-col'>
-          <h1 className='text-3xl font-bold text-[#043E52] tracking-tight'>Crew Management</h1>
-          
-        </div>
+        <h1 className='text-3xl font-bold text-[#043E52] tracking-tight'>Crew Management</h1>
       </div>
-      {/**KPI section */}
+
       <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4'>
         {kpi.map((kp, index) => (
           <div key={index} className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
@@ -210,50 +205,53 @@ const Crew = () => {
           </div>
         ))}
       </div>
-        {/**Search section */}
+
       <div className='bg-white p-5 rounded-2xl shadow-sm border border-slate-100'>
         <div className={`grid grid-cols-1 md:grid-cols-2 ${isSuperAdmin ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-5 items-end`}>
-          <div className='lg:col-span-1'>
+          <div>
             <label className='block text-xs font-semibold text-slate-500 uppercase mb-2'>Search</label>
             <input type='text' value={searchedTerm} placeholder='Search Name' onChange={(e) => setSearchedTerm(e.target.value)}
               className='w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-[#1C9290]' />
           </div>
-          {/**Companies section */}
+
           {isSuperAdmin && (
-            <div className='lg:col-span-1'>
+            <div>
               <label className='block text-xs font-semibold text-slate-500 uppercase mb-2'>Company</label>
               <select value={selectedCompany} onChange={(e) => setSelectedCompany(e.target.value)}
                 className='w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none focus:ring-1 focus:ring-[#1C9290] transition-all cursor-pointer'>
-                {companies.map((comp, index) => <option key={index} value={comp}>{comp}</option>)}
+                <option value="All Companies">All Companies</option>
+                {companies.map((comp) => (
+                    <option key={comp.company_id} value={comp.company_id}>{comp.company_name}</option>
+                ))}
               </select>
             </div>
           )}
-          {/**Rank Section */}
-          <div className='lg:col-span-1'>
+
+          <div>
             <label className='block text-xs font-semibold text-slate-500 uppercase mb-2'>Rank</label>
             <select value={selectedRank} onChange={(e) => setSelectedRank(e.target.value)}
               className='w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none focus:ring-1 focus:ring-[#1C9290] cursor-pointer'>
-              {rank.map((rk, index) => <option key={index} value={rk}>{rk}</option>)}
+              {rankOptions.map((rk, index) => <option key={index} value={rk}>{rk}</option>)}
             </select>
           </div>
-          {/**Status Section */}
-          <div className='lg:col-span-1'>
+
+          <div>
             <label className='block text-xs font-semibold text-slate-500 uppercase mb-2'>Status</label>
             <select value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)}
               className='w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none focus:ring-1 focus:ring-[#1C9290] cursor-pointer'>
-              {status.map((stat, index) => <option key={index} value={stat}>{stat}</option>)}
+              {statusOptions.map((stat, index) => <option key={index} value={stat}>{stat}</option>)}
             </select>
           </div>
-          {/**Export section */}
-          <div className='lg:col-span-1'>
+
+          <div>
             <button onClick={handleExport} className='w-full bg-[#1C9290] text-white px-4 py-2.5 rounded-xl font-semibold text-sm hover:bg-[#157a78] transition-all flex justify-center items-center gap-2'>
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
               Export Excel
             </button>
           </div>
         </div>
       </div>
-          {/**Table Section */}
+
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
         {loading ? (
           <div className='p-20 text-center text-slate-500 font-medium flex flex-col items-center gap-3'>
