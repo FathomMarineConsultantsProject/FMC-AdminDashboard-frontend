@@ -22,12 +22,11 @@ export const fetchAllCrewData = async()=>{
     }
 }
 
-export const updateCrewStatus = async(userId:string, newStatus:string)=>{
-
+export const updateCrew = async (dbId: string, newStatus: string) => {
     try {
-        const response = await api.put(`user/status/${userId}`,{status:newStatus});
+        const response = await api.put(`/users/${dbId}`, { status: newStatus });
         return response.data;
-    } catch (error) {
+    } catch (error:unknown) {
         if(error instanceof Error)
         {
             console.log("Fetch Error:", error.message);
@@ -39,8 +38,8 @@ export const updateCrewStatus = async(userId:string, newStatus:string)=>{
             console.error(unexpectedError.message);
             throw unexpectedError;
         }
+        
     }
-    
 }
 export const fetchAllCompanies = async()=>{
     
