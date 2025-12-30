@@ -222,10 +222,10 @@ export const uploadCrewExcel = async(shipId: string, companyId: string, file: Fi
     try {
         const formData = new FormData();
         formData.append('file',file);
-        formData.append('shipId', shipId);
-        formData.append('companyId', companyId);
+        formData.append('ship_id', shipId);
+        formData.append('company_id', companyId);
 
-        const response = await api.post('/users/upload-excel', formData,{
+        const response = await api.post('/users/import', formData,{
             headers: {
                 'Content-Type' : 'multipart/form-data',
             },

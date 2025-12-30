@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import * as XLSX from 'xlsx';
 import Table, { Column } from '../components/common/Table';
-import { fetchAllCrewData } from '@/features/crew/api';
+import { fetchAllCrewData, updateCrewStatus } from '@/features/crew/api';
 import { AxiosError } from 'axios'; // Import AxiosError for proper typing
 
 interface CrewMember {
@@ -55,6 +55,23 @@ const Crew = () => {
   const isSuperAdmin = userRole === 'super_admin' || userRole === 'superadmin';
   const isAdmin = userRole === 'admin';
 
+    //Handling status change of the user
+  const handleStatusChange = async(userId:string, newStatus:string)=>
+  {
+    try {
+      await updateCrewStatus(userId, newStatus);
+      setUsers(prevUsers=>prevUsers.map(user=> user.userId===userId ? {...user, status: newStatus}:user));
+      alert("Status updated Successfully!")
+
+      console.log(`Updating User ID: ${userId} to Status: ${newStatus}`);
+    } catch (err: unknown) { 
+        const axiosError = err as AxiosError<ApiErrorResponse>;
+        const message = axiosError.response?.data?.error || "Could not load crew list";
+        setError(message);
+      }
+  }
+
+
   useEffect(() => {
     const loadUsers = async () => {
       try {
@@ -73,8 +90,7 @@ const Crew = () => {
           company: user.company_id || "N/A"
         }));
         setUsers(formattedData);
-      } catch (err: unknown) {
-        
+      } catch (err: unknown) {  
         const axiosError = err as AxiosError<ApiErrorResponse>;
         const message = axiosError.response?.data?.error || "Could not load crew list";
         setError(message);
@@ -92,7 +108,20 @@ const Crew = () => {
     { header: "Embarkation", accessor: "embark" },
     { header: "Rank", accessor: "rank" },
     { header: "Disembarkation", accessor: "disembark" },
-    { header: "Status", accessor: "status" },
+    { 
+      header: "Status", 
+      accessor: "status",
+      render :(row: CrewMember) => (
+        <select
+          value={row.status}
+          onChange={(e)=> handleStatusChange(row.userId, e.target.value)}
+          className='bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium focus:ring-1 focus:ring-[#1C9290] outline-none cursor-pointer'>
+          <option>Onboard</option>
+          <option>OnLeave</option>
+          <option>Offboard</option>
+        </select>
+      )
+    },
     { header: "UserId", accessor: "userId" },
     { header: "Password", accessor: "password" },
   ];
@@ -156,6 +185,8 @@ const Crew = () => {
     XLSX.utils.book_append_sheet(workbook, worksheet, "Crew List");
     XLSX.writeFile(workbook, `Crew_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
+
+
 
   return (
     <div className='space-y-6 animate-fade-in'>

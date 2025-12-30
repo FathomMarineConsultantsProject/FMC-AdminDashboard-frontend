@@ -46,6 +46,13 @@ const ManageShips = () => {
   const handleUpload = async(shipId:string)=>{
 
     const file = selectedFiles[shipId];
+    // --- CONSOLE DATA FOR DEBUGGING ---
+    console.group(`🚢 Upload Initiated for Ship ID: ${shipId}`);
+    console.log("📍 Target Ship ID:", shipId);
+    console.log("🏢 Associated Company ID:", companyId);
+    console.log("📄 File to Upload:", file?.name, `(${file?.size} bytes)`);
+    console.log("🔗 URL Parameter (companyId):", companyId); 
+    console.groupEnd();
     if(!file || !companyId)
     {
       setError("Please select file first or company not entered");
