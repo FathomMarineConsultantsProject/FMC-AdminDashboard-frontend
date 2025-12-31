@@ -36,6 +36,7 @@ const CrewTable: React.FC<CrewTableProps> = ({ data, onStatusChange }) => {
                             <th className='px-6 py-4'>Embarkation</th>
                             <th className='px-6 py-4'>Disembarkation</th>
                             <th className='px-6 py-4'>Status</th>
+                            <th className='px-6 py-4'>Username</th>
                             <th className='px-6 py-4'>Password</th>
                             <th className='px-6 py-4 text-center'>Actions</th>
                         </tr>
@@ -61,6 +62,7 @@ const CrewTable: React.FC<CrewTableProps> = ({ data, onStatusChange }) => {
                                         <option value="Offboard">Offboard</option>
                                     </select>
                                 </td>
+                                <td className='px-6 py-4 text-sm text-slate-600 font-mono'>{row.userId}</td>
                                 <td className='px-6 py-4 text-sm text-slate-600 font-mono'>{row.password}</td>
                                 <td className='px-6 py-4 text-center'>
                                     {/* Styled View Logs Button */}
