@@ -1,55 +1,98 @@
-import React from 'react'
+import { fetchAllCrewData } from '@/features/crew/api';
+import React, { useState } from 'react'
 
-export interface Column<T> {
-    header: string;
-    accessor: keyof T;
-    // The render function allows us to pass custom JSX (like a dropdown) for a specific cell
-    render?: (row: T) => React.ReactNode;
+
+interface CrewMember {
+  id: string;   
+  seafarer_id: string; 
+  name: string;
+  trip: string;
+  embark: string;
+  disembark: string;
+  userId: string;    
+  password: string;
+  status: string;
+  rank: string;
+  company: string;
 }
 
-interface TableProps<T> {
-    columns: Column<T>[];
-    data: T[];
+interface RawUser {
+  user_id: string;     
+  seafarer_id: string; 
+  full_name: string | null;
+  rank: string | null;
+  trip: number | null;
+  embarkation_date: string | null;
+  disembarkation_date: string | null;
+  status: string | null;
+  username: string | null;
+  company_id: string | null;
+  password_hash: string | null;
+  plain_password?: string; // Decrypted if role allows
 }
 
-const Table = <T,>({ columns, data }: TableProps<T>) => {
+interface Company {
+  company_id: string;
+  company_name: string;
+}
+
+interface ApiErrorResponse {
+  error: string;
+}
+const Table = () => {
+
+    const [userRole] = useState<string>(()=>
+    (localStorage.getItem('role') || "").toLowerString().trim());
+
+    const [userCompanyId] = useState<string>(()=>
+    (localStorage.getItem('company_id')?.toLowerCase().trim()));
+
+    const [users, setUsers] = useState<CrewMember[]>([]);
+    const [loading,setLoading] = useState<boolean>(false);
+    const [error,setError] = useState<string| null>(null);
+    const [companies,setCompanies] = useState<Company[]>([])
+    const [searchedTerm, setSearchedTerm] = useState<string>("");
+    const [selectedCompany,setSelectedCompan] = useState<string>("All Company");
+    const [selectedRank, setSelectedRank] = useState<string>("All Rank");
+    const [selectedStatus, setSelectedStatus] = useState<string>("All status");
+
+    const isSuperAdmin = userRole==="superAdmin" || userRole==="super_admin"
+
+    const handleStatusUpdate = async(dbId:string, newStatus:string)=>{
+        try {
+            await getStatusUpdate({dbId, newStatus})
+            setSelectedStatus(prevUsers =>prevUsers.map(user =>
+                user.userId ===userId? {...user, status:newStatus}: user
+            ));
+            alert("status updated successfully");
+        } catch (error) {
+            
+        }
+    }
+
+    useEffect(()=>{
+        const loadUsers = async()=>{
+            try {
+                setLoading(true);
+                const response = await fetchAllCrewData();
+                const formattedData : CrewMember[] = response.map((user: RawUser)=>(
+                    {
+                        id: user.seafarer_id,
+                        name: user.full_name || 'Unknown',
+                        trip:user.trip !=null ? String(user.trip):"N/A",
+                    }
+                ));
+                setUsers(formattedData)
+            } catch (error) {
+                
+            }
+        }
+    })
+
+
     return (
-        <div className='bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden'>
-            <div className='overflow-x-auto'>
-                <table className='w-full min-w-[1000px]'>
-                    {/** Header Section: Only displays column titles */}
-                    <thead className='bg-slate-50 border-b border-slate-200'>
-                        <tr>
-                            {columns.map((column, index) => (
-                                <th
-                                    key={index}
-                                    className='px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider'
-                                >
-                                    {column.header}
-                                </th>
-                            ))}
-                        </tr>
-                    </thead>
-
-                    {/** Body Section: Iterates through each data row */}
-                    <tbody className='divide-y divide-slate-100'>
-                        {data.map((row, rowIndex) => (
-                            <tr key={rowIndex} className='hover:bg-slate-50 transition-colors'>
-                                {columns.map((col, colIndex) => (
-                                    <td key={colIndex} className='px-6 py-4 text-sm text-slate-600'>
-                                        {col.render 
-                                            ? col.render(row) 
-                                            : (row[col.accessor] as React.ReactNode)
-                                        }
-                                    </td>
-                                ))}
-                            </tr>
-                        ))}      
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    )
+    <div>Table</div>
+  )
 }
 
-export default Table
+export default Table;

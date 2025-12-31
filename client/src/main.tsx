@@ -20,6 +20,7 @@ import EditCompany from './features/ships/EditCompany.tsx';
 import AddShip from './features/ships/AddShip.tsx';
 // 1. Import your ProtectedRoute
 import ProtectedRoute from './config/ProtectedRoute.tsx';
+import CrewLogs from './features/crew/CrewLogs.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -43,6 +44,8 @@ createRoot(document.getElementById('root')!).render(
 
             {/* Management Routes */}
             <Route path='crew' element={<Crew/>}/>
+            <Route path='crew/:id' element={<CrewLogs/>}/>
+            
             <Route path='ships' element={<Ships/>}/>
             <Route path='ships/addCompany' element={<AddCompany/>}/>
             <Route path='ships/editCompany/:id' element={<EditCompany/>}/>
