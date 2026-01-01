@@ -31,12 +31,12 @@ const AddShip = () => {
         setError(null);
 
         try {
-            // Logs the data to prove it is being captured before sending
+            
             console.log("Submitting Ship:", ship, "for Company:", companyId);
             await registerShip(ship, companyId); 
             navigate(-1);
         } catch (err: any) {
-            setError(err.message); // Captures the 500 error from backend
+            setError(err.message); 
         } finally {
             setLoading(false);
         }
