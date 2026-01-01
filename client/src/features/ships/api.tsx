@@ -66,8 +66,7 @@ export interface NewShip {
     owner: string;
     validity: string;
     shipType: string; 
-    username: string;
-    password: string;
+    
 }
 
 
@@ -179,42 +178,29 @@ export const fetchAllShips = async (companyId?: string): Promise<Ships[]> => {
     }
 }
 
-/**
- * Register a new ship (Admin/Super Admin)
- */
+
 export const registerShip = async (shipData: NewShip, companyId?: string) => {
     try {
-        
         const payload = {
-            ship_name: shipData.name,
+            ship_name: shipData.name,         // Backend expects ship_name
             imo_number: shipData.ImoNumber,
             flag: shipData.flag,
             class: shipData.class,
             owner: shipData.owner,
             validity: shipData.validity, 
             ship_type: shipData.shipType, 
-            username: shipData.username,
-            password_hash: shipData.password,
-            company_id: companyId,
+            company_id: companyId,           // Passed as the UUID string from your URL
         };
 
         const response = await api.post('/ships', payload); 
         return response.data;
     } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-            
             const axiosError = error as AxiosError<ApiErrorResponse>;
-
-            
             const message = axiosError.response?.data?.error || 'Failed to register ship';
             throw new Error(message);
         }
-        if (error instanceof Error) 
-        {
-            throw new Error(error.message); 
-        }
-    
-    throw new Error('An unexpected error occurred');
+        throw new Error('An unexpected error occurred');
     }
 };
 
