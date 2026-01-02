@@ -1,17 +1,10 @@
 import React from 'react'
-interface User {
-    name: string;
-    email: string;
-    
-}
+
 
 const Header: React.FC = () => {
 
-    const user: User = {
-        name: "John Doe",
-        email: "john@example.com",
-        
-    };
+    
+    const user= localStorage.getItem("username");
 
     // Sunset Orange: #E16A3D
     // Tangerine: #FFA45D
@@ -46,7 +39,7 @@ const Header: React.FC = () => {
                         </span>
                         {/* User Name in Nile Blue */}
                         <span className='text-xs font-bold text-[#043E52]'>
-                            {user.name}
+                            {user}
                         </span>
                     </div>
                 </div>

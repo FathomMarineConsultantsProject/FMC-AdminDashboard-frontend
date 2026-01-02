@@ -56,7 +56,7 @@ const Login: React.FC = () => {
           //  Adding role and company in LocalStorage
           localStorage.setItem('role', roleString);
           localStorage.setItem('company_id', String(userMetadata.company_id || ""));
-          localStorage.setItem('username', userMetadata.username || "");
+          localStorage.setItem('username', userMetadata.full_name || "");
           
           console.log(`Login Success: Identified as ${roleString}`);
         }

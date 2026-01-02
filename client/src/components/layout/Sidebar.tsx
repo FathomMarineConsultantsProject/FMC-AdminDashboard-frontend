@@ -12,6 +12,7 @@ const Sidebar: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation(); // 2. Get current URL
 
+    const user= localStorage.getItem("username");
     const colors = {
         sunsetOrange: '#E16A3D',
         tangerine: '#FFA45D',
@@ -187,8 +188,7 @@ const Sidebar: React.FC = () => {
                     <img src="https://www.gravatar.com/avatar/?d=mp" alt="user" />
                 </div>
                 <div className={`leading-4 transition-all duration-300 ${!open ? "opacity-0 w-0" : "opacity-100 w-auto"}`}>
-                    <h4 className="font-bold text-white text-sm">Captain John</h4>
-                    <span className="text-xs font-medium" style={{ color: colors.seaGreen }}>Super Admin</span>
+                    <h4 className="font-bold text-white text-sm">{user}</h4>
                 </div>
             </div>
 
