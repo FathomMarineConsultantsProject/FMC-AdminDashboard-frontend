@@ -42,6 +42,14 @@ interface ApiErrorResponse {
   error: string;
 }
 
+const STATUS_MAP: Record<string, string> = {
+  "onboard": "Active",
+  "offboard":"Paused",
+  "Onboard": "Active",
+  "Offboard":"Paused",
+  "Active": "Onboard",
+  "Paused":"Offboard"
+}
 const Crew = () => {
   //fetching role
   const [userRole] = useState<string>(() => 
@@ -67,8 +75,8 @@ const Crew = () => {
   //handling status changing in the table
   const handleStatusChange = async (dbId: string, newStatus: string) => {
     try {
-      
-      await updateCrew(dbId, newStatus);
+      const dbStatus = STATUS_MAP[newStatus]
+      await updateCrew(dbId, dbStatus);
       
       setUsers(prevUsers => prevUsers.map(user => 
         user.id === dbId ? { ...user, status: newStatus } : user
@@ -107,19 +115,21 @@ const Crew = () => {
         setLoading(true);
         const response = await fetchAllCrewData();
         const formattedData: CrewMember[] = response.map((user: RawUser) => ({
-          
-          id: String(user.user_id), 
-          seafarer_id: user.seafarer_id || "N/A",
-          name: user.full_name || "Unknown",
-          trip: user.trip != null ? String(user.trip) : "N/A",
-          embark: user.embarkation_date || "N/A",
-          disembark: user.disembarkation_date || "N/A",
-          status: user.status || "Unknown",
-          userId: user.username || "N/A",
-          password: user.plain_password || "********",
-          rank: user.rank || "N/A",
-          company: user.company_id || "N/A"
-        }));
+        id: String(user.user_id), 
+        seafarer_id: user.seafarer_id || "N/A",
+        name: user.full_name || "Unknown",
+        trip: user.trip != null ? String(user.trip) : "N/A",
+        embark: user.embarkation_date || "N/A",
+        disembark: user.disembarkation_date || "N/A",
+        
+        
+        status: STATUS_MAP[user.status?.toLowerCase().trim() || ""] || "Unknown",
+        
+        userId: user.username || "N/A",
+        password: user.plain_password || "********",
+        rank: user.rank || "N/A",
+        company: user.company_id || "N/A"
+}));
         console.log("formatted data is",formattedData);
         setUsers(formattedData);
       } catch (err: unknown) {   
@@ -135,7 +145,7 @@ const Crew = () => {
   }, []);
 
   const rankOptions = ["All Rank", "Master", "Captain", "Chief Officer", "Second Officer", "Third Officer", "Deck Cadet", "Bosun", "Able Seaman", "Ordinary Seaman", "Trainee Os", "Chief Engineer", "Second Engineer", "Third Engineer", "Fourth Engineer", "Junior Engineer", "Electrical Engineer", "Electrician", "Assistant Electrician", "Engine Cadet", "Fitter", "Fitter / Motorman", "Oiler", "Wiper", "Cook", "Superintendent"];
-  const statusOptions = ["All Status", "Onboard", "On Leave", "Offboard"];
+  const statusOptions = ["All Status", "Active", "Paused"];
 
   // filtering crew data logic
   const filteredUsers = users.filter((user: CrewMember) => {
@@ -158,9 +168,9 @@ const Crew = () => {
     matchesCompany = String(user.company) === String(userCompanyId);
   }
 
-  //status filter logic
+  // Inside filteredUsers logic in Crew.tsx
   const matchesStatus = selectedStatus === "All Status" || user.status === selectedStatus;
-  
+
   //rank filter logic
   const matchesRank = selectedRank === "All Rank" || 
                       selectedRank === "" ||

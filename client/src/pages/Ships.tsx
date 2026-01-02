@@ -27,6 +27,7 @@ const Ships = () => {
         setError(null); 
 
         const data = await fetchAllCompanies();
+        console.log("All companies data ", data);
         setCompanies(data);
       } catch (err: unknown) {
         if (axios.isAxiosError(err)) {
@@ -122,14 +123,20 @@ const Ships = () => {
         {filteredCompanies.length === 0 ? (
           <div className="col-span-full py-20 text-center text-slate-400 italic">No companies found.</div>
         ) : (
-          filteredCompanies.map((company) => (
+          filteredCompanies.sort((a,b)=>{
+
+            const dateA = new Date(a.updated_at || 0).getTime();
+            const dateB = new Date(b.updated_at || 0).getTime();
+            return dateB-dateA;
+          })
+          .map((company) => (
             <div key={company.company_id} className='bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden hover:shadow-md transition-shadow flex flex-col'>
               <div className='bg-slate-50/50 px-6 py-4 border-b border-slate-100 flex justify-between items-center'>
                 <h3 className='font-black text-[#264653] text-xl'>{company.company_name}</h3>
                 <span className='bg-[#E9C46A]/20 text-[#264653] text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider'>{company.role}</span>
               </div>
 
-              <div className='p-6 flex-1 space-y-1.5 text-[14px] text-slate-700'>
+              <div className='p-6 flex-1 space-y-1.5 text-[17px] text-slate-800 '>
                 <p><span className='font-bold text-black'>Role:</span> {company.role}</p>
                 <p><span className='font-bold text-black'>Regional Address:</span> {company.regional_address}</p>
                 <p><span className='font-bold text-black'>ISM Address:</span> {company.ism_address}</p>

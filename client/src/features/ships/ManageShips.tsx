@@ -50,8 +50,15 @@ const ManageShips = () => {
       // Logic Concept: Immutable State Update (filtering out the deleted item)
       setShips(prev => prev.filter(s => s.ship_id !== shipId));
       alert("Vessel removed successfully.");
-    } catch (err: any) {
-      setError(err.message || "Could not delete vessel.");
+    } catch (err: unknown) {
+      if(axios.isAxiosError(err))
+      {
+        setError(err.response?.data?.error || "Could not delete vessel.");
+      }
+      else
+      {
+        setError("An unexpected error occured");
+      }  
     }
   };
 

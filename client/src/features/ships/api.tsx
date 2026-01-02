@@ -42,7 +42,8 @@ export interface Company {
     phone_no: string;        
     email: string;
     username: string;     
-    password_hash?: string;   
+    password_hash?: string; 
+    updated_at?: string | Date;  
 }
 
 

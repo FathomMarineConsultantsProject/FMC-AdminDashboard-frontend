@@ -47,21 +47,31 @@ const EditShips: React.FC = () => {
                     validity: data.validity || '', 
                     shipType: data.ship_type || '' 
                 });
-            } catch (err: any) {
-                console.error("Fetch Error:", err);
-                setError(err.message || "Failed to load vessel details");
+            } catch (err: unknown) {
+                if(axios.isAxiosError(err))
+                {
+                    setError(err.response?.data?.error || "Failed to load vessel details")
+                } 
+                else if(err instanceof Error)
+                {
+                    setError(err.message);
+                }
+                else
+                {
+                    setError("An unexpected error occured");
+                }
             } finally {
                 setLoading(false);
             }
         };
 
         loadShipData();
-    // 2. Updated dependency to 'shipId'
+    
     }, [shipId]); 
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        // 3. Updated logic to use 'shipId'
+        
         if (!shipId) return;
 
         try {
@@ -73,8 +83,20 @@ const EditShips: React.FC = () => {
             
             alert("Vessel details updated successfully!");
             navigate(-1); 
-        } catch (err: any) {
-            setError(err.message || "Failed to update vessel");
+        } catch (err: unknown) {
+            if(axios.isAxiosError(err))
+            {
+                setError(err.response?.data?.error || "Failed to update vessel");
+            }
+            else if(err instanceof Error)
+            {
+                setError(err.message);
+            }
+            else
+            {
+                setError("An unexpected error occured");
+            }
+            
         } finally {
             setIsSaving(false);
         }
