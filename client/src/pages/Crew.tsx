@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import * as XLSX from 'xlsx';
 import CrewTable from '../features/crew/CrewTable';
 import { fetchAllCompanies, fetchAllCrewData, updateCrew } from '@/features/crew/api';
@@ -72,6 +72,13 @@ const Crew = () => {
 
   const isSuperAdmin = userRole === 'super_admin' || userRole === 'superadmin';
 
+  const dynamicRankOptions = useMemo(()=> {
+    const ranks = users.map(user=>user.rank)
+
+    const uniqueRanks = Array.from(new Set(ranks)).filter(r=>r && r!=="N/A");
+
+    return ["All Rank", ...uniqueRanks.sort()];
+  },[users]);
   //handling status changing in the table
   const handleStatusChange = async (dbId: string, newStatus: string) => {
     try {
@@ -144,7 +151,7 @@ const Crew = () => {
     loadUsers();
   }, []);
 
-  const rankOptions = ["All Rank", "Master", "Captain", "Chief Officer", "Second Officer", "Third Officer", "Deck Cadet", "Bosun", "Able Seaman", "Ordinary Seaman", "Trainee Os", "Chief Engineer", "Second Engineer", "Third Engineer", "Fourth Engineer", "Junior Engineer", "Electrical Engineer", "Electrician", "Assistant Electrician", "Engine Cadet", "Fitter", "Fitter / Motorman", "Oiler", "Wiper", "Cook", "Superintendent"];
+  //const rankOptions = ["All Rank", "Master", "Captain", "Chief Officer", "Second Officer", "Third Officer", "Deck Cadet", "Bosun", "Able Seaman", "Ordinary Seaman", "Trainee Os", "Chief Engineer", "Second Engineer", "Third Engineer", "Fourth Engineer", "Junior Engineer", "Electrical Engineer", "Electrician", "Assistant Electrician", "Engine Cadet", "Fitter", "Fitter / Motorman", "Oiler", "Wiper", "Cook", "Superintendent"];
   const statusOptions = ["All Status", "Active", "Paused"];
 
   // filtering crew data logic
@@ -243,7 +250,7 @@ const Crew = () => {
               className='w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none focus:ring-1 focus:ring-[#1C9290]'
             />
             <datalist id="rank-options">
-              {rankOptions.map((rk, index) => (
+              {dynamicRankOptions.map((rk, index) => (
                 <option key={index} value={rk} />
               ))}
             </datalist>
