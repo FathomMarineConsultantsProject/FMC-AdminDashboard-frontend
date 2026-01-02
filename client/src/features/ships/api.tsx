@@ -55,7 +55,8 @@ export interface Ships {
     owner: string;  
     company_id: string | number;      
     company_name?: string;
-    
+    validity?: string;    
+    ship_type?: string;
 }
 
 export interface NewShip {
@@ -231,3 +232,62 @@ export const uploadCrewExcel = async(shipId: string, companyId: string, file: Fi
         throw new Error("An unexpected error occured");
     }
 }
+
+
+
+/**
+ * Update an existing ship's details
+ * Matches Backend Controller destructuring
+ */
+export const editShip = async (shipId: string, shipData: NewShip) => {
+    try {
+        const payload = {
+            ship_name: shipData.name,        // Backend looks for: ship_name
+            imo_number: shipData.ImoNumber,  // Backend looks for: imo_number
+            flag: shipData.flag,
+            class: shipData.class,           // Backend looks for: class
+            owner: shipData.owner,
+            validity: shipData.validity,
+            ship_type: shipData.shipType,
+            // You can add capacity or powered_by here if your form has them
+        };
+
+        const response = await api.put(`/ships/${shipId}`, payload);
+        return response.data;
+    } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+            const message = error.response?.data?.error || 'Failed to update ship';
+            throw new Error(message);
+        }
+        throw new Error('An unexpected error occurred');
+    }
+};
+
+/**
+ * Delete a ship from the fleet
+ */
+export const deleteShip = async (shipId: string) => {
+    try {
+        const response = await api.delete(`/ships/${shipId}`);
+        return response.data;
+    } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+            const message = error.response?.data?.error || 'Failed to delete ship';
+            throw new Error(message);
+        }
+        throw new Error('An unexpected error occurred');
+    }
+};
+
+export const fetchShipById = async (shipId: string): Promise<Ships> => {
+    try {
+        const response = await api.get(`/ships/${shipId}`);
+        return response.data;
+    } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+            const message = error.response?.data?.error || 'Failed to fetch ship details';
+            throw new Error(message);
+        }
+        throw new Error('An unexpected error occurred');
+    }
+};
