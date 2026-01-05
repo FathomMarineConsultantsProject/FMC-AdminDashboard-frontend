@@ -2,7 +2,7 @@
 import React, { ChangeEvent, FormEvent, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { registerShip, NewShip } from "./api";
-
+import axios from "axios";
 const AddShip = () => {
   const navigate = useNavigate();
   const { companyId } = useParams<{ companyId: string }>();
@@ -33,8 +33,17 @@ const AddShip = () => {
     try {
       await registerShip(ship, companyId);
       navigate(-1);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err)) {
+        const serverMessage = err.response?.data?.error || err.message;
+        setError(serverMessage);
+      } 
+      else if (err instanceof Error) {
+        setError(err.message);
+      } 
+      else {
+        setError("An unexpected error occurred during registration.");
+      }
     } finally {
       setLoading(false);
     }

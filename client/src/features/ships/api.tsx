@@ -292,3 +292,4 @@ export const fetchShipById = async (shipId: string): Promise<Ships> => {
         throw new Error('An unexpected error occurred');
     }
 };
+

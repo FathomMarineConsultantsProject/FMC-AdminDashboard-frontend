@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 interface CrewMember {
     id: string;
@@ -42,35 +42,36 @@ const CrewTable: React.FC<CrewTableProps> = ({
     };
 
     // Bulk action
-    const handleMassStatusChange = (uiStatus: 'Active' | 'Paused') => {
+    const handleMassStatusChange = (uiStatus: "Active" | "Paused") => {
         if (selectedIds.length === 0) {
-            alert('Please select users first.');
+            alert("Please select users first.");
             return;
         }
         onBulkStatusChange(selectedIds, uiStatus);
         setSelectedIds([]);
     };
 
+
     return (
-        <div className="bg-white rounded-2xl shadow-md overflow-hidden">
+        <div className="bg-white overflow-hidden">
             {/* Mass Action Bar */}
             {selectedIds.length > 0 && (
-                <div className="bg-slate-50 px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <span className="text-sm font-semibold text-black">
-                        {selectedIds.length} crew member
-                        {selectedIds.length > 1 ? 's' : ''} selected
+                <div className="bg-slate-50 border-b border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <span className="text-sm font-semibold text-slate-800">
+                        {selectedIds.length} crew member{selectedIds.length > 1 ? "s" : ""}{" "}
+                        selected
                     </span>
 
                     <div className="flex gap-2">
                         <button
-                            onClick={() => handleMassStatusChange('Active')}
-                            className="px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-semibold shadow-sm transition"
+                            onClick={() => handleMassStatusChange("Active")}
+                            className="px-4 py-2 rounded-md bg-green-600 hover:bg-green-700 text-white text-sm font-semibold shadow-sm transition"
                         >
                             Mass Activate
                         </button>
                         <button
-                            onClick={() => handleMassStatusChange('Paused')}
-                            className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold shadow-sm transition"
+                            onClick={() => handleMassStatusChange("Paused")}
+                            className="px-4 py-2 rounded-md bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold shadow-sm transition"
                         >
                             Mass Pause
                         </button>
@@ -79,11 +80,11 @@ const CrewTable: React.FC<CrewTableProps> = ({
             )}
 
             <div className="overflow-x-auto">
-                <table className="w-full min-w-[1050px]">
-                    {/* HEADER */}
-                    <thead className="bg-slate-50">
-                        <tr className="text-left text-sm font-bold text-black uppercase tracking-wide">
-                            <th className="px-6 py-4 w-10">
+                <table className="w-full min-w-[1100px] border-separate border-spacing-0">
+                    {/* HEADER (match image: compact + subtle background) */}
+                    <thead className="bg-slate-100">
+                        <tr className="text-left">
+                            <th className="px-4 py-3 w-10 border-b border-slate-200">
                                 <input
                                     type="checkbox"
                                     checked={data.length > 0 && selectedIds.length === data.length}
@@ -91,30 +92,54 @@ const CrewTable: React.FC<CrewTableProps> = ({
                                     className="h-4 w-4 rounded border-slate-300 cursor-pointer"
                                 />
                             </th>
-                            <th className="px-6 py-4">Seafarer ID</th>
-                            <th className="px-6 py-4">Name</th>
-                            <th className="px-6 py-4">Trips</th>
-                            <th className="px-6 py-4">Rank</th>
-                            <th className="px-6 py-4">Status</th>
-                            <th className="px-6 py-4">Action</th>
-                            <th className="px-6 py-4">Username</th>
-                            <th className="px-6 py-4">Password</th>
-                            <th className="px-6 py-4 text-center">Logs</th>
+
+                            <th className="px-4 py-3 border-b border-slate-200 text-xs font-extrabold tracking-wide text-slate-800 uppercase">
+                                Seafarer ID
+                            </th>
+                            <th className="px-4 py-3 border-b border-slate-200 text-xs font-extrabold tracking-wide text-slate-800 uppercase">
+                                Name
+                            </th>
+                            <th className="px-4 py-3 border-b border-slate-200 text-xs font-extrabold tracking-wide text-slate-800 uppercase">
+                                Rank
+                            </th>
+                            <th className="px-4 py-3 border-b border-slate-200 text-xs font-extrabold tracking-wide text-slate-800 uppercase">
+                                Trip
+                            </th>
+
+                            {/* Keep existing functionality/columns; just styled more subtle */}
+                            <th className="px-4 py-3 border-b border-slate-200 text-xs font-extrabold tracking-wide text-slate-800 uppercase">
+                                Status
+                            </th>
+                            <th className="px-4 py-3 border-b border-slate-200 text-xs font-extrabold tracking-wide text-slate-800 uppercase">
+                                Action
+                            </th>
+                            <th className="px-4 py-3 border-b border-slate-200 text-xs font-extrabold tracking-wide text-slate-800 uppercase">
+                                Username
+                            </th>
+                            <th className="px-4 py-3 border-b border-slate-200 text-xs font-extrabold tracking-wide text-slate-800 uppercase">
+                                Password
+                            </th>
+                            <th className="px-4 py-3 border-b border-slate-200 text-xs font-extrabold tracking-wide text-slate-800 uppercase text-center">
+                                Logs
+                            </th>
                         </tr>
                     </thead>
 
-                    {/* BODY */}
-                    <tbody className="divide-y divide-slate-100">
+                    {/* BODY (match image: clean separators, roomy rows, dark text) */}
+                    <tbody>
                         {data.map((row) => {
                             const isSelected = selectedIds.includes(row.id);
 
                             return (
                                 <tr
                                     key={row.id}
-                                    className={`${isSelected ? 'bg-slate-50' : 'bg-white'
-                                        } hover:bg-slate-50 transition`}
+                                    className={[
+                                        "bg-white",
+                                        "hover:bg-slate-50 transition",
+                                        isSelected ? "bg-slate-50" : "",
+                                    ].join(" ")}
                                 >
-                                    <td className="px-6 py-4">
+                                    <td className="px-4 py-4 border-b border-slate-200/70 align-middle">
                                         <input
                                             type="checkbox"
                                             checked={isSelected}
@@ -123,44 +148,59 @@ const CrewTable: React.FC<CrewTableProps> = ({
                                         />
                                     </td>
 
-                                    <td className="px-6 py-4 text-sm font-medium text-black">
+                                    <td className="px-4 py-4 border-b border-slate-200/70 text-sm text-slate-900">
                                         {row.seafarer_id}
                                     </td>
 
-                                    <td className="px-6 py-4 text-sm font-semibold text-black">
-                                        {row.name}
+                                    {/* Name with avatar like image */}
+                                    <td className="px-4 py-4 border-b border-slate-200/70">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            
+                                            <span className="text-sm text-slate-900 truncate">
+                                                {row.name}
+                                            </span>
+                                        </div>
                                     </td>
 
-                                    <td className="px-6 py-4 text-sm font-semibold text-black">
-                                        {row.trip}
-                                    </td>
-
-                                    <td className="px-6 py-4 text-sm text-black">
+                                    <td className="px-4 py-4 border-b border-slate-200/70 text-sm text-slate-900">
                                         {row.rank}
                                     </td>
 
-                                    <td className="px-6 py-4">
+                                    <td className="px-4 py-4 border-b border-slate-200/70 text-sm text-slate-900">
+                                        {row.trip}
+                                    </td>
+
+                                    <td className="px-4 py-4 border-b border-slate-200/70">
                                         <span
-                                            className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wide ${row.status === 'Active'
-                                                    ? 'bg-green-50 text-green-700'
-                                                    : 'bg-amber-50 text-amber-700'
-                                                }`}
+                                            className={[
+                                                "inline-flex items-center",
+                                                "px-2.5 py-1 rounded-full",
+                                                "text-[11px] font-semibold uppercase tracking-wide",
+                                                row.status === "Active"
+                                                    ? "bg-green-100 text-green-800"
+                                                    : "bg-amber-100 text-amber-800",
+                                            ].join(" ")}
                                         >
                                             {row.status}
                                         </span>
                                     </td>
 
-                                    {/* ACTION BUTTONS (RESTORED) */}
-                                    <td className="px-6 py-4">
+                                    {/* ACTION BUTTONS (kept, but styled cleaner like the image) */}
+                                    <td className="px-4 py-4 border-b border-slate-200/70">
                                         <div className="flex gap-2">
                                             <button
                                                 title="Activate"
-                                                onClick={() => onStatusChange(row.id, 'Active')}
-                                                disabled={row.status === 'Active'}
-                                                className={`h-9 w-9 rounded-xl flex items-center justify-center transition shadow-sm ${row.status === 'Active'
-                                                        ? 'bg-slate-100 text-slate-300 cursor-not-allowed'
-                                                        : 'bg-green-600 text-white hover:bg-green-700'
-                                                    }`}
+                                                onClick={() => onStatusChange(row.id, "Active")}
+                                                disabled={row.status === "Active"}
+                                                className={[
+                                                    "h-9 w-9 rounded-md",
+                                                    "flex items-center justify-center",
+                                                    "border border-slate-200",
+                                                    "transition",
+                                                    row.status === "Active"
+                                                        ? "bg-slate-100 text-slate-300 cursor-not-allowed"
+                                                        : "bg-white text-slate-700 hover:bg-slate-50",
+                                                ].join(" ")}
                                             >
                                                 <svg
                                                     className="w-4 h-4"
@@ -179,12 +219,17 @@ const CrewTable: React.FC<CrewTableProps> = ({
 
                                             <button
                                                 title="Pause"
-                                                onClick={() => onStatusChange(row.id, 'Paused')}
-                                                disabled={row.status === 'Paused'}
-                                                className={`h-9 w-9 rounded-xl flex items-center justify-center transition shadow-sm ${row.status === 'Paused'
-                                                        ? 'bg-slate-100 text-slate-300 cursor-not-allowed'
-                                                        : 'bg-amber-500 text-white hover:bg-amber-600'
-                                                    }`}
+                                                onClick={() => onStatusChange(row.id, "Paused")}
+                                                disabled={row.status === "Paused"}
+                                                className={[
+                                                    "h-9 w-9 rounded-md",
+                                                    "flex items-center justify-center",
+                                                    "border border-slate-200",
+                                                    "transition",
+                                                    row.status === "Paused"
+                                                        ? "bg-slate-100 text-slate-300 cursor-not-allowed"
+                                                        : "bg-white text-slate-700 hover:bg-slate-50",
+                                                ].join(" ")}
                                             >
                                                 <svg
                                                     className="w-4 h-4"
@@ -203,18 +248,18 @@ const CrewTable: React.FC<CrewTableProps> = ({
                                         </div>
                                     </td>
 
-                                    <td className="px-6 py-4 text-sm text-black font-mono">
+                                    <td className="px-4 py-4 border-b border-slate-200/70 text-sm text-slate-900 font-mono">
                                         {row.userId}
                                     </td>
 
-                                    <td className="px-6 py-4 text-sm text-black font-mono">
+                                    <td className="px-4 py-4 border-b border-slate-200/70 text-sm text-slate-900 font-mono">
                                         {row.password}
                                     </td>
 
-                                    <td className="px-6 py-4 text-center">
+                                    <td className="px-4 py-4 border-b border-slate-200/70 text-center">
                                         <button
                                             onClick={() => navigate(`/crew/${row.id}`)}
-                                            className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition"
+                                            className="px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition"
                                         >
                                             Logs
                                         </button>
