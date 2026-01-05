@@ -60,3 +60,32 @@ export const fetchAllCompanies = async()=>{
         }
     }
 }
+
+export const fetchAllShips = async()=>{
+    try {
+        const response = await api.get('/ships/');
+        return response.data;
+    } catch (error) {
+        if(error instanceof Error)
+        {
+            console.log("Fetch Error :",error.message);
+            throw error;
+        }
+        else
+        {
+            const unexpectedError = new Error("An unexpected error occurred");
+            console.error(unexpectedError.message);
+            throw unexpectedError;
+        }
+    }
+}
+
+export const bulkUpdateCrewStatus = (userIds: string[], uiStatus: string) => {
+    
+    const status = uiStatus === "Active" ? "Onboard" : "Offboard";
+    
+    return api.put('/users/bulk-status', { 
+        user_ids: userIds.map(id => Number(id)), 
+        status: status 
+    }).then(res => res.data);
+};
