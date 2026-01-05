@@ -6,21 +6,19 @@ interface CrewMember {
     seafarer_id: string;
     name: string;
     trip: string;
-    embark: string;
-    disembark: string;
+    status: string;
+    rank: string;
     userId: string;
     password: string;
-    status: string; // This will now be "Active" or "Paused" (mapped by parent)
-    rank: string;
-    company: string;
 }
 
 interface CrewTableProps {
     data: CrewMember[];
     onStatusChange: (dbId: string, newFrontendStatus: string) => void;
+    onBulkStatusChange: (ids: string[], newFrontendStatus: string) => void;
 }
 
-const CrewTable: React.FC<CrewTableProps> = ({ data, onStatusChange }) => {
+const CrewTable: React.FC<CrewTableProps> = ({ data, onStatusChange, onBulkStatusChange }) => {
     const navigate = useNavigate();
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -39,12 +37,14 @@ const CrewTable: React.FC<CrewTableProps> = ({ data, onStatusChange }) => {
         }
     };
 
+    // --- Mass Action Trigger ---
     const handleMassStatusChange = (uiStatus: "Active" | "Paused") => {
         if (selectedIds.length === 0) return alert("Please select users first.");
         
-        // Pass the UI status ("Active"/"Paused") to the parent.
-        // The parent's STATUS_MAP will convert it to "Onboard"/"Offboard" for the API.
-        selectedIds.forEach(id => onStatusChange(id, uiStatus));
+        // Pass IDs to the parent for one single API request
+        onBulkStatusChange(selectedIds, uiStatus);
+        
+        // Reset selection UI
         setSelectedIds([]); 
     };
 
@@ -55,20 +55,20 @@ const CrewTable: React.FC<CrewTableProps> = ({ data, onStatusChange }) => {
             {selectedIds.length > 0 && (
                 <div className="bg-slate-50 p-4 border-b border-slate-200 flex items-center justify-between animate-fade-in">
                     <span className="text-sm font-semibold text-slate-600">
-                        {selectedIds.length} users selected
+                        {selectedIds.length} crew members selected
                     </span>
                     <div className="flex gap-3">
                         <button 
                             onClick={() => handleMassStatusChange("Active")}
-                            className="px-4 py-1.5 bg-green-600 text-white text-xs font-bold rounded-lg hover:bg-green-700 transition-colors"
+                            className="px-4 py-1.5 bg-green-600 text-white text-xs font-bold rounded-lg hover:bg-green-700 transition-all shadow-sm"
                         >
-                            Mass Activate
+                            MASS ACTIVATE
                         </button>
                         <button 
                             onClick={() => handleMassStatusChange("Paused")}
-                            className="px-4 py-1.5 bg-amber-500 text-white text-xs font-bold rounded-lg hover:bg-amber-600 transition-colors"
+                            className="px-4 py-1.5 bg-amber-500 text-white text-xs font-bold rounded-lg hover:bg-amber-600 transition-all shadow-sm"
                         >
-                            Mass Pause
+                            MASS PAUSE
                         </button>
                     </div>
                 </div>
@@ -88,12 +88,10 @@ const CrewTable: React.FC<CrewTableProps> = ({ data, onStatusChange }) => {
                             </th>
                             <th className='px-6 py-4'>Seafarer ID</th>
                             <th className='px-6 py-4'>Name</th>
-                            <th className='px-6 py-4'>Trip</th>
+                            <th className='px-6 py-4'>Trips</th>
                             <th className='px-6 py-4'>Rank</th>
                             <th className='px-6 py-4'>Status</th>
                             <th className='px-6 py-4'>Action</th>
-                            <th className='px-6 py-4'>Username</th>
-                            <th className='px-6 py-4'>Password</th>
                             <th className='px-6 py-4 text-center'>Logs</th>
                         </tr>
                     </thead>
@@ -112,23 +110,21 @@ const CrewTable: React.FC<CrewTableProps> = ({ data, onStatusChange }) => {
                                             className="rounded border-slate-300 text-[#1C9290] focus:ring-[#1C9290] cursor-pointer"
                                         />
                                     </td>
-                                    <td className='px-6 py-4 text-sm text-slate-600'>{row.seafarer_id}</td>
+                                    <td className='px-6 py-4 text-sm text-slate-600 font-medium'>{row.seafarer_id}</td>
                                     <td className='px-6 py-4 text-sm font-bold text-[#043E52]'>{row.name}</td>
-                                    <td className='px-6 py-4 text-sm text-slate-600'>{row.trip}</td>
+                                    <td className='px-6 py-4 text-sm font-bold text-[#043E52]'>{row.trip}</td>
                                     <td className='px-6 py-4 text-sm text-slate-600'>{row.rank}</td>
                                     
-                                    {/* Status Badge */}
                                     <td className='px-6 py-4'>
                                         <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                                             row.status === "Active" 
-                                                ? "bg-green-100 text-green-700 border border-green-200" 
-                                                : "bg-amber-100 text-amber-700 border border-amber-200"
+                                                ? "bg-green-50 text-green-700 border border-green-100" 
+                                                : "bg-amber-50 text-amber-700 border border-amber-100"
                                         }`}>
                                             {row.status}
                                         </span>
                                     </td>
 
-                                    {/* Individual Actions */}
                                     <td className='px-6 py-4'>
                                         <div className="flex gap-2">
                                             <button 
@@ -141,8 +137,8 @@ const CrewTable: React.FC<CrewTableProps> = ({ data, onStatusChange }) => {
                                                 }`}
                                                 disabled={row.status === "Active"}
                                             >
-                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                                                 </svg>
                                             </button>
                                             <button 
@@ -155,22 +151,19 @@ const CrewTable: React.FC<CrewTableProps> = ({ data, onStatusChange }) => {
                                                 }`}
                                                 disabled={row.status === "Paused"}
                                             >
-                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                                 </svg>
                                             </button>
                                         </div>
                                     </td>
-
-                                    <td className='px-6 py-4 text-sm text-slate-600 font-mono'>{row.userId}</td>
-                                    <td className='px-6 py-4 text-sm text-slate-600 font-mono'>{row.password}</td>
                                     
                                     <td className='px-6 py-4 text-center'>
                                         <button 
                                             onClick={() => navigate(`/crew/${row.id}`)}
-                                            className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#1C9290] bg-[#1C9290]/10 rounded-lg hover:bg-[#1C9290] hover:text-white transition-all'
+                                            className='px-3 py-1.5 text-xs font-bold text-[#1C9290] bg-[#1C9290]/10 rounded-lg hover:bg-[#1C9290] hover:text-white transition-all'
                                         >
-                                            View
+                                            Logs
                                         </button>
                                     </td>
                                 </tr>
@@ -179,11 +172,6 @@ const CrewTable: React.FC<CrewTableProps> = ({ data, onStatusChange }) => {
                     </tbody>
                 </table>
             </div>
-            {data.length === 0 && (
-                <div className="py-20 text-center text-slate-400 italic bg-slate-50/30">
-                    No crew members found matching the selected filters.
-                </div>
-            )}
         </div>
     );
 };

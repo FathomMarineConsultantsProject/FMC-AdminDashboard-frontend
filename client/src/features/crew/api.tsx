@@ -81,11 +81,14 @@ export const fetchAllShips = async()=>{
 }
 
 export const bulkUpdateCrewStatus = (userIds: string[], uiStatus: string) => {
+    // Map UI labels to backend expected values
+    const status = uiStatus === "Active" ? "onboard" : "offboard";
     
-    const status = uiStatus === "Active" ? "Onboard" : "Offboard";
-    
-    return api.put('/users/bulk-status', { 
+    // Use PATCH to match your successful Postman test
+    return api.patch('/users/bulk-status', { 
+        // Force conversion to numbers to satisfy backend validation
         user_ids: userIds.map(id => Number(id)), 
-        status: status 
+        status: status,
+        remove_credentials: false
     }).then(res => res.data);
 };

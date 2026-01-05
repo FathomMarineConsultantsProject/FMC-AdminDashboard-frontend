@@ -2,7 +2,8 @@ import axios from 'axios'
 
 const api = axios.create({
     //Backend port
-    baseURL:'http://localhost:4000',
+    //baseURL:'http://localhost:4000',
+    baseURL:'https://fmc-lms-backend.vercel.app',
 });
 
 //Request Interceptor:- Attaching token to every request
