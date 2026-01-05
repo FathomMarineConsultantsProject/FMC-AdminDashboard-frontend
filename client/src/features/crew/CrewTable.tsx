@@ -18,14 +18,18 @@ interface CrewTableProps {
     onBulkStatusChange: (ids: string[], newFrontendStatus: string) => void;
 }
 
-const CrewTable: React.FC<CrewTableProps> = ({ data, onStatusChange, onBulkStatusChange }) => {
+const CrewTable: React.FC<CrewTableProps> = ({
+    data,
+    onStatusChange,
+    onBulkStatusChange,
+}) => {
     const navigate = useNavigate();
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-    // --- Selection Logic ---
+    // Selection
     const toggleOne = (id: string) => {
-        setSelectedIds(prev => 
-            prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
+        setSelectedIds((prev) =>
+            prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
         );
     };
 
@@ -33,138 +37,184 @@ const CrewTable: React.FC<CrewTableProps> = ({ data, onStatusChange, onBulkStatu
         if (selectedIds.length === data.length && data.length > 0) {
             setSelectedIds([]);
         } else {
-            setSelectedIds(data.map(row => row.id));
+            setSelectedIds(data.map((row) => row.id));
         }
     };
 
-    // --- Mass Action Trigger ---
-    const handleMassStatusChange = (uiStatus: "Active" | "Paused") => {
-        if (selectedIds.length === 0) return alert("Please select users first.");
-        
-        // Pass IDs to the parent for one single API request
+    // Bulk action
+    const handleMassStatusChange = (uiStatus: 'Active' | 'Paused') => {
+        if (selectedIds.length === 0) {
+            alert('Please select users first.');
+            return;
+        }
         onBulkStatusChange(selectedIds, uiStatus);
-        
-        // Reset selection UI
-        setSelectedIds([]); 
+        setSelectedIds([]);
     };
 
     return (
-        <div className='bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden'>
-            
-            {/* Mass Action Toolbar */}
+        <div className="bg-white rounded-2xl shadow-md overflow-hidden">
+            {/* Mass Action Bar */}
             {selectedIds.length > 0 && (
-                <div className="bg-slate-50 p-4 border-b border-slate-200 flex items-center justify-between animate-fade-in">
-                    <span className="text-sm font-semibold text-slate-600">
-                        {selectedIds.length} crew members selected
+                <div className="bg-slate-50 px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <span className="text-sm font-semibold text-black">
+                        {selectedIds.length} crew member
+                        {selectedIds.length > 1 ? 's' : ''} selected
                     </span>
-                    <div className="flex gap-3">
-                        <button 
-                            onClick={() => handleMassStatusChange("Active")}
-                            className="px-4 py-1.5 bg-green-600 text-white text-xs font-bold rounded-lg hover:bg-green-700 transition-all shadow-sm"
+
+                    <div className="flex gap-2">
+                        <button
+                            onClick={() => handleMassStatusChange('Active')}
+                            className="px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-semibold shadow-sm transition"
                         >
-                            MASS ACTIVATE
+                            Mass Activate
                         </button>
-                        <button 
-                            onClick={() => handleMassStatusChange("Paused")}
-                            className="px-4 py-1.5 bg-amber-500 text-white text-xs font-bold rounded-lg hover:bg-amber-600 transition-all shadow-sm"
+                        <button
+                            onClick={() => handleMassStatusChange('Paused')}
+                            className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold shadow-sm transition"
                         >
-                            MASS PAUSE
+                            Mass Pause
                         </button>
                     </div>
                 </div>
             )}
 
-            <div className='overflow-x-auto'>
-                <table className='w-full min-w-[1000px]'>
-                    <thead className='bg-slate-50 border-b border-slate-200'>
-                        <tr className="text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
-                            <th className='px-6 py-4 w-10'>
-                                <input 
-                                    type="checkbox" 
+            <div className="overflow-x-auto">
+                <table className="w-full min-w-[1050px]">
+                    {/* HEADER */}
+                    <thead className="bg-slate-50">
+                        <tr className="text-left text-sm font-bold text-black uppercase tracking-wide">
+                            <th className="px-6 py-4 w-10">
+                                <input
+                                    type="checkbox"
                                     checked={data.length > 0 && selectedIds.length === data.length}
                                     onChange={toggleAll}
-                                    className="rounded border-slate-300 text-[#1C9290] focus:ring-[#1C9290] cursor-pointer"
+                                    className="h-4 w-4 rounded border-slate-300 cursor-pointer"
                                 />
                             </th>
-                            <th className='px-6 py-4'>Seafarer ID</th>
-                            <th className='px-6 py-4'>Name</th>
-                            <th className='px-6 py-4'>Trips</th>
-                            <th className='px-6 py-4'>Rank</th>
-                            <th className='px-6 py-4'>Status</th>
-                            <th className='px-6 py-4'>Action</th>
-                            <th className='px-6 py-4'>Username</th>
-                            <th className='px-6 py-4'>Password</th>
-                            <th className='px-6 py-4 text-center'>Logs</th>
+                            <th className="px-6 py-4">Seafarer ID</th>
+                            <th className="px-6 py-4">Name</th>
+                            <th className="px-6 py-4">Trips</th>
+                            <th className="px-6 py-4">Rank</th>
+                            <th className="px-6 py-4">Status</th>
+                            <th className="px-6 py-4">Action</th>
+                            <th className="px-6 py-4">Username</th>
+                            <th className="px-6 py-4">Password</th>
+                            <th className="px-6 py-4 text-center">Logs</th>
                         </tr>
                     </thead>
 
-                    <tbody className='divide-y divide-slate-100'>
+                    {/* BODY */}
+                    <tbody className="divide-y divide-slate-100">
                         {data.map((row) => {
                             const isSelected = selectedIds.includes(row.id);
 
                             return (
-                                <tr key={row.id} className={`hover:bg-slate-50/80 transition-colors ${isSelected ? 'bg-slate-50' : ''}`}>
-                                    <td className='px-6 py-4'>
-                                        <input 
-                                            type="checkbox" 
+                                <tr
+                                    key={row.id}
+                                    className={`${isSelected ? 'bg-slate-50' : 'bg-white'
+                                        } hover:bg-slate-50 transition`}
+                                >
+                                    <td className="px-6 py-4">
+                                        <input
+                                            type="checkbox"
                                             checked={isSelected}
                                             onChange={() => toggleOne(row.id)}
-                                            className="rounded border-slate-300 text-[#1C9290] focus:ring-[#1C9290] cursor-pointer"
+                                            className="h-4 w-4 rounded border-slate-300 cursor-pointer"
                                         />
                                     </td>
-                                    <td className='px-6 py-4 text-sm text-slate-600 font-medium'>{row.seafarer_id}</td>
-                                    <td className='px-6 py-4 text-sm font-bold text-[#043E52]'>{row.name}</td>
-                                    <td className='px-6 py-4 text-sm font-bold text-[#043E52]'>{row.trip}</td>
-                                    <td className='px-6 py-4 text-sm text-slate-600'>{row.rank}</td>
-                                    
-                                    <td className='px-6 py-4'>
-                                        <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                                            row.status === "Active" 
-                                                ? "bg-green-50 text-green-700 border border-green-100" 
-                                                : "bg-amber-50 text-amber-700 border border-amber-100"
-                                        }`}>
+
+                                    <td className="px-6 py-4 text-sm font-medium text-black">
+                                        {row.seafarer_id}
+                                    </td>
+
+                                    <td className="px-6 py-4 text-sm font-semibold text-black">
+                                        {row.name}
+                                    </td>
+
+                                    <td className="px-6 py-4 text-sm font-semibold text-black">
+                                        {row.trip}
+                                    </td>
+
+                                    <td className="px-6 py-4 text-sm text-black">
+                                        {row.rank}
+                                    </td>
+
+                                    <td className="px-6 py-4">
+                                        <span
+                                            className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wide ${row.status === 'Active'
+                                                    ? 'bg-green-50 text-green-700'
+                                                    : 'bg-amber-50 text-amber-700'
+                                                }`}
+                                        >
                                             {row.status}
                                         </span>
                                     </td>
 
-                                    <td className='px-6 py-4'>
+                                    {/* ACTION BUTTONS (RESTORED) */}
+                                    <td className="px-6 py-4">
                                         <div className="flex gap-2">
-                                            <button 
+                                            <button
                                                 title="Activate"
-                                                onClick={() => onStatusChange(row.id, "Active")}
-                                                className={`p-1.5 rounded-lg border transition-all ${
-                                                    row.status === "Active" 
-                                                        ? "bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed" 
-                                                        : "bg-green-50 text-green-600 border-green-100 hover:bg-green-600 hover:text-white"
-                                                }`}
-                                                disabled={row.status === "Active"}
+                                                onClick={() => onStatusChange(row.id, 'Active')}
+                                                disabled={row.status === 'Active'}
+                                                className={`h-9 w-9 rounded-xl flex items-center justify-center transition shadow-sm ${row.status === 'Active'
+                                                        ? 'bg-slate-100 text-slate-300 cursor-not-allowed'
+                                                        : 'bg-green-600 text-white hover:bg-green-700'
+                                                    }`}
                                             >
-                                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                                                <svg
+                                                    className="w-4 h-4"
+                                                    fill="none"
+                                                    viewBox="0 0 24 24"
+                                                    stroke="currentColor"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        strokeWidth={2.5}
+                                                        d="M5 13l4 4L19 7"
+                                                    />
                                                 </svg>
                                             </button>
-                                            <button 
+
+                                            <button
                                                 title="Pause"
-                                                onClick={() => onStatusChange(row.id, "Paused")}
-                                                className={`p-1.5 rounded-lg border transition-all ${
-                                                    row.status === "Paused" 
-                                                        ? "bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed" 
-                                                        : "bg-amber-50 text-amber-600 border-amber-100 hover:bg-amber-500 hover:text-white"
-                                                }`}
-                                                disabled={row.status === "Paused"}
+                                                onClick={() => onStatusChange(row.id, 'Paused')}
+                                                disabled={row.status === 'Paused'}
+                                                className={`h-9 w-9 rounded-xl flex items-center justify-center transition shadow-sm ${row.status === 'Paused'
+                                                        ? 'bg-slate-100 text-slate-300 cursor-not-allowed'
+                                                        : 'bg-amber-500 text-white hover:bg-amber-600'
+                                                    }`}
                                             >
-                                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                <svg
+                                                    className="w-4 h-4"
+                                                    fill="none"
+                                                    viewBox="0 0 24 24"
+                                                    stroke="currentColor"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        strokeWidth={2.5}
+                                                        d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                                                    />
                                                 </svg>
                                             </button>
                                         </div>
                                     </td>
-                                    <td className='px-6 py-4 text-sm text-slate-600 font-mono'>{row.userId}</td>
-                                    <td className='px-6 py-4 text-sm text-slate-600 font-mono'>{row.password}</td>
-                                    <td className='px-6 py-4 text-center'>
-                                        <button 
+
+                                    <td className="px-6 py-4 text-sm text-black font-mono">
+                                        {row.userId}
+                                    </td>
+
+                                    <td className="px-6 py-4 text-sm text-black font-mono">
+                                        {row.password}
+                                    </td>
+
+                                    <td className="px-6 py-4 text-center">
+                                        <button
                                             onClick={() => navigate(`/crew/${row.id}`)}
-                                            className='px-3 py-1.5 text-xs font-bold text-[#1C9290] bg-[#1C9290]/10 rounded-lg hover:bg-[#1C9290] hover:text-white transition-all'
+                                            className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition"
                                         >
                                             Logs
                                         </button>
