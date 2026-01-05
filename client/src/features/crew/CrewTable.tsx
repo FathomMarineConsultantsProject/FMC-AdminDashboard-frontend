@@ -92,6 +92,8 @@ const CrewTable: React.FC<CrewTableProps> = ({ data, onStatusChange, onBulkStatu
                             <th className='px-6 py-4'>Rank</th>
                             <th className='px-6 py-4'>Status</th>
                             <th className='px-6 py-4'>Action</th>
+                            <th className='px-6 py-4'>Username</th>
+                            <th className='px-6 py-4'>Password</th>
                             <th className='px-6 py-4 text-center'>Logs</th>
                         </tr>
                     </thead>
@@ -157,7 +159,8 @@ const CrewTable: React.FC<CrewTableProps> = ({ data, onStatusChange, onBulkStatu
                                             </button>
                                         </div>
                                     </td>
-                                    
+                                    <td className='px-6 py-4 text-sm text-slate-600 font-mono'>{row.userId}</td>
+                                    <td className='px-6 py-4 text-sm text-slate-600 font-mono'>{row.password}</td>
                                     <td className='px-6 py-4 text-center'>
                                         <button 
                                             onClick={() => navigate(`/crew/${row.id}`)}
