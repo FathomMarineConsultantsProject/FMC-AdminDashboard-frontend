@@ -91,7 +91,6 @@ export const fetchCompanyById = async (id: string): Promise<BackendCompanyRespon
  */
 export const registerCompany = async (companyData: CompanyData) => {
     try {
-        // Map frontend camelCase to backend snake_case
         const payload = {
             company_name: companyData.companyName,
             regional_address: companyData.addressRegional,
@@ -102,7 +101,8 @@ export const registerCompany = async (companyData: CompanyData) => {
             phone_no: companyData.phoneNumber,
             email: companyData.email,
             username: companyData.username,
-            password_hash: companyData.password,
+            // FIX: Backend 'createCompany' expects 'password' to create a hash
+            password: companyData.password, 
             ships_count: 0,
             metadata_json: {}
         };

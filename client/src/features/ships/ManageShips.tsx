@@ -155,21 +155,89 @@ const ManageShips = () => {
                   <td className="px-6 py-5 text-md text-slate-700">{ship.flag}</td>
                   <td className="px-6 py-5 text-md text-slate-700">{ship.class}</td>
                   <td className="px-6 py-5 text-md text-slate-700">{ship.owner}</td>
-                  <td className="px-6 py-5">
-                    <label className="cursor-pointer bg-slate-100 text-slate-600 px-3 py-1.5 rounded text-xs font-semibold">
-                      {selectedFiles[ship.ship_id] ? selectedFiles[ship.ship_id].name : "Choose file"}
-                      <input type="file" className="hidden" onChange={(e) => handleFileChange(e, ship.ship_id)} />
-                    </label>
-                  </td>
-                  <td className="px-6 py-4">
-                    <button 
-                       onClick={() => handleUpload(ship.ship_id)} 
-                       disabled={!selectedFiles[ship.ship_id] || uploadingShipId === ship.ship_id} 
-                       className="px-4 py-1.5 rounded text-xs font-bold bg-emerald-500 text-white disabled:bg-slate-100 disabled:text-slate-300"
-                    >
-                       {uploadingShipId === ship.ship_id ? "..." : "UPLOAD"}
-                    </button>
-                  </td>
+                  {/* Replace your current "Crew Data (Excel)" cell + "Upload" cell with this UI */}
+
+<td className="px-6 py-5">
+  <div className="flex items-center gap-3">
+    {/* File picker */}
+    <label
+      className="
+        inline-flex items-center gap-2
+        cursor-pointer
+        max-w-[280px]
+        px-3 py-2
+        rounded-lg
+        border border-slate-200
+        bg-white
+        shadow-sm
+        hover:bg-slate-50
+        transition
+        select-none
+      "
+      title={
+        selectedFiles[ship.ship_id]
+          ? selectedFiles[ship.ship_id].name
+          : "Choose file"
+      }
+    >
+      <span className="text-slate-500">📎</span>
+
+      <span className="text-xs font-semibold text-slate-700 truncate">
+        {selectedFiles[ship.ship_id]
+          ? selectedFiles[ship.ship_id].name
+          : "Choose file"}
+      </span>
+
+      <span className="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+        Browse
+      </span>
+
+      <input
+        type="file"
+        className="hidden"
+        onChange={(e) => handleFileChange(e, ship.ship_id)}
+      />
+    </label>
+
+    {/* Small hint */}
+    <span className="hidden lg:inline text-[11px] text-slate-500">
+      .xlsx only
+    </span>
+  </div>
+</td>
+
+<td className="px-6 py-4">
+  <button
+    onClick={() => handleUpload(ship.ship_id)}
+    disabled={!selectedFiles[ship.ship_id] || uploadingShipId === ship.ship_id}
+    className="
+      inline-flex items-center justify-center gap-2
+      min-w-[120px]
+      px-4 py-2
+      rounded-lg
+      text-xs font-bold
+      bg-emerald-600 hover:bg-emerald-700
+      text-white
+      shadow-sm
+      transition
+      disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none
+      disabled:hover:bg-slate-100
+    "
+  >
+    {uploadingShipId === ship.ship_id ? (
+      <>
+        <span className="h-4 w-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+        Uploading
+      </>
+    ) : (
+      <>
+        <span>⬆️</span>
+        Upload
+      </>
+    )}
+  </button>
+</td>
+
                   <td className="px-6 py-4">
                     <div className="flex gap-2">
                       <button 
