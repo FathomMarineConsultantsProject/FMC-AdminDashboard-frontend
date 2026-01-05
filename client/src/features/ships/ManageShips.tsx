@@ -121,71 +121,111 @@ const ManageShips = () => {
     <div className='min-h-screen p-4 md:p-8 animate-fade-in space-y-8' 
       style={{ background: 'linear-gradient(135deg, rgba(0, 175, 185, 0.08) 0%, rgba(254,217,183,0.08) 100%)' }}>
       
-      <div className='flex items-center justify-between border-b border-slate-200 pb-6'>
-        <h1 className='text-3xl font-bold text-[#264653] tracking-tight'>Fleet Management</h1>
-        <button onClick={() => navigate(-1)} className='text-slate-400 hover:text-[#264653] font-bold text-sm transition-colors'>
-          &larr; Back to Fleet
-        </button>
-      </div>
+      <div className="flex items-center justify-between bg-blue-600 px-8 py-5 rounded-xl">
+  <h1 className="text-2xl font-semibold text-white tracking-tight">
+    Fleet Management
+  </h1>
 
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-2xl flex items-center justify-between shadow-sm">
-          <span className="text-sm font-semibold">{error}</span>
-          <button onClick={() => setError(null)} className="text-red-400 hover:text-red-600 font-bold">✕</button>
-        </div>
-      )}
+  <button
+    onClick={() => navigate(-1)}
+    className="text-white/90 hover:text-white text-sm font-medium transition-colors"
+  >
+    ← Back to Fleet
+  </button>
+</div>
 
-      <div className='bg-white/40 backdrop-blur-md p-6 rounded-2xl border border-white/60 shadow-sm'>
-        <label className='block text-xs font-bold text-[#264653] uppercase tracking-widest mb-2'>Quick Search</label>
-        <input 
-          type='text' 
-          placeholder='Search name or IMO...' 
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className='w-full max-w-md px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2A9D8F]/30'
-        />
-      </div>
+{error && (
+  <div className="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl flex items-center justify-between shadow-sm">
+    <span className="text-sm font-medium">{error}</span>
+    <button
+      onClick={() => setError(null)}
+      className="text-red-500 hover:text-red-700 font-semibold"
+    >
+      ✕
+    </button>
+  </div>
+)}
 
-      <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50/50 border-b border-slate-100">
-                {rowHeader.map((header, index) => (
-                  <th key={index} className="px-6 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
-                    {header}
-                  </th>
-                ))}
-              </tr>
-            </thead>
+<div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+  <label className="block text-sm font-semibold text-slate-700 mb-2">
+    Quick Search
+  </label>
 
-            <tbody className="divide-y divide-slate-50">
-              {filteredShips.map((ship) => (
-                <tr key={ship.ship_id} className="hover:bg-slate-50/50 transition-colors group">
-                  <td className="px-6 py-4 text-sm font-bold text-[#264653]">{ship.ship_name}</td>
-                  <td className="px-6 py-4 text-sm text-slate-600 font-mono">{ship.imo_number}</td>
-                  <td className="px-6 py-4 text-sm text-slate-600">{ship.flag}</td>
-                  <td className="px-6 py-4 text-sm text-slate-600">{ship.class}</td>
-                  <td className="px-6 py-4 text-sm text-slate-600">{ship.owner}</td>
-                  
-                  <td className="px-6 py-4">
-                    <label className="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-500 px-4 py-2 rounded-lg text-[10px] font-black uppercase transition-all inline-block truncate max-w-[140px]">
-                      {selectedFiles[ship.ship_id] ? selectedFiles[ship.ship_id].name : "Select Excel"}
-                      <input type="file" accept=".xlsx, .xls, .csv" className="hidden" onChange={(e) => handleFileChange(e, ship.ship_id)} />
-                    </label>
-                  </td>
+  <input
+    type="text"
+    placeholder="Search name or IMO..."
+    value={searchQuery}
+    onChange={(e) => setSearchQuery(e.target.value)}
+    className="
+      w-full max-w-md px-5 py-3
+      bg-white border border-slate-300 rounded-md
+      text-base text-slate-800 placeholder-slate-400
+      focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500
+      transition
+    "
+  />
+</div>
 
-                  <td className="px-6 py-4">
-                    <button 
-                      disabled={!selectedFiles[ship.ship_id] || uploadingShipId === ship.ship_id}
-                      onClick={()=>handleUpload(ship.ship_id)}
-                      className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase transition-all ${
-                        selectedFiles[ship.ship_id] ? "bg-[#2A9D8F] text-white hover:bg-[#21867a]" : "bg-slate-100 text-slate-300 cursor-not-allowed"
-                      }`}
-                    >
-                      {uploadingShipId === ship.ship_id ? "Uploading..." : "Upload"}
-                    </button>
-                  </td>
+<div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+  <div className="overflow-x-auto">
+    <table className="w-full text-left border-collapse">
+      <thead>
+        <tr className="bg-blue-600">
+          {rowHeader.map((header, index) => (
+            <th
+              key={index}
+              className="px-6 py-4 text-sm font-semibold text-white"
+            >
+              {header}
+            </th>
+          ))}
+        </tr>
+      </thead>
+
+      <tbody className="divide-y divide-slate-200">
+        {filteredShips.map((ship) => (
+          <tr key={ship.ship_id} className="hover:bg-slate-50 transition-colors">
+            <td className="px-6 py-4 text-sm font-medium text-slate-900">
+              {ship.ship_name}
+            </td>
+            <td className="px-6 py-4 text-sm text-slate-700">
+              {ship.imo_number}
+            </td>
+            <td className="px-6 py-4 text-sm text-slate-700">{ship.flag}</td>
+            <td className="px-6 py-4 text-sm text-slate-700">{ship.class}</td>
+            <td className="px-6 py-4 text-sm text-slate-700">{ship.owner}</td>
+
+            <td className="px-6 py-4">
+              <label className="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-md text-sm font-medium transition inline-block truncate max-w-[200px]">
+                {selectedFiles[ship.ship_id]
+                  ? selectedFiles[ship.ship_id].name
+                  : "Choose file"}
+                <input
+                  type="file"
+                  accept=".xlsx, .xls, .csv"
+                  className="hidden"
+                  onChange={(e) => handleFileChange(e, ship.ship_id)}
+                />
+              </label>
+            </td>
+
+            <td className="px-6 py-4">
+              <button
+                disabled={
+                  !selectedFiles[ship.ship_id] ||
+                  uploadingShipId === ship.ship_id
+                }
+                onClick={() => handleUpload(ship.ship_id)}
+                className={`px-5 py-2 rounded-md text-sm font-medium transition ${
+                  selectedFiles[ship.ship_id]
+                    ? "bg-green-500 text-white hover:bg-green-600"
+                    : "bg-slate-100 text-slate-300 cursor-not-allowed"
+                }`}
+              >
+                {uploadingShipId === ship.ship_id ? "Uploading..." : "Upload"}
+              </button>
+            </td>
+
 
                   {/* --- EDIT & DELETE ACTION BUTTONS --- */}
                   <td className="px-6 py-4">

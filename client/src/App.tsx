@@ -15,13 +15,12 @@ function App() {
         
         {/* Sidebar */}
         <Sidebar/>
+        
 
         {/* Main Content: Sits on the right */}
-        <main className="flex-1 overflow-y-auto p-6">
-          <div className="max-w-7xl mx-auto">
-            <Outlet/>
-          </div>
-        </main>
+ <main className="flex-1 overflow-y-auto p-4">
+  <Outlet />
+</main>
       </div>
     </div>
   )

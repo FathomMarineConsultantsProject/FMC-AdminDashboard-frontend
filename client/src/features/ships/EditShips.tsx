@@ -102,114 +102,198 @@ const EditShips: React.FC = () => {
         }
     };
 
-    if (loading) {
-        return (
-            <div className="min-h-[400px] flex flex-col items-center justify-center space-y-4">
-                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#2A9D8F]"></div>
-                <p className="text-slate-500 font-medium font-mono">Loading Ship Data...</p>
-            </div>
-        );
-    }
+if (loading) {
+  return (
+    <div className="min-h-[400px] flex flex-col items-center justify-center space-y-4 font-sans">
+      <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-400"></div>
+      <p className="text-slate-500 font-medium text-sm">Loading Ship Data...</p>
+    </div>
+  );
+}
 
-    return (
-        <div className="max-w-4xl mx-auto p-6 animate-fade-in">
-            <div className="flex items-center justify-between mb-8">
-                <div>
-                    <h1 className="text-2xl font-bold text-[#264653]">Edit Vessel</h1>
-                    {/* 4. Displaying shipId for verification */}
-                    <p className="text-sm text-slate-500 font-mono">Vessel ID: {shipId}</p>
-                </div>
-                <button 
-                    onClick={() => navigate(-1)}
-                    className="text-sm font-bold text-slate-400 hover:text-[#264653] transition-colors"
-                >
-                    &larr; Cancel Changes
-                </button>
-            </div>
-
-            {error && (
-                <div className="mb-6 p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-sm font-semibold flex justify-between">
-                    <span>{error}</span>
-                    <button onClick={() => setError(null)}>✕</button>
-                </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="bg-white p-8 rounded-[2rem] shadow-xl border border-slate-100">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Vessel Name</label>
-                            <input
-                                type="text"
-                                required
-                                value={formData.name}
-                                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#2A9D8F]/20 focus:outline-none transition-all"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">IMO Number</label>
-                            <input
-                                type="text"
-                                required
-                                value={formData.ImoNumber}
-                                onChange={(e) => setFormData({ ...formData, ImoNumber: e.target.value })}
-                                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#2A9D8F]/20 focus:outline-none transition-all font-mono"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Flag</label>
-                            <input
-                                type="text"
-                                value={formData.flag}
-                                onChange={(e) => setFormData({ ...formData, flag: e.target.value })}
-                                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#2A9D8F]/20"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Class</label>
-                            <input
-                                type="text"
-                                value={formData.class}
-                                onChange={(e) => setFormData({ ...formData, class: e.target.value })}
-                                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#2A9D8F]/20"
-                            />
-                        </div>
-
-                        <div className="space-y-2 md:col-span-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Owner / Manager</label>
-                            <input
-                                type="text"
-                                value={formData.owner}
-                                onChange={(e) => setFormData({ ...formData, owner: e.target.value })}
-                                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#2A9D8F]/20"
-                            />
-                        </div>
-                    </div>
-                </div>
-
-                <div className="flex justify-end gap-4">
-                    <button
-                        type="button"
-                        onClick={() => navigate(-1)}
-                        className="px-8 py-3 text-sm font-bold text-slate-400 hover:text-slate-600 transition-all"
-                    >
-                        Discard
-                    </button>
-                    <button
-                        type="submit"
-                        disabled={isSaving}
-                        className="px-10 py-3 bg-[#2A9D8F] text-white rounded-xl text-sm font-black uppercase tracking-widest hover:bg-[#21867a] shadow-lg disabled:opacity-50"
-                    >
-                        {isSaving ? "Saving..." : "Save Changes"}
-                    </button>
-                </div>
-            </form>
+return (
+  <div className="min-h-screen bg-slate-50 py-10 px-4 font-sans">
+    <div className="max-w-5xl mx-auto">
+      {/* Header */}
+      <div className="flex items-start justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-semibold text-slate-900 tracking-tight">
+            Edit Vessel
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">Vessel ID: {shipId}</p>
         </div>
-    );
-};
 
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="text-sm font-medium text-blue-500 hover:text-blue-700 transition-colors"
+        >
+          ← Cancel Changes
+        </button>
+      </div>
+
+      {error && (
+        <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm font-medium flex items-center justify-between">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            className="text-red-500 hover:text-red-700 font-semibold"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* Centered Card */}
+      <div className="flex justify-center">
+        <form onSubmit={handleSubmit} className="space-y-6 w-full">
+          <div className="bg-white border border-slate-200 rounded-3xl shadow-sm px-8 py-10">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
+
+              {/* Vessel Name */}
+              <div className="space-y-2">
+                <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-widest">
+                  Vessel Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Enter vessel name"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  className="
+                    w-full px-5 py-3.5
+                    bg-slate-50 border border-slate-200 rounded-xl
+                    text-base text-slate-900 placeholder-slate-400
+                    outline-none
+                    focus:bg-white focus:border-blue-500
+                    focus:ring-2 focus:ring-blue-200
+                    transition
+                  "
+                />
+              </div>
+
+              {/* IMO Number */}
+              <div className="space-y-2">
+                <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-widest">
+                  IMO Number
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Enter IMO number"
+                  value={formData.ImoNumber}
+                  onChange={(e) => setFormData({ ...formData, ImoNumber: e.target.value })}
+                  className="
+                    w-full px-5 py-3.5
+                    bg-slate-50 border border-slate-200 rounded-xl
+                    text-base text-slate-900 placeholder-slate-400
+                    outline-none
+                    focus:bg-white focus:border-blue-500
+                    focus:ring-2 focus:ring-blue-200
+                    transition
+                  "
+                />
+              </div>
+
+              {/* Flag */}
+              <div className="space-y-2">
+                <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-widest">
+                  Flag
+                </label>
+                <input
+                  type="text"
+                  placeholder="Enter flag"
+                  value={formData.flag}
+                  onChange={(e) => setFormData({ ...formData, flag: e.target.value })}
+                  className="
+                    w-full px-5 py-3.5
+                    bg-slate-50 border border-slate-200 rounded-xl
+                    text-base text-slate-900 placeholder-slate-400
+                    outline-none
+                    focus:bg-white focus:border-blue-500
+                    focus:ring-2 focus:ring-blue-200
+                    transition
+                  "
+                />
+              </div>
+
+              {/* Class */}
+              <div className="space-y-2">
+                <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-widest">
+                  Class
+                </label>
+                <input
+                  type="text"
+                  placeholder="Enter class"
+                  value={formData.class}
+                  onChange={(e) => setFormData({ ...formData, class: e.target.value })}
+                  className="
+                    w-full px-5 py-3.5
+                    bg-slate-50 border border-slate-200 rounded-xl
+                    text-base text-slate-900 placeholder-slate-400
+                    outline-none
+                    focus:bg-white focus:border-blue-500
+                    focus:ring-2 focus:ring-blue-200
+                    transition
+                  "
+                />
+              </div>
+
+              {/* Owner / Manager */}
+              <div className="space-y-2 md:col-span-2">
+                <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-widest">
+                  Owner / Manager
+                </label>
+                <input
+                  type="text"
+                  placeholder="Enter owner or manager name"
+                  value={formData.owner}
+                  onChange={(e) => setFormData({ ...formData, owner: e.target.value })}
+                  className="
+                    w-full px-5 py-3.5
+                    bg-slate-50 border border-slate-200 rounded-xl
+                    text-base text-slate-900 placeholder-slate-400
+                    outline-none
+                    focus:bg-white focus:border-blue-500
+                    focus:ring-2 focus:ring-blue-200
+                    transition
+                  "
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="flex items-center justify-end gap-8">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="text-sm font-semibold text-slate-500 hover:text-slate-700 transition"
+            >
+              Discard
+            </button>
+
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="
+                px-12 py-3.5 rounded-xl
+                bg-blue-600 hover:bg-blue-700 active:bg-blue-800
+                text-white text-sm font-semibold
+                tracking-widest uppercase
+                shadow-md shadow-blue-600/25
+                transition disabled:opacity-60 disabled:cursor-not-allowed
+              "
+            >
+              {isSaving ? "Saving..." : "Save Changes"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+);
+};
 export default EditShips;
