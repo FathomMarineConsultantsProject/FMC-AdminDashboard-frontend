@@ -21,6 +21,7 @@ const Ships = () => {
   const isSuperAdmin = userRole === "super_admin" || userRole === "superadmin";
   const isAdmin = userRole === "admin";
   const canEditCompany = isSuperAdmin || isAdmin;
+  const canAddShip = isSuperAdmin || isAdmin;
 
   useEffect(() => {
     const getCompanies = async () => {
@@ -141,6 +142,7 @@ const Ships = () => {
                     navigate(`/ships/manageShip/${company.company_id}`)
                   }
                 />
+                {canAddShip &&(
                 <ActionButton
                   label="Add Ships"
                   icon="🛳️"
@@ -148,6 +150,7 @@ const Ships = () => {
                     navigate(`/ships/manageShip/${company.company_id}/addShip`)
                   }
                 />
+                )}
                 {canEditCompany && (
                   <ActionButton
                     label="Edit Company"
