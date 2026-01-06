@@ -50,22 +50,19 @@ const AddShip = () => {
   };
 
   // Shared styles (match your 2nd screenshot)
-  const labelClass = "text-base font-semibold text-slate-900";
+  const labelClass = "text-base font-semibold text-slate-900 pl-2";
   const inputClass =
-    "w-full px-5 py-3.5 bg-white border border-slate-300 rounded-md text-base text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition";
+    "w-full px-3 py-3.5 bg-white border border-slate-300 rounded-md text-base text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition";
 
   return (
-    <div className="min-h-screen bg-white py-10 px-4 font-sans">
+    <div className="min-h-screen bg-white py-5 px-4 font-sans">
       {/* Keep header section as-is structurally, only style changed */}
-      <div className="max-w-5xl mx-auto space-y-6">
+      <div className="max-w-5xl mx-auto space-y-4">
         <div className="flex items-center justify-between border-b border-slate-200 pb-6">
           <div className="flex flex-col">
-            <h1 className="text-4xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-3xl font-medium text-slate-900 tracking-tight pl-8 ml-2">
               Add New Vessel
             </h1>
-            <p className="text-slate-500 mt-2 text-sm font-medium">
-              
-            </p>
           </div>
 
           <button
@@ -77,10 +74,10 @@ const AddShip = () => {
         </div>
 
         {/* Card */}
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-7xl mx-auto">
           <form
             onSubmit={handleSubmit}
-            className="bg-white border border-slate-200 rounded-lg shadow-sm p-10 space-y-8"
+            className="bg-white border border-slate-200 rounded-lg shadow-sm p-5 space-y-5"
           >
             {error && (
               <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md text-sm font-medium">
@@ -89,7 +86,7 @@ const AddShip = () => {
             )}
 
             {/* Grid unchanged */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="flex flex-col gap-2">
                 <label className={labelClass}>Vessel Name</label>
                 <input

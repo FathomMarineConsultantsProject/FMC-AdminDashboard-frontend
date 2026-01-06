@@ -88,27 +88,31 @@ const EditCompany = () => {
   };
 
   /* Thinner controls */
-  const labelStyle = "block text-sm font-semibold text-black mb-1.5";
+  const labelStyle = "block text-sm font-medium text-black mb-1.5 pl-1";
   const inputStyle =
-    "w-full h-10 px-4 bg-white border border-slate-200 rounded-md text-sm text-black outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition";
+    "w-full h-10 px-1 bg-white border border-slate-200 rounded-md text-sm text-black outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition";
   const selectStyle = inputStyle;
 
   return (
-    <div className="min-h-screen bg-white">
-      <div className="mx-auto w-full max-w-lg px-6 pt-6 pb-6">
+    
+    <div className="min-h-screen bg-slate-50 py-10 px-4 font-sans">
+      
+      
+      <div className="mx-auto w-full max-w-xl bg-white border border-slate-200 rounded-xl shadow-sm p-8">
+        
         {/* Title */}
-        <h1 className="text-2xl font-extrabold text-black mb-4">
+        <h1 className="text-3xl font-medium text-slate-900 mb-6 tracking-tight">
           Edit Organization
         </h1>
 
         {/* Error */}
         {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-md text-sm font-medium">
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-md text-sm font-medium">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           {/* Role */}
           <div>
             <label className={labelStyle}>Role</label>
@@ -192,11 +196,11 @@ const EditCompany = () => {
           </div>
 
           {/* Footer */}
-          <div className="pt-2 flex items-center justify-between">
+          <div className="pt-4 flex items-center justify-between border-t border-slate-100">
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+              className="text-blue-600 hover:text-blue-700 text-sm font-semibold"
             >
               ← Back
             </button>
@@ -205,10 +209,10 @@ const EditCompany = () => {
               type="submit"
               disabled={loading}
               className="
-                h-10 px-7 rounded-md
-                bg-[#2563EB] hover:bg-blue-700
-                text-white text-sm font-semibold
-                shadow-sm transition
+                h-11 px-8 rounded-md
+                bg-[#3B82F6] hover:bg-blue-600
+                text-white text-base font-semibold
+                shadow-sm transition-all
                 disabled:opacity-60 disabled:cursor-not-allowed
               "
             >

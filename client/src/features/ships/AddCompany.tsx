@@ -61,9 +61,9 @@ const AddCompany = () => {
   };
 
   const inputClass =
-    "w-full px-5 py-3.5 bg-white border border-slate-300 rounded-md text-base text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition";
+    "w-full px-3 py-3.5 bg-white border border-slate-300 rounded-md text-base text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition";
 
-  const labelClass = "text-base font-medium text-slate-800 mb-1 block";
+  const labelClass = "text-base font-medium text-slate-800 mb-1 block pl-2";
 
   return (
     <div className="min-h-screen bg-white py-6 px-4 font-sans">
