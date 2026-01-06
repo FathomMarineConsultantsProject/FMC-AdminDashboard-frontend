@@ -32,18 +32,18 @@ export interface BackendCompanyResponse {
     username: string;
 }
 export interface Company {
-    company_id: string;     
-    company_name: string;    
+    company_id: string;
+    company_name: string;
     role: string;
-    regional_address: string; 
-    ism_address: string;     
+    regional_address: string;
+    ism_address: string;
     type: string;
-    contact_person_name: string; 
-    phone_no: string;        
+    contact_person_name: string;
+    phone_no: string;
     email: string;
-    username: string;     
-    password_hash?: string; 
-    updated_at?: string | Date;  
+    username: string;
+    admin_password?: string; // Add this line
+    updated_at?: string | Date;
 }
 
 
@@ -243,14 +243,14 @@ export const uploadCrewExcel = async(shipId: string, companyId: string, file: Fi
 export const editShip = async (shipId: string, shipData: NewShip) => {
     try {
         const payload = {
-            ship_name: shipData.name,        // Backend looks for: ship_name
-            imo_number: shipData.ImoNumber,  // Backend looks for: imo_number
+            ship_name: shipData.name,        
+            imo_number: shipData.ImoNumber,  
             flag: shipData.flag,
-            class: shipData.class,           // Backend looks for: class
+            class: shipData.class,        
             owner: shipData.owner,
             validity: shipData.validity,
             ship_type: shipData.shipType,
-            // You can add capacity or powered_by here if your form has them
+            
         };
 
         const response = await api.put(`/ships/${shipId}`, payload);

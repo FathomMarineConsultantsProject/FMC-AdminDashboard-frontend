@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { fetchAllCompanies, Company } from "../features/ships/api";
 import axios from "axios";
 
+
 interface ApiErrorResponse {
   error: string;
 }
@@ -120,7 +121,7 @@ const Ships = () => {
 
       {/* Company Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {filteredCompanies.map((company: any) => (
+        {filteredCompanies.map((company: Company) => (
           <div
             key={company.company_id}
             className="

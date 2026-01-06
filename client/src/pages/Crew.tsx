@@ -212,9 +212,7 @@ const Crew = () => {
                         <h1 className="text-2xl sm:text-3xl font-extrabold text-black tracking-tight">
                             Crew Management
                         </h1>
-                        <p className="text-sm text-slate-600 mt-1">
-                            Search, filter, and manage crew status with bulk actions.
-                        </p>
+                        
                     </div>
 
                     <button
@@ -230,11 +228,11 @@ const Crew = () => {
                     <div className={`grid grid-cols-1 sm:grid-cols-2 ${isSuperAdmin ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-4 items-end`}>
                         {/* Search */}
                         <div>
-                            <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">Search</label>
+                           {/** <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">Search</label>  */}
                             <input
                                 type="text"
                                 value={searchedTerm}
-                                placeholder="Name or ID"
+                                placeholder="Search by Name"
                                 onChange={(e) => setSearchedTerm(e.target.value)}
                                 className="w-full px-4 py-3 rounded-xl bg-slate-50 text-black text-sm outline-none focus:ring-2 focus:ring-blue-200"
                             />
@@ -243,7 +241,7 @@ const Crew = () => {
                         {/* Company Filter - ONLY FOR SUPER ADMIN */}
                         {isSuperAdmin && (
                             <div>
-                                <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">Company</label>
+                            {/**    <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">Company</label>  */}
                                 <select
                                     value={selectedCompany}
                                     onChange={(e) => setSelectedCompany(e.target.value)}
@@ -261,7 +259,7 @@ const Crew = () => {
 
                         {/* Ship */}
                         <div>
-                            <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">Ship</label>
+                        {/**    <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">Ship</label>  */}
                             <input
                                 list="ship-options"
                                 placeholder="Search ship..."
@@ -276,7 +274,7 @@ const Crew = () => {
 
                         {/* Rank */}
                         <div>
-                            <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">Rank</label>
+                        {/**    <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">Rank</label>  */}
                             <input
                                 list="rank-options"
                                 placeholder="Search rank..."
@@ -291,7 +289,7 @@ const Crew = () => {
 
                         {/* Status */}
                         <div>
-                            <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">Status</label>
+                        {/**    <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">Status</label>   */}
                             <select
                                 value={selectedStatus}
                                 onChange={(e) => setSelectedStatus(e.target.value)}
