@@ -173,7 +173,7 @@ const Crew = () => {
                     fetchAllCompanies(), // Fetching all companies dynamically
                     (isSuperAdmin || isAdmin) ? fetchAllShips() : Promise.resolve([] as Ship[])
                 ]);
-
+                console.log("crew data is ", crewRes);
                 setCompanies(companyRes);
                 setShips(shipRes);
 

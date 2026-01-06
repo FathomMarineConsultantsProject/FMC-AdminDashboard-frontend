@@ -29,6 +29,7 @@ const Ships = () => {
         setLoading(true);
         setError(null);
         const data = await fetchAllCompanies();
+        console.log("all companies data are ", data);
         setCompanies(data);
       } catch (err: unknown) {
         if (axios.isAxiosError<ApiErrorResponse>(err)) {
@@ -119,7 +120,7 @@ const Ships = () => {
 
       {/* Company Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {filteredCompanies.map((company) => (
+        {filteredCompanies.map((company: any) => (
           <div
             key={company.company_id}
             className="
@@ -133,12 +134,10 @@ const Ships = () => {
           >
             {/* Name + Buttons */}
             <div className="flex items-start gap-4 w-full">
-              {/* Company name can wrap but stays within card */}
               <h3 className="text-l font-bold text-black leading-tight break-words">
                 {company.company_name}
               </h3>
 
-              {/* Buttons at the end (fixed size) */}
               <div className="ml-auto shrink-0 flex items-start gap-2">
                 <ActionButton
                   icon="🔍"
@@ -169,7 +168,7 @@ const Ships = () => {
               </div>
             </div>
 
-            {/* Details: WRAPS inside card (no expanding) */}
+            {/* Details: admin_password added for permanent display */}
             <div className="mt-5 space-y-1 text-[16px] text-black leading-relaxed">
               <Detail label="Role" value={company.role} />
               <Detail label="Regional Address" value={company.regional_address} />
@@ -179,9 +178,8 @@ const Ships = () => {
               <Detail label="Phone Number" value={company.phone_no} />
               <Detail label="Email ID" value={company.email} />
               <Detail label="Username" value={company.username} />
-
-              {/* IMPORTANT: password wraps even if it's a long hash */}
-              <Detail label="Password" value={company.password_hash} wrapStrong />
+              {/* This field specifically maps the plain text password from your API */}
+              <Detail label="Password" value={company.admin_password} wrapStrong />
             </div>
           </div>
         ))}
@@ -202,7 +200,6 @@ const toDisplayValue = (value: unknown): string => {
   }
 };
 
-/* Detail Row (WRAPS inside card) */
 const Detail = ({
   label,
   value,
@@ -214,10 +211,6 @@ const Detail = ({
 }) => (
   <p className="flex items-start gap-2">
     <span className="font-extrabold shrink-0">{label}:</span>
-
-    {/* Wrap behavior:
-        - normal fields: break-words
-        - passwords/hashes: break-all (break anywhere) */}
     <span
       className={[
         "font-normal min-w-0",
@@ -229,7 +222,6 @@ const Detail = ({
   </p>
 );
 
-/* Screenshot-like buttons */
 const ActionButton = ({
   icon,
   top,
