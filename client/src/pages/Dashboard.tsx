@@ -16,7 +16,7 @@ const Dashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   const superAdminKPI = ["Total Seafarers", "Active Seafarers", "Total Company", "Total Ships"];
-  const adminKPI = ["Total Seafarers", "Total Ships", "Active Seafarers", "Total Company"];
+  const adminKPI = ["Total Seafarers", "Total Ships", "Active Seafarers"];
   const subAdminKPI = ["Total Seafarers", "Active Seafarers"];
 
   const kpiLabels = role === "super_admin" ? superAdminKPI : role === "admin" ? adminKPI : subAdminKPI;
