@@ -12,17 +12,36 @@ import axios from 'axios';
 
 // --- Interfaces ---
 interface CrewMember {
-    id: string; seafarer_id: string; name: string; trip: string;
-    embark: string; disembark: string; userId: string; password: string;
-    status: string; rank: string; company: string; ship: string;
+    id: string; 
+    seafarer_id: string; 
+    name: string; 
+    trip: string;
+    embark: string; 
+    disembark: string; 
+    userId: string; 
+    password: string;
+    status: string; 
+    rank: string; 
+    company: string; 
+    ship: string;
+    role_id?: number; // Added to capture backend role ID
 }
 
 interface RawUser {
-    user_id: string; seafarer_id: string; full_name: string | null;
-    rank: string | null; trip: number | null; status: string | null;
-    username: string | null; company_id: string | null; ship_id: string | null;
-    password_hash: string | null; plain_password?: string;
-    embarkation_date: string | null; disembarkation_date: string | null;
+    user_id: string; 
+    seafarer_id: string; 
+    full_name: string | null;
+    rank: string | null; 
+    trip: number | null; 
+    status: string | null;
+    username: string | null; 
+    company_id: string | null; 
+    ship_id: string | null;
+    role_id?: number; // Capturing role_id from backend
+    password_hash: string | null; 
+    plain_password?: string;
+    embarkation_date: string | null; 
+    disembarkation_date: string | null;
 }
 
 interface Company {
@@ -68,13 +87,62 @@ const Crew = () => {
 
     // Filter States
     const [searchedTerm, setSearchedTerm] = useState("");
-    const [selectedCompany, setSelectedCompany] = useState("All Companies"); // New Company Filter State
+    const [selectedCompany, setSelectedCompany] = useState("All Companies");
     const [selectedRank, setSelectedRank] = useState("All Rank");
     const [selectedStatus, setSelectedStatus] = useState("All Status");
     const [selectedShip, setSelectedShip] = useState("All Ships");
 
     const isSuperAdmin = userRole === 'super_admin' || userRole === 'superadmin';
-    const isAdmin = userRole === "admin";
+
+    // --- Fetch Data 
+    useEffect(() => {
+        const loadInitialData = async () => {
+            try {
+                setLoading(true);
+                setError(null);
+
+                // Re-calculating role locally inside effect for production stability
+                const roleFromStorage = (localStorage.getItem('role') || "").toLowerCase().trim();
+                const isSA = roleFromStorage === 'super_admin' || roleFromStorage === 'superadmin';
+                const isA = roleFromStorage === 'admin';
+
+                // Fetching all data in parallel
+                const [crewRes, companyRes, shipRes] = await Promise.all([
+                    fetchAllCrewData(),
+                    isSA ? fetchAllCompanies() : Promise.resolve([] as Company[]),
+                    (isSA || isA) ? fetchAllShips() : Promise.resolve([] as Ship[])
+                ]);
+
+                setCompanies(companyRes || []);
+                setShips(shipRes || []);
+
+                setUsers(
+                    (crewRes as RawUser[]).map((user) => ({
+                        id: String(user.user_id),
+                        seafarer_id: user.seafarer_id || "-",
+                        name: user.full_name || "Unknown",
+                        trip: user.trip != null ? String(user.trip) : "0",
+                        embark: user.embarkation_date || "-",
+                        disembark: user.disembarkation_date || "-",
+                        status: STATUS_MAP[user.status?.toLowerCase().trim() || ""] || "Unknown",
+                        userId: user.username || "-",
+                        password: user.plain_password || "-",
+                        rank: user.rank || "-",
+                        company: String(user.company_id),
+                        ship: String(user.ship_id),
+                        role_id: user.role_id 
+                    }))
+                );
+            } catch (err: unknown) {
+                console.error("Vercel Load Error:", err);
+                setError(getApiErrorMessage(err, "Failed to load database records"));
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        loadInitialData();
+    }, []); 
 
     // --- Dynamic Filter Options ---
     const dynamicRankOptions = useMemo(() => {
@@ -120,28 +188,36 @@ const Crew = () => {
         }
     };
 
-    // Filtering Logic
-    const filteredUsers = users.filter((user: CrewMember) => {
-        const matchesSearch =
-            user.name.toLowerCase().includes(searchedTerm.toLowerCase()) ||
-            user.seafarer_id.toLowerCase().includes(searchedTerm.toLowerCase());
+    // --- Filtering Logic (Role ID Based) ---
+    const filteredUsers = useMemo(() => {
+        return users.filter((user: CrewMember) => {
+            // 1. Management Exclusion: Filter Role ID 1 (SuperAdmin) and 2 (Admin)
+            const isNotManagement = user.role_id !== 1 && user.role_id !== 2;
+            
+            // 2. Search Filter
+            const matchesSearch =
+                user.name.toLowerCase().includes(searchedTerm.toLowerCase()) ||
+                user.seafarer_id.toLowerCase().includes(searchedTerm.toLowerCase());
 
-        let matchesCompany = true;
-        if (isSuperAdmin) {
-            // Apply company filter logic for SuperAdmin
-            matchesCompany = selectedCompany === "All Companies" || user.company === selectedCompany;
-        } else {
-            // Restrict to own company for regular Admins
-            matchesCompany = user.company === userCompanyId;
-        }
+            // 3. Company Filter
+            let matchesCompany = true;
+            if (isSuperAdmin) {
+                matchesCompany = selectedCompany === "All Companies" || user.company === selectedCompany;
+            } else {
+                matchesCompany = user.company === userCompanyId;
+            }
 
-        const matchesStatus = selectedStatus === "All Status" || user.status === selectedStatus;
-        const matchesRank = selectedRank === "All Rank" || user.rank === selectedRank;
-        const shipObj = ships.find(s => String(s.ship_id) === user.ship);
-        const matchesShip = selectedShip === "All Ships" || shipObj?.ship_name === selectedShip;
+            // 4. Status & Rank Filters
+            const matchesStatus = selectedStatus === "All Status" || user.status === selectedStatus;
+            const matchesRank = selectedRank === "All Rank" || user.rank === selectedRank;
+            
+            // 5. Ship Filter
+            const shipObj = ships.find(s => String(s.ship_id) === user.ship);
+            const matchesShip = selectedShip === "All Ships" || shipObj?.ship_name === selectedShip;
 
-        return matchesSearch && matchesCompany && matchesStatus && matchesRank && matchesShip;
-    });
+            return isNotManagement && matchesSearch && matchesCompany && matchesStatus && matchesRank && matchesShip;
+        });
+    }, [users, searchedTerm, selectedCompany, selectedStatus, selectedRank, selectedShip, ships, isSuperAdmin, userCompanyId]);
 
     const handleExport = () => {
         if (filteredUsers.length === 0) return alert("No data available to export.");
@@ -162,47 +238,6 @@ const Crew = () => {
         XLSX.writeFile(workbook, `Crew_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
     };
 
-    useEffect(() => {
-        const loadInitialData = async () => {
-            try {
-                setLoading(true);
-                setError(null);
-
-                const [crewRes, companyRes, shipRes] = await Promise.all([
-                    fetchAllCrewData(),
-                    fetchAllCompanies(), // Fetching all companies dynamically
-                    (isSuperAdmin || isAdmin) ? fetchAllShips() : Promise.resolve([] as Ship[])
-                ]);
-                console.log("crew data is ", crewRes);
-                setCompanies(companyRes);
-                setShips(shipRes);
-
-                setUsers(
-                    (crewRes as RawUser[]).map((user) => ({
-                        id: String(user.user_id),
-                        seafarer_id: user.seafarer_id || "N/A",
-                        name: user.full_name || "Unknown",
-                        trip: user.trip != null ? String(user.trip) : "N/A",
-                        embark: user.embarkation_date || "N/A",
-                        disembark: user.disembarkation_date || "N/A",
-                        status: STATUS_MAP[user.status?.toLowerCase().trim() || ""] || "Unknown",
-                        userId: user.username || "N/A",
-                        password: user.plain_password || "********",
-                        rank: user.rank || "N/A",
-                        company: String(user.company_id),
-                        ship: String(user.ship_id)
-                    }))
-                );
-            } catch (err: unknown) {
-                setError(getApiErrorMessage(err, "Failed to load data"));
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        loadInitialData();
-    }, [isSuperAdmin, isAdmin]);
-
     return (
         <div className="min-h-screen bg-slate-50">
             <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-5">
@@ -212,7 +247,6 @@ const Crew = () => {
                         <h1 className="text-2xl sm:text-3xl font-extrabold text-black tracking-tight">
                             Crew Management
                         </h1>
-                        
                     </div>
 
                     <button
@@ -228,7 +262,6 @@ const Crew = () => {
                     <div className={`grid grid-cols-1 sm:grid-cols-2 ${isSuperAdmin ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-4 items-end`}>
                         {/* Search */}
                         <div>
-                           {/** <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">Search</label>  */}
                             <input
                                 type="text"
                                 value={searchedTerm}
@@ -238,10 +271,9 @@ const Crew = () => {
                             />
                         </div>
 
-                        {/* Company Filter - ONLY FOR SUPER ADMIN */}
+                        {/* Company Filter - SuperAdmin Only */}
                         {isSuperAdmin && (
                             <div>
-                            {/**    <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">Company</label>  */}
                                 <select
                                     value={selectedCompany}
                                     onChange={(e) => setSelectedCompany(e.target.value)}
@@ -257,9 +289,8 @@ const Crew = () => {
                             </div>
                         )}
 
-                        {/* Ship */}
+                        {/* Ship Filter */}
                         <div>
-                        {/**    <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">Ship</label>  */}
                             <input
                                 list="ship-options"
                                 placeholder="Search ship..."
@@ -272,9 +303,8 @@ const Crew = () => {
                             </datalist>
                         </div>
 
-                        {/* Rank */}
+                        {/* Rank Filter */}
                         <div>
-                        {/**    <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">Rank</label>  */}
                             <input
                                 list="rank-options"
                                 placeholder="Search rank..."
@@ -287,9 +317,8 @@ const Crew = () => {
                             </datalist>
                         </div>
 
-                        {/* Status */}
+                        {/* Status Filter */}
                         <div>
-                        {/**    <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">Status</label>   */}
                             <select
                                 value={selectedStatus}
                                 onChange={(e) => setSelectedStatus(e.target.value)}
@@ -308,12 +337,12 @@ const Crew = () => {
                     {loading ? (
                         <div className="p-16 text-center flex flex-col items-center gap-3">
                             <div className="animate-spin rounded-full h-8 w-8 border-2 border-slate-200 border-t-blue-600" />
-                            <p className="text-sm font-medium text-slate-600">Synchronizing Database...</p>
+                            <p className="text-sm font-medium text-slate-600 italic">Synchronizing Fleet Database...</p>
                         </div>
                     ) : error ? (
                         <div className="p-8 text-center bg-red-50 text-red-700 font-semibold flex flex-col items-center gap-2">
                             <p>{error}</p>
-                            <button onClick={() => setError(null)} className="text-xs underline text-red-500">Dismiss</button>
+                            <button onClick={() => window.location.reload()} className="text-xs underline text-red-500">Retry Connection</button>
                         </div>
                     ) : (
                         <CrewTable

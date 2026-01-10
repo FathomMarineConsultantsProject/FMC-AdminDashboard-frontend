@@ -97,13 +97,14 @@ const CrewTable: React.FC<CrewTableProps> = ({
                                 Seafarer ID
                             </th>
                             <th className="px-4 py-3 border-b border-slate-200 text-xs font-extrabold tracking-wide text-slate-800 uppercase">
-                                Name
-                            </th>
-                            <th className="px-4 py-3 border-b border-slate-200 text-xs font-extrabold tracking-wide text-slate-800 uppercase">
                                 Rank
                             </th>
                             <th className="px-4 py-3 border-b border-slate-200 text-xs font-extrabold tracking-wide text-slate-800 uppercase">
-                                Trip
+                                Name
+                            </th>
+                            
+                            <th className="px-4 py-3 border-b border-slate-200 text-xs font-extrabold tracking-wide text-slate-800 uppercase">
+                                Voyages
                             </th>
 
                             {/* Keep existing functionality/columns; just styled more subtle */}
@@ -152,6 +153,10 @@ const CrewTable: React.FC<CrewTableProps> = ({
                                         {row.seafarer_id}
                                     </td>
 
+                                    <td className="px-4 py-4 border-b border-slate-200/70 text-sm text-slate-900">
+                                        {row.rank}
+                                    </td>
+
                                     {/* Name with avatar like image */}
                                     <td className="px-4 py-4 border-b border-slate-200/70">
                                         <div className="flex items-center gap-3 min-w-0">
@@ -162,9 +167,7 @@ const CrewTable: React.FC<CrewTableProps> = ({
                                         </div>
                                     </td>
 
-                                    <td className="px-4 py-4 border-b border-slate-200/70 text-sm text-slate-900">
-                                        {row.rank}
-                                    </td>
+                                    
 
                                     <td className="px-4 py-4 border-b border-slate-200/70 text-sm text-slate-900">
                                         {row.trip}
