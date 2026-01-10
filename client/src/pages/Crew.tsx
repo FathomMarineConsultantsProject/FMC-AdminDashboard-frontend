@@ -24,7 +24,8 @@ interface CrewMember {
     rank: string; 
     company: string; 
     ship: string;
-    role_id?: number; // Added to capture backend role ID
+    shipName: string; 
+    role_id?: number; 
 }
 
 interface RawUser {
@@ -37,8 +38,7 @@ interface RawUser {
     username: string | null; 
     company_id: string | null; 
     ship_id: string | null;
-    role_id?: number; // Capturing role_id from backend
-    password_hash: string | null; 
+    role_id?: number; 
     plain_password?: string;
     embarkation_date: string | null; 
     disembarkation_date: string | null;
@@ -94,20 +94,19 @@ const Crew = () => {
 
     const isSuperAdmin = userRole === 'super_admin' || userRole === 'superadmin';
 
-    // --- Fetch Data 
+    // --- Fetch Data ---
     useEffect(() => {
         const loadInitialData = async () => {
             try {
                 setLoading(true);
                 setError(null);
 
-                // Re-calculating role locally inside effect for production stability
                 const roleFromStorage = (localStorage.getItem('role') || "").toLowerCase().trim();
                 const isSA = roleFromStorage === 'super_admin' || roleFromStorage === 'superadmin';
                 const isA = roleFromStorage === 'admin';
 
-                // Fetching all data in parallel
-                const [crewRes, companyRes, shipRes] = await Promise.all([
+                // Parallel fetch with explicit types
+                const [crewRes, companyRes, shipRes]: [RawUser[], Company[], Ship[]] = await Promise.all([
                     fetchAllCrewData(),
                     isSA ? fetchAllCompanies() : Promise.resolve([] as Company[]),
                     (isSA || isA) ? fetchAllShips() : Promise.resolve([] as Ship[])
@@ -116,8 +115,11 @@ const Crew = () => {
                 setCompanies(companyRes || []);
                 setShips(shipRes || []);
 
-                setUsers(
-                    (crewRes as RawUser[]).map((user) => ({
+                const mappedUsers: CrewMember[] = crewRes.map((user) => {
+                    // FIX: Explicitly typed 's' as Ship to avoid implicit 'any' error
+                    const matchedShip = shipRes?.find((s: Ship) => String(s.ship_id) === String(user.ship_id));
+                    
+                    return {
                         id: String(user.user_id),
                         seafarer_id: user.seafarer_id || "-",
                         name: user.full_name || "Unknown",
@@ -130,9 +132,12 @@ const Crew = () => {
                         rank: user.rank || "-",
                         company: String(user.company_id),
                         ship: String(user.ship_id),
+                        shipName: matchedShip ? matchedShip.ship_name : "Not Assigned",
                         role_id: user.role_id 
-                    }))
-                );
+                    };
+                });
+
+                setUsers(mappedUsers);
             } catch (err: unknown) {
                 console.error("Vercel Load Error:", err);
                 setError(getApiErrorMessage(err, "Failed to load database records"));
@@ -146,8 +151,7 @@ const Crew = () => {
 
     // --- Dynamic Filter Options ---
     const dynamicRankOptions = useMemo(() => {
-        const ranks = users.map(user => user.rank);
-        const uniqueRanks = Array.from(new Set(ranks)).filter(r => r && r !== "N/A");
+        const uniqueRanks = Array.from(new Set(users.map(u => u.rank))).filter(r => r && r !== "-" && r !== "N/A");
         return ["All Rank", ...uniqueRanks.sort()];
     }, [users]);
 
@@ -188,10 +192,10 @@ const Crew = () => {
         }
     };
 
-    // --- Filtering Logic (Role ID Based) ---
+    // --- Filter Execution ---
     const filteredUsers = useMemo(() => {
         return users.filter((user: CrewMember) => {
-            // 1. Management Exclusion: Filter Role ID 1 (SuperAdmin) and 2 (Admin)
+            // 1. Management Exclusion (Role 1 & 2)
             const isNotManagement = user.role_id !== 1 && user.role_id !== 2;
             
             // 2. Search Filter
@@ -199,7 +203,7 @@ const Crew = () => {
                 user.name.toLowerCase().includes(searchedTerm.toLowerCase()) ||
                 user.seafarer_id.toLowerCase().includes(searchedTerm.toLowerCase());
 
-            // 3. Company Filter
+            // 3. Company Filter logic
             let matchesCompany = true;
             if (isSuperAdmin) {
                 matchesCompany = selectedCompany === "All Companies" || user.company === selectedCompany;
@@ -207,27 +211,24 @@ const Crew = () => {
                 matchesCompany = user.company === userCompanyId;
             }
 
-            // 4. Status & Rank Filters
+            // 4. Status, Rank & Ship Dropdowns
             const matchesStatus = selectedStatus === "All Status" || user.status === selectedStatus;
             const matchesRank = selectedRank === "All Rank" || user.rank === selectedRank;
-            
-            // 5. Ship Filter
-            const shipObj = ships.find(s => String(s.ship_id) === user.ship);
-            const matchesShip = selectedShip === "All Ships" || shipObj?.ship_name === selectedShip;
+            const matchesShip = selectedShip === "All Ships" || user.shipName === selectedShip;
 
             return isNotManagement && matchesSearch && matchesCompany && matchesStatus && matchesRank && matchesShip;
         });
-    }, [users, searchedTerm, selectedCompany, selectedStatus, selectedRank, selectedShip, ships, isSuperAdmin, userCompanyId]);
+    }, [users, searchedTerm, selectedCompany, selectedStatus, selectedRank, selectedShip, isSuperAdmin, userCompanyId]);
 
     const handleExport = () => {
         if (filteredUsers.length === 0) return alert("No data available to export.");
         const exportData = filteredUsers.map((user) => ({
             "Seafarer ID": user.seafarer_id,
             "Full Name": user.name,
-            "Trip": user.trip,
+            "Ship": user.shipName,
             "Rank": user.rank,
+            "Voyages": user.trip,
             "Status": user.status,
-            "Ship": ships.find(s => String(s.ship_id) === user.ship)?.ship_name || "N/A",
             "Embarkation": user.embark,
             "Disembarkation": user.disembark
         }));
@@ -241,14 +242,10 @@ const Crew = () => {
     return (
         <div className="min-h-screen bg-slate-50">
             <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-5">
-                {/* Header */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h1 className="text-2xl sm:text-3xl font-extrabold text-black tracking-tight">
-                            Crew Management
-                        </h1>
-                    </div>
-
+                    <h1 className="text-2xl sm:text-3xl font-extrabold text-black tracking-tight">
+                        Crew Management
+                    </h1>
                     <button
                         onClick={handleExport}
                         className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-6 py-3 rounded-xl shadow-md transition w-full sm:w-auto justify-center"
@@ -257,82 +254,63 @@ const Crew = () => {
                     </button>
                 </div>
 
-                {/* Filters */}
                 <div className="bg-white rounded-2xl shadow-md p-5">
                     <div className={`grid grid-cols-1 sm:grid-cols-2 ${isSuperAdmin ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-4 items-end`}>
-                        {/* Search */}
-                        <div>
-                            <input
-                                type="text"
-                                value={searchedTerm}
-                                placeholder="Search by Name"
-                                onChange={(e) => setSearchedTerm(e.target.value)}
-                                className="w-full px-4 py-3 rounded-xl bg-slate-50 text-black text-sm outline-none focus:ring-2 focus:ring-blue-200"
-                            />
-                        </div>
+                        <input
+                            type="text"
+                            value={searchedTerm}
+                            placeholder="Search by Name"
+                            onChange={(e) => setSearchedTerm(e.target.value)}
+                            className="w-full px-4 py-3 rounded-xl bg-slate-50 text-black text-sm outline-none focus:ring-2 focus:ring-blue-200"
+                        />
 
-                        {/* Company Filter - SuperAdmin Only */}
                         {isSuperAdmin && (
-                            <div>
-                                <select
-                                    value={selectedCompany}
-                                    onChange={(e) => setSelectedCompany(e.target.value)}
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-50 text-black text-sm outline-none cursor-pointer focus:ring-2 focus:ring-blue-200"
-                                >
-                                    <option value="All Companies">All Companies</option>
-                                    {companies.map((comp) => (
-                                        <option key={comp.company_id} value={comp.company_id}>
-                                            {comp.company_name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                        )}
-
-                        {/* Ship Filter */}
-                        <div>
-                            <input
-                                list="ship-options"
-                                placeholder="Search ship..."
-                                value={selectedShip === "All Ships" ? "" : selectedShip}
-                                onChange={(e) => setSelectedShip(e.target.value || "All Ships")}
-                                className="w-full px-4 py-3 rounded-xl bg-slate-50 text-black text-sm outline-none focus:ring-2 focus:ring-blue-200"
-                            />
-                            <datalist id="ship-options">
-                                {dynamicShipOptions.map((s, i) => <option key={i} value={s} />)}
-                            </datalist>
-                        </div>
-
-                        {/* Rank Filter */}
-                        <div>
-                            <input
-                                list="rank-options"
-                                placeholder="Search rank..."
-                                value={selectedRank === "All Rank" ? "" : selectedRank}
-                                onChange={(e) => setSelectedRank(e.target.value || "All Rank")}
-                                className="w-full px-4 py-3 rounded-xl bg-slate-50 text-black text-sm outline-none focus:ring-2 focus:ring-blue-200"
-                            />
-                            <datalist id="rank-options">
-                                {dynamicRankOptions.map((r, i) => <option key={i} value={r} />)}
-                            </datalist>
-                        </div>
-
-                        {/* Status Filter */}
-                        <div>
                             <select
-                                value={selectedStatus}
-                                onChange={(e) => setSelectedStatus(e.target.value)}
+                                value={selectedCompany}
+                                onChange={(e) => setSelectedCompany(e.target.value)}
                                 className="w-full px-4 py-3 rounded-xl bg-slate-50 text-black text-sm outline-none cursor-pointer focus:ring-2 focus:ring-blue-200"
                             >
-                                <option>All Status</option>
-                                <option>Active</option>
-                                <option>Paused</option>
+                                <option value="All Companies">All Companies</option>
+                                {companies.map((comp) => (
+                                    <option key={comp.company_id} value={comp.company_id}>{comp.company_name}</option>
+                                ))}
                             </select>
-                        </div>
+                        )}
+
+                        <input
+                            list="ship-options"
+                            placeholder="Filter by Ship"
+                            value={selectedShip === "All Ships" ? "" : selectedShip}
+                            onChange={(e) => setSelectedShip(e.target.value || "All Ships")}
+                            className="w-full px-4 py-3 rounded-xl bg-slate-50 text-black text-sm outline-none focus:ring-2 focus:ring-blue-200"
+                        />
+                        <datalist id="ship-options">
+                            {dynamicShipOptions.map((s, i) => <option key={i} value={s} />)}
+                        </datalist>
+
+                        <input
+                            list="rank-options"
+                            placeholder="Filter by Rank"
+                            value={selectedRank === "All Rank" ? "" : selectedRank}
+                            onChange={(e) => setSelectedRank(e.target.value || "All Rank")}
+                            className="w-full px-4 py-3 rounded-xl bg-slate-50 text-black text-sm outline-none focus:ring-2 focus:ring-blue-200"
+                        />
+                        <datalist id="rank-options">
+                            {dynamicRankOptions.map((r, i) => <option key={i} value={r} />)}
+                        </datalist>
+
+                        <select
+                            value={selectedStatus}
+                            onChange={(e) => setSelectedStatus(e.target.value)}
+                            className="w-full px-4 py-3 rounded-xl bg-slate-50 text-black text-sm outline-none cursor-pointer focus:ring-2 focus:ring-blue-200"
+                        >
+                            <option>All Status</option>
+                            <option>Active</option>
+                            <option>Paused</option>
+                        </select>
                     </div>
                 </div>
 
-                {/* Table Section */}
                 <div className="bg-white rounded-2xl shadow-md overflow-hidden">
                     {loading ? (
                         <div className="p-16 text-center flex flex-col items-center gap-3">
