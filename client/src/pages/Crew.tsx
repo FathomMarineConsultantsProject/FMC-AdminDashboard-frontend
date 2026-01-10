@@ -220,7 +220,12 @@ const Crew = () => {
             setError(getApiErrorMessage(err, "Individual update failed"));
         }
     };
-
+    useEffect(() => {
+        setSelectedShip("All Ships");
+    }, [selectedCompany]);
+    useEffect(() => {
+        setSelectedRank("All Rank");
+    }, [selectedCompany, selectedShip]);
     // --- Filter Execution ---
     const filteredUsers = useMemo(() => {
         return users.filter((user: CrewMember) => {
@@ -245,7 +250,7 @@ const Crew = () => {
             const matchesRank = selectedRank === "All Rank" || user.rank === selectedRank;
             const matchesShip = selectedShip === "All Ships" || user.shipName === selectedShip;
 
-            return isNotManagement && matchesSearch && matchesCompany && matchesStatus && matchesRank && matchesShip;
+            return isNotManagement && matchesSearch && matchesCompany && matchesShip && matchesRank && matchesStatus ;
         });
     }, [users, searchedTerm, selectedCompany, selectedStatus, selectedRank, selectedShip, isSuperAdmin, userCompanyId]);
 
