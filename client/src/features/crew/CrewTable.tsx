@@ -119,17 +119,17 @@ const CrewTable: React.FC<CrewTableProps> = ({
                                     
                                     <td className="px-4 py-4 text-sm text-slate-600 font-semibold">{row.rank}</td>
                                     <td className="px-4 py-4">
-                                        <span className="text-sm font-bold text-slate-900">{row.name}</span>
+                                        <span className="text-sm font-bold text-slate-900 ">{row.name}</span>
                                     </td>
                                     
                                     {/* Ship Name Column */}
                                     <td className="px-4 py-4">
-                                        <span className="text-sm font-bold text-blue-700 bg-blue-50 px-2 py-1 rounded-md border border-blue-100">
+                                        <span className="text-sm font-bold text-blue-700 bg-blue-50 px-2 py-1 rounded-md border border-blue-100 text-center">
                                             {row.shipName}
                                         </span>
                                     </td>
-                                    <td className="px-4 py-4 text-sm font-medium text-slate-700">{row.seafarer_id}</td>
-                                    <td className="px-4 py-4 text-sm text-slate-600">{row.trip}</td>
+                                    <td className="px-4 py-4 text-sm font-medium text-slate-700 text-center">{row.seafarer_id}</td>
+                                    <td className="px-4 py-4 text-sm font-medium text-slate-700 text-center">{row.trip}</td>
 
                                     <td className="px-4 py-4">
                                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
@@ -173,8 +173,8 @@ const CrewTable: React.FC<CrewTableProps> = ({
                                         </div>
                                     </td>
 
-                                    <td className="px-4 py-4 text-xs font-mono text-slate-500 bg-slate-50/50">{row.userId}</td>
-                                    <td className="px-4 py-4 text-xs font-mono text-slate-500 bg-slate-50/50">{row.password}</td>
+                                    <td className="px-4 py-4 text-sm font-mono text-slate-500 bg-slate-50/50">{row.userId}</td>
+                                    <td className="px-4 py-4 text-sm font-mono text-slate-500 bg-slate-50/50">{row.password}</td>
 
                                     <td className="px-6 py-4 text-center">
                                         <button

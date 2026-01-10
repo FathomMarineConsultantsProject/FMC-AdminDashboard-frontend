@@ -19,11 +19,11 @@ interface CrewMember {
     embark: string; 
     disembark: string; 
     userId: string; 
-    password: string;
+    password: string; 
     status: string; 
     rank: string; 
     company: string; 
-    ship: string;
+    ship: string; 
     shipName: string; 
     role_id?: number; 
 }
@@ -34,12 +34,12 @@ interface RawUser {
     full_name: string | null;
     rank: string | null; 
     trip: number | null; 
-    status: string | null;
+    status: string | null; 
     username: string | null; 
     company_id: string | null; 
-    ship_id: string | null;
+    ship_id: string | null; 
     role_id?: number; 
-    plain_password?: string;
+    plain_password?: string; 
     embarkation_date: string | null; 
     disembarkation_date: string | null;
 }
@@ -52,7 +52,9 @@ interface Company {
 interface Ship {
     ship_id: string;
     ship_name: string;
-    company_id: string; // Ensure this is in your interface
+    // Added optional in case API doesn't return it, 
+    // but logic requires it for filtering
+    company_id?: string; 
 }
 
 interface ApiErrorResponse {
@@ -72,18 +74,58 @@ const getApiErrorMessage = (err: unknown, fallback: string) => {
     return fallback;
 };
 
+const RANK_PRIORITY: Record<string, number> = {
+    // Top Management
+    "MASTER": 1, "MSTR": 1,
+    "CHIEF ENGINEER": 2, "CENG": 2, "CHENG": 2,
+    
+    // Deck Department
+    "CHIEF OFFICER": 3, "COFF": 3,
+    "SECOND OFFICER": 4, "2OFF": 4, "2/OFF": 4,
+    "THIRD OFFICER": 5, "3OFF": 5, "3/OFF": 5, "A3OFF": 5,
+    "DECK CADET": 6, "TDCK": 6,
+
+    // Engine Department
+    "SECOND ENGINEER": 7, "2ENG": 7,
+    "THIRD ENGINEER": 8, "3ENG": 8,
+    "FOURTH ENGINEER": 9, "4ENG": 9, "A4ENG": 9,
+    "ENGINE CADET": 10, "GENG": 10, "GRES": 10,
+    
+    // Technical/Electrical
+    "ELECTRICAL ENGINEER": 11, "EE": 11, "ELEC": 11, "ELECTRICIAN": 11, "J/EE": 11, "JELE": 11,
+    "ASSISTANT ELECTRICIAN": 12,
+
+    // Deck Ratings
+    "BOSUN": 13, "BOSN": 13,
+    "AB": 14, "ABLE": 14,
+    "OS": 15, "TRAINEE OS": 16,
+
+    // Engine Ratings
+    "FITTER": 17, "FITER": 17, "FTR": 17, "FTTR": 17,
+    "OILER": 18, "WIPER": 19, "REASS": 20, "ORSE": 21,
+
+    // Catering/Other
+    "CHCK": 22, "CCOK": 22, "COOK": 22, "2COK": 23, "2/COK": 23,
+    "MESS": 24, "STEWARD": 24, "SUPY": 25
+};
+
+const getRankPriority = (rank: string) => RANK_PRIORITY[rank.toUpperCase().trim()] || 99;
+
 const Crew = () => {
+    // Auth & Role Data
     const [userRole] = useState<string>(() =>
         (localStorage.getItem('role') || "").toLowerCase().trim()
     );
     const [userCompanyId] = useState<string | null>(() => localStorage.getItem('company_id'));
 
+    // Data States
     const [users, setUsers] = useState<CrewMember[]>([]);
     const [loading, setLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
     const [companies, setCompanies] = useState<Company[]>([]);
     const [ships, setShips] = useState<Ship[]>([]);
 
+    // Filter States
     const [searchedTerm, setSearchedTerm] = useState("");
     const [selectedCompany, setSelectedCompany] = useState("All Companies");
     const [selectedRank, setSelectedRank] = useState("All Rank");
@@ -92,6 +134,7 @@ const Crew = () => {
 
     const isSuperAdmin = userRole === 'super_admin' || userRole === 'superadmin';
 
+    // --- Fetch Data ---
     useEffect(() => {
         const loadInitialData = async () => {
             try {
@@ -102,6 +145,7 @@ const Crew = () => {
                 const isSA = roleFromStorage === 'super_admin' || roleFromStorage === 'superadmin';
                 const isA = roleFromStorage === 'admin';
 
+                // Parallel fetch with explicit types
                 const [crewRes, companyRes, shipRes]: [RawUser[], Company[], Ship[]] = await Promise.all([
                     fetchAllCrewData(),
                     isSA ? fetchAllCompanies() : Promise.resolve([] as Company[]),
@@ -112,7 +156,9 @@ const Crew = () => {
                 setShips(shipRes || []);
 
                 const mappedUsers: CrewMember[] = crewRes.map((user) => {
+                    // FIX: Explicitly typed 's' as Ship to avoid implicit 'any' error
                     const matchedShip = shipRes?.find((s: Ship) => String(s.ship_id) === String(user.ship_id));
+                    
                     return {
                         id: String(user.user_id),
                         seafarer_id: user.seafarer_id || "-",
@@ -133,44 +179,15 @@ const Crew = () => {
 
                 setUsers(mappedUsers);
             } catch (err: unknown) {
+                console.error("Vercel Load Error:", err);
                 setError(getApiErrorMessage(err, "Failed to load database records"));
             } finally {
                 setLoading(false);
             }
         };
+
         loadInitialData();
     }, []); 
-
-    // --- Dynamic Filter Options ---
-    const dynamicRankOptions = useMemo(() => {
-        const uniqueRanks = Array.from(new Set(users.map(u => u.rank))).filter(r => r && r !== "-" && r !== "N/A");
-        return ["All Rank", ...uniqueRanks.sort()];
-    }, [users]);
-
-    /** * DEPENDENT FILTER LOGIC:
-     * If "All Companies" is selected, show all ships.
-     * If a specific company is selected, only show ships belonging to that company.
-     */
-    const dynamicShipOptions = useMemo(() => {
-        let availableShips = ships;
-
-        if (selectedCompany !== "All Companies") {
-            availableShips = ships.filter(s => String(s.company_id) === String(selectedCompany));
-        }
-
-        const shipNames = availableShips.map(s => s.ship_name);
-        return ["All Ships", ...shipNames.sort()];
-    }, [ships, selectedCompany]);
-
-    // Reset ship filter if the selected company changes and the current ship is no longer available
-    useEffect(() => {
-        if (selectedShip !== "All Ships") {
-            const shipStillAvailable = dynamicShipOptions.includes(selectedShip);
-            if (!shipStillAvailable) {
-                setSelectedShip("All Ships");
-            }
-        }
-    }, [selectedCompany, dynamicShipOptions, selectedShip]);
 
     // --- Action Handlers ---
     const handleBulkStatusChange = async (ids: string[], newFrontendStatus: string) => {
@@ -204,13 +221,18 @@ const Crew = () => {
         }
     };
 
+    // --- Filter Execution ---
     const filteredUsers = useMemo(() => {
         return users.filter((user: CrewMember) => {
+            // 1. Management Exclusion (Role 1 & 2)
             const isNotManagement = user.role_id !== 1 && user.role_id !== 2;
+            
+            // 2. Search Filter
             const matchesSearch =
                 user.name.toLowerCase().includes(searchedTerm.toLowerCase()) ||
                 user.seafarer_id.toLowerCase().includes(searchedTerm.toLowerCase());
 
+            // 3. Company Filter logic
             let matchesCompany = true;
             if (isSuperAdmin) {
                 matchesCompany = selectedCompany === "All Companies" || user.company === selectedCompany;
@@ -218,6 +240,7 @@ const Crew = () => {
                 matchesCompany = user.company === userCompanyId;
             }
 
+            // 4. Status, Rank & Ship Dropdowns
             const matchesStatus = selectedStatus === "All Status" || user.status === selectedStatus;
             const matchesRank = selectedRank === "All Rank" || user.rank === selectedRank;
             const matchesShip = selectedShip === "All Ships" || user.shipName === selectedShip;
@@ -226,8 +249,39 @@ const Crew = () => {
         });
     }, [users, searchedTerm, selectedCompany, selectedStatus, selectedRank, selectedShip, isSuperAdmin, userCompanyId]);
 
+    // --- Dynamic Filter Options ---
+    
+    // Rank Options (Sorted by Priority)
+    const dynamicRankOptions = useMemo(() => {
+        const uniqueRanks = Array.from(new Set(filteredUsers.map(u => u.rank)))
+            .filter(r => r && r !== "-" && r !== "N/A");
+
+        return ["All Rank", ...uniqueRanks.sort((a, b) => getRankPriority(a) - getRankPriority(b))];
+    }, [filteredUsers]);
+
+    // Ship Options (Filtered by selected Company)
+    const dynamicShipOptions = useMemo(() => {
+        // Only show ships for the selected company
+        const availableShips = selectedCompany === "All Companies"
+            ? ships
+            : ships.filter(s => String(s.company_id) === String(selectedCompany));
+
+        const shipNames = availableShips.map(s => s.ship_name);
+        return ["All Ships", ...shipNames.sort()];
+    }, [ships, selectedCompany]);
+
     const handleExport = () => {
         if (filteredUsers.length === 0) return alert("No data available to export.");
+
+        // Determine the filename based on the filter
+        const shipNameForFile = selectedShip !== "All Ships" 
+            ? selectedShip.replace(/\s+/g, '_') // Replace spaces with underscores for filename safety
+            : "Full_Crew_Report";
+        
+        const dateString = new Date().toISOString().split('T')[0];
+        const fileName = `${shipNameForFile}_${dateString}.xlsx`;
+
+        // Map the data for the Excel sheet
         const exportData = filteredUsers.map((user) => ({
             "Seafarer ID": user.seafarer_id,
             "Full Name": user.name,
@@ -239,10 +293,11 @@ const Crew = () => {
             "Disembarkation": user.disembark
         }));
 
+        // Generate and download the workbook
         const worksheet = XLSX.utils.json_to_sheet(exportData);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, "Crew List");
-        XLSX.writeFile(workbook, `Crew_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
+        XLSX.writeFile(workbook, fileName);
     };
 
     return (
@@ -283,27 +338,35 @@ const Crew = () => {
                             </select>
                         )}
 
-                        <input
-                            list="ship-options"
-                            placeholder="Filter by Ship"
-                            value={selectedShip === "All Ships" ? "" : selectedShip}
-                            onChange={(e) => setSelectedShip(e.target.value || "All Ships")}
-                            className="w-full px-4 py-3 rounded-xl bg-slate-50 text-black text-sm outline-none focus:ring-2 focus:ring-blue-200"
-                        />
-                        <datalist id="ship-options">
-                            {dynamicShipOptions.map((s, i) => <option key={i} value={s} />)}
-                        </datalist>
+                        {/* Ship Filter */}
+                        <div className="flex flex-col gap-2">
+                            <select
+                                value={selectedShip}
+                                onChange={(e) => setSelectedShip(e.target.value)}
+                                className="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-black text-sm outline-none cursor-pointer focus:ring-2 focus:ring-blue-200 focus:border-blue-400 transition-all shadow-sm"
+                            >
+                                {dynamicShipOptions.map((ship, i) => (
+                                    <option key={i} value={ship} className="bg-white text-black">
+                                        {ship}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
 
-                        <input
-                            list="rank-options"
-                            placeholder="Filter by Rank"
-                            value={selectedRank === "All Rank" ? "" : selectedRank}
-                            onChange={(e) => setSelectedRank(e.target.value || "All Rank")}
-                            className="w-full px-4 py-3 rounded-xl bg-slate-50 text-black text-sm outline-none focus:ring-2 focus:ring-blue-200"
-                        />
-                        <datalist id="rank-options">
-                            {dynamicRankOptions.map((r, i) => <option key={i} value={r} />)}
-                        </datalist>
+                        {/* Rank Filter */}
+                        <div className="flex flex-col gap-2">
+                            <select
+                                value={selectedRank}
+                                onChange={(e) => setSelectedRank(e.target.value)}
+                                className="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-black text-sm outline-none cursor-pointer focus:ring-2 focus:ring-blue-200 focus:border-blue-400 transition-all shadow-sm"
+                            >
+                                {dynamicRankOptions.map((rank, i) => (
+                                    <option key={i} value={rank} className="bg-white text-black">
+                                        {rank}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
 
                         <select
                             value={selectedStatus}

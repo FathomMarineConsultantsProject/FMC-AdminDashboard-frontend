@@ -150,11 +150,11 @@ const ManageShips = () => {
             <tbody className="divide-y divide-slate-100">
               {filteredShips.map((ship) => (
                 <tr key={ship.ship_id} className="hover:bg-slate-50/50">
-                  <td className="px-6 py-5 text-md text-slate-700 font-bold">{ship.ship_name}</td>
+                  <td className="px-6 py-5 text-md text-slate-700 font-bold text-center">{ship.ship_name}</td>
                   <td className="px-6 py-5 text-md text-slate-700 font-mono">{ship.imo_number}</td>
                   <td className="px-6 py-5 text-md text-slate-700">{ship.flag}</td>
                   <td className="px-6 py-5 text-md text-slate-700">{ship.class}</td>
-                  <td className="px-6 py-5 text-md text-slate-700">{ship.owner}</td>
+                  <td className="px-6 py-5 text-md text-slate-700 text-center">{ship.owner}</td>
                   
 
 <td className="px-6 py-5">
