@@ -226,6 +226,9 @@ const Crew = () => {
     useEffect(() => {
         setSelectedRank("All Rank");
     }, [selectedCompany, selectedShip]);
+    useEffect(() => {
+        setSelectedStatus("All Status");
+    }, [selectedCompany, selectedShip,selectedRank]);
     // --- Filter Execution ---
     const filteredUsers = useMemo(() => {
         return users.filter((user: CrewMember) => {
