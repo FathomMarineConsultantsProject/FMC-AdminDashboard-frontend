@@ -52,6 +52,7 @@ interface Company {
 interface Ship {
     ship_id: string;
     ship_name: string;
+    company_id: string; // Ensure this is in your interface
 }
 
 interface ApiErrorResponse {
@@ -72,20 +73,17 @@ const getApiErrorMessage = (err: unknown, fallback: string) => {
 };
 
 const Crew = () => {
-    // Auth & Role Data
     const [userRole] = useState<string>(() =>
         (localStorage.getItem('role') || "").toLowerCase().trim()
     );
     const [userCompanyId] = useState<string | null>(() => localStorage.getItem('company_id'));
 
-    // Data States
     const [users, setUsers] = useState<CrewMember[]>([]);
     const [loading, setLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
     const [companies, setCompanies] = useState<Company[]>([]);
     const [ships, setShips] = useState<Ship[]>([]);
 
-    // Filter States
     const [searchedTerm, setSearchedTerm] = useState("");
     const [selectedCompany, setSelectedCompany] = useState("All Companies");
     const [selectedRank, setSelectedRank] = useState("All Rank");
@@ -94,7 +92,6 @@ const Crew = () => {
 
     const isSuperAdmin = userRole === 'super_admin' || userRole === 'superadmin';
 
-    // --- Fetch Data ---
     useEffect(() => {
         const loadInitialData = async () => {
             try {
@@ -105,7 +102,6 @@ const Crew = () => {
                 const isSA = roleFromStorage === 'super_admin' || roleFromStorage === 'superadmin';
                 const isA = roleFromStorage === 'admin';
 
-                // Parallel fetch with explicit types
                 const [crewRes, companyRes, shipRes]: [RawUser[], Company[], Ship[]] = await Promise.all([
                     fetchAllCrewData(),
                     isSA ? fetchAllCompanies() : Promise.resolve([] as Company[]),
@@ -116,9 +112,7 @@ const Crew = () => {
                 setShips(shipRes || []);
 
                 const mappedUsers: CrewMember[] = crewRes.map((user) => {
-                    // FIX: Explicitly typed 's' as Ship to avoid implicit 'any' error
                     const matchedShip = shipRes?.find((s: Ship) => String(s.ship_id) === String(user.ship_id));
-                    
                     return {
                         id: String(user.user_id),
                         seafarer_id: user.seafarer_id || "-",
@@ -139,13 +133,11 @@ const Crew = () => {
 
                 setUsers(mappedUsers);
             } catch (err: unknown) {
-                console.error("Vercel Load Error:", err);
                 setError(getApiErrorMessage(err, "Failed to load database records"));
             } finally {
                 setLoading(false);
             }
         };
-
         loadInitialData();
     }, []); 
 
@@ -155,10 +147,30 @@ const Crew = () => {
         return ["All Rank", ...uniqueRanks.sort()];
     }, [users]);
 
+    /** * DEPENDENT FILTER LOGIC:
+     * If "All Companies" is selected, show all ships.
+     * If a specific company is selected, only show ships belonging to that company.
+     */
     const dynamicShipOptions = useMemo(() => {
-        const shipNames = ships.map(s => s.ship_name);
+        let availableShips = ships;
+
+        if (selectedCompany !== "All Companies") {
+            availableShips = ships.filter(s => String(s.company_id) === String(selectedCompany));
+        }
+
+        const shipNames = availableShips.map(s => s.ship_name);
         return ["All Ships", ...shipNames.sort()];
-    }, [ships]);
+    }, [ships, selectedCompany]);
+
+    // Reset ship filter if the selected company changes and the current ship is no longer available
+    useEffect(() => {
+        if (selectedShip !== "All Ships") {
+            const shipStillAvailable = dynamicShipOptions.includes(selectedShip);
+            if (!shipStillAvailable) {
+                setSelectedShip("All Ships");
+            }
+        }
+    }, [selectedCompany, dynamicShipOptions, selectedShip]);
 
     // --- Action Handlers ---
     const handleBulkStatusChange = async (ids: string[], newFrontendStatus: string) => {
@@ -192,18 +204,13 @@ const Crew = () => {
         }
     };
 
-    // --- Filter Execution ---
     const filteredUsers = useMemo(() => {
         return users.filter((user: CrewMember) => {
-            // 1. Management Exclusion (Role 1 & 2)
             const isNotManagement = user.role_id !== 1 && user.role_id !== 2;
-            
-            // 2. Search Filter
             const matchesSearch =
                 user.name.toLowerCase().includes(searchedTerm.toLowerCase()) ||
                 user.seafarer_id.toLowerCase().includes(searchedTerm.toLowerCase());
 
-            // 3. Company Filter logic
             let matchesCompany = true;
             if (isSuperAdmin) {
                 matchesCompany = selectedCompany === "All Companies" || user.company === selectedCompany;
@@ -211,7 +218,6 @@ const Crew = () => {
                 matchesCompany = user.company === userCompanyId;
             }
 
-            // 4. Status, Rank & Ship Dropdowns
             const matchesStatus = selectedStatus === "All Status" || user.status === selectedStatus;
             const matchesRank = selectedRank === "All Rank" || user.rank === selectedRank;
             const matchesShip = selectedShip === "All Ships" || user.shipName === selectedShip;
