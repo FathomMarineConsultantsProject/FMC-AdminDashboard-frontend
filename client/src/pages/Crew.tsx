@@ -111,6 +111,18 @@ const RANK_PRIORITY: Record<string, number> = {
 
 const getRankPriority = (rank: string) => RANK_PRIORITY[rank.toUpperCase().trim()] || 99;
 
+const formatDate = (dateString: string | null)=>{
+    if(!dateString)
+    {
+        return "-";
+    }
+    try {
+        return new Date(dateString).toISOString().split('T')[0];
+    } catch {
+        return dateString;
+    }
+}
+
 const Crew = () => {
     // Auth & Role Data
     const [userRole] = useState<string>(() =>
@@ -164,8 +176,8 @@ const Crew = () => {
                         seafarer_id: user.seafarer_id || "-",
                         name: user.full_name || "Unknown",
                         trip: user.trip != null ? String(user.trip) : "0",
-                        embark: user.embarkation_date || "-",
-                        disembark: user.disembarkation_date || "-",
+                        embark: formatDate(user.embarkation_date),
+                        disembark: formatDate(user.disembarkation_date),
                         status: STATUS_MAP[user.status?.toLowerCase().trim() || ""] || "Unknown",
                         userId: user.username || "-",
                         password: user.plain_password || "-",

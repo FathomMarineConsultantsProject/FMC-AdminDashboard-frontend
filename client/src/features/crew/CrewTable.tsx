@@ -11,6 +11,8 @@ interface CrewMember {
     status: string;
     userId: string;
     password: string;
+    embark:string;
+    disembark:string;
 }
 
 interface CrewTableProps {
@@ -94,6 +96,8 @@ const CrewTable: React.FC<CrewTableProps> = ({
                             <th className="px-4 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Seafarer ID</th>
                             <th className="px-4 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Voyages</th>
                             <th className="px-4 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Status</th>
+                            <th className="px-4 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Embarkation</th>
+                            <th className="px-4 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Disembarkation</th>
                             <th className="px-4 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Quick Actions</th>
                             <th className="px-4 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Username</th>
                             <th className="px-4 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Password</th>
@@ -138,6 +142,8 @@ const CrewTable: React.FC<CrewTableProps> = ({
                                             {row.status}
                                         </span>
                                     </td>
+                                    <td className="px-4 py-4 text-sm font-medium text-slate-700 text-center">{row.embark}</td>
+                                    <td className="px-4 py-4 text-sm font-medium text-slate-700 text-center">{row.disembark}</td>
 
                                     <td className="px-4 py-4">
                                         <div className="flex gap-1.5">
