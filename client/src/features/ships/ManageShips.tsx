@@ -232,7 +232,9 @@ const ManageShips = () => {
                     </td>
 
                     {/* Crew Data (Excel) */}
-                    <td className="px-6 py-4 align-middle whitespace-nowrap">
+                    <td 
+                      className="px-6 py-4 align-middle whitespace-nowrap"
+                      onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-center gap-3 w-full">
                         <label
                           className="inline-flex items-center gap-2 cursor-pointer max-w-[220px] px-3 py-2 rounded-lg border border-slate-200 bg-white shadow-sm hover:bg-slate-50 transition select-none"
@@ -262,7 +264,9 @@ const ManageShips = () => {
                     </td>
 
                     {/* Upload */}
-                    <td className="px-6 py-4 align-middle whitespace-nowrap">
+                    <td 
+                    className="px-6 py-4 align-middle whitespace-nowrap"
+                    onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-center w-full">
                         <button
                           onClick={() => handleUpload(ship.ship_id)}
@@ -288,7 +292,9 @@ const ManageShips = () => {
                     </td>
 
                     {/* Actions */}
-                    <td className="px-6 py-4 align-middle whitespace-nowrap">
+                    <td 
+                      className="px-6 py-4 align-middle whitespace-nowrap"
+                      onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-center gap-2 w-full">
                         <button
                           onClick={() => handleEdit(ship.ship_id)}
