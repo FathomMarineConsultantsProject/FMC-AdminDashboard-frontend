@@ -114,7 +114,9 @@ const ManageShips = () => {
       setUploadShipId(null);
     }
   };
-
+  const handleRowClick =(shipId :string) =>{
+    navigate(`/ships/${shipId}/crew`);
+  }
   const filteredShips = ships.filter(
     (s) =>
       s.ship_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -201,7 +203,8 @@ const ManageShips = () => {
                 {filteredShips.map((ship) => (
                   <tr
                     key={ship.ship_id}
-                    className="hover:bg-slate-50 transition-colors"
+                    onClick={()=>handleRowClick(ship.ship_id)}
+                    className="hover:bg-blue-50 transition-colors cursor-pointer"
                   >
                     {/* Name */}
                     <td className="px-6 py-4 align-middle text-sm text-slate-700 font-bold text-center whitespace-nowrap">

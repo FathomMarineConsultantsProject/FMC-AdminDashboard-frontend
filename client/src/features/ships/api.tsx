@@ -293,3 +293,12 @@ export const fetchShipById = async (shipId: string): Promise<Ships> => {
     }
 };
 
+export const fetchCrewByShip = async(shipId: string) =>{
+    try {
+        const response = await api.get(`/users/users/by-ship/${shipId}`);
+        return response.data.users || [];
+    } catch (error) {
+        console.error("Error fetching crew by ship:", error);
+        throw error;
+    }
+}
