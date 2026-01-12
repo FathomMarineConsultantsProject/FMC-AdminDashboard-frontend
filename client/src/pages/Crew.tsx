@@ -293,13 +293,16 @@ const Crew = () => {
     const handleExport = () => {
         if (filteredUsers.length === 0) return alert("No data available to export.");
 
+        //Get company name
+        const companyObj = companies.find(c=>String(c.company_id)=== String(selectedCompany));
+        const companyNameForFile = companyObj ? companyObj.company_name.replace(/\s+/g, '_'):"All_Companies";
         // Determine the filename based on the filter
         const shipNameForFile = selectedShip !== "All Ships" 
             ? selectedShip.replace(/\s+/g, '_') // Replace spaces with underscores for filename safety
-            : "Full_Crew_Report";
+            : "All_Ships";
         
         const dateString = new Date().toISOString().split('T')[0];
-        const fileName = `${shipNameForFile}_${dateString}.xlsx`;
+        const fileName = `${companyNameForFile}_${shipNameForFile}_${dateString}.xlsx`;
 
         // Map the data for the Excel sheet
         const exportData = filteredUsers.map((user) => ({
