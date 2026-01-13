@@ -291,37 +291,52 @@ const Crew = () => {
     }, [ships, selectedCompany]);
 
     const handleExport = () => {
-        if (filteredUsers.length === 0) return alert("No data available to export.");
+    if (filteredUsers.length === 0) return alert("No data available to export.");
 
-        //Get company name
-        const companyObj = companies.find(c=>String(c.company_id)=== String(selectedCompany));
-        const companyNameForFile = companyObj ? companyObj.company_name.replace(/\s+/g, '_'):"All_Companies";
-        // Determine the filename based on the filter
-        const shipNameForFile = selectedShip !== "All Ships" 
-            ? selectedShip.replace(/\s+/g, '_') // Replace spaces with underscores for filename safety
-            : "All_Ships";
-        
-        const dateString = new Date().toISOString().split('T')[0];
-        const fileName = `${companyNameForFile}_${shipNameForFile}_${dateString}.xlsx`;
+    // 1. Determine Company Name based on Role
+    let rawCompanyName = "All_Companies";
 
-        // Map the data for the Excel sheet
-        const exportData = filteredUsers.map((user) => ({
-            "Seafarer ID": user.seafarer_id,
-            "Full Name": user.name,
-            "Ship": user.shipName,
-            "Rank": user.rank,
-            "Voyages": user.trip,
-            "Status": user.status,
-            "Embarkation": user.embark,
-            "Disembarkation": user.disembark
-        }));
+    if (isSuperAdmin) {
+        // Look up name if a specific company is selected
+        if (selectedCompany !== "All Companies") {
+            const companyObj = companies.find(c => String(c.company_id) === String(selectedCompany));
+            rawCompanyName = companyObj ? companyObj.company_name : "All_Companies";
+        }
+    } else {
+        // For Admins, use the company name from the first user or the companies list
+        const adminCompany = companies.find(c => String(c.company_id) === String(userCompanyId));
+        rawCompanyName = adminCompany ? adminCompany.company_name : "My_Company";
+    }
 
-        // Generate and download the workbook
-        const worksheet = XLSX.utils.json_to_sheet(exportData);
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Crew List");
-        XLSX.writeFile(workbook, fileName);
-    };
+    // 2. Sanitize for Filename
+    const companyNameForFile = rawCompanyName.replace(/\s+/g, '_');
+    const shipNameForFile = selectedShip !== "All Ships" 
+        ? selectedShip.replace(/\s+/g, '_') 
+        : "All_Ships";
+    
+    const dateString = new Date().toISOString().split('T')[0];
+
+    // 3. FIX: Use 'companyNameForFile' in the template literal to resolve the warning
+    const fileName = `${companyNameForFile}_${shipNameForFile}_${dateString}.xlsx`;
+
+    // Map the data for the Excel sheet
+    const exportData = filteredUsers.map((user) => ({
+        "Seafarer ID": user.seafarer_id,
+        "Full Name": user.name,
+        "Ship": user.shipName,
+        "Rank": user.rank,
+        "Voyages": user.trip,
+        "Status": user.status,
+        "Embarkation": user.embark,
+        "Disembarkation": user.disembark
+    }));
+
+    // Generate and download
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Crew List");
+    XLSX.writeFile(workbook, fileName);
+};
 
     return (
         <div className="min-h-screen bg-slate-50">
