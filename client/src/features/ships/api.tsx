@@ -1,77 +1,21 @@
 import api from '../../config/axios'
-import axios, {AxiosError} from 'axios';
+import axios, { AxiosError } from 'axios';
+import { CompanyData, BackendCompanyResponse, Company } from '@/types/company';
+import { Ships, NewShip } from '@/types/ship';
+import { ApiErrorResponse } from '@/types/api';
 
-interface ApiErrorResponse{
-    error:string;
+interface ShipPaginationResponse {
+    rows: Ships[];
+    total: number;
+    page: number;
+    limit: number;
 }
-
-export interface CompanyData {
-    companyName: string;
-    addressRegional: string;
-    addressIsm: string;
-    role: string;
-    shipType: string;
-    personOfContact: string;
-    phoneNumber: string;
-    email: string;
-    username: string;
-    password?: string;
-    ships_count?: number; 
-    metadata_json?: Record<string, unknown>; 
+export interface CompanyListResponse {
+    rows: Company[];
+    total: number;
+    page: number;
+    limit: number;
 }
-
-export interface BackendCompanyResponse {
-    company_name: string;
-    regional_address: string;
-    ism_address: string;
-    role: string;
-    type: string;
-    contact_person_name: string;
-    phone_no: string;
-    email: string;
-    username: string;
-}
-export interface Company {
-    company_id: string;
-    company_name: string;
-    role: string;
-    regional_address: string;
-    ism_address: string;
-    type: string;
-    contact_person_name: string;
-    phone_no: string;
-    email: string;
-    username: string;
-    admin_password?: string; // Add this line
-    updated_at?: string | Date;
-}
-
-
-export interface Ships {
-    ship_id: string;      
-    ship_name: string;    
-    imo_number: string;   
-    flag: string;         
-    class: string;        
-    owner: string;  
-    company_id: string | number;      
-    company_name?: string;
-    validity?: string;    
-    ship_type?: string;
-}
-
-export interface NewShip {
-    name: string;
-    ImoNumber: string;
-    flag: string;
-    class: string;
-    owner: string;
-    validity: string;
-    shipType: string; 
-    
-}
-
-
 export const fetchCompanyById = async (id: string): Promise<BackendCompanyResponse> => {
     try {
         const response = await api.get<BackendCompanyResponse>(`/companies/${id}`);
@@ -84,7 +28,28 @@ export const fetchCompanyById = async (id: string): Promise<BackendCompanyRespon
         throw new Error('An unexpected error occurred');
     }
 };
-
+//Fetch all companies via pagination
+export const fetchAllCompaniesPagination = async (
+    page: number = 1,
+    limit: number = 50,
+    search: string = ''
+): Promise<CompanyListResponse> => {
+    try {
+        const response = await api.get<CompanyListResponse>('/companies', {
+            params: {
+                page,
+                limit,
+                q: search
+            }
+        });
+        return response.data;
+    } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+            throw new Error(error.response?.data?.error || "Failed to fetch companies");
+        }
+        throw new Error("An unexpected error occurred");
+    }
+};
 
 /**
  * Register a new company (Super Admin only)
@@ -102,12 +67,12 @@ export const registerCompany = async (companyData: CompanyData) => {
             email: companyData.email,
             username: companyData.username,
             // FIX: Backend 'createCompany' expects 'password' to create a hash
-            password: companyData.password, 
+            password: companyData.password,
             ships_count: 0,
             metadata_json: {}
         };
 
-        const response = await api.post('/companies', payload); 
+        const response = await api.post('/companies', payload);
         return response.data;
     } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
@@ -153,12 +118,12 @@ export const editCompany = async (id: string, companyData: CompanyData) => {
 export const fetchAllCompanies = async (): Promise<Company[]> => {
     try {
         const response = await api.get('/companies');
-        
-        return response.data; 
+
+        return response.data;
     } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-        const message = error.response?.data?.error || 'Failed to load companies';
-        throw new Error(message);
+            const message = error.response?.data?.error || 'Failed to load companies';
+            throw new Error(message);
         }
         throw new Error('An unexpected error occurred while fetching companies');
     }
@@ -167,7 +132,7 @@ export const fetchAllCompanies = async (): Promise<Company[]> => {
 //  fetchAllShips
 export const fetchAllShips = async (companyId?: string): Promise<Ships[]> => {
     try {
-        
+
         const url = companyId ? `/ships?company_id=${companyId}` : '/ships';
         const response = await api.get(url);
         return response.data;
@@ -189,12 +154,12 @@ export const registerShip = async (shipData: NewShip, companyId?: string) => {
             flag: shipData.flag,
             class: shipData.class,
             owner: shipData.owner,
-            validity: shipData.validity, 
-            ship_type: shipData.shipType, 
+            validity: shipData.validity,
+            ship_type: shipData.shipType,
             company_id: companyId,           // Passed as the UUID string from your URL
         };
 
-        const response = await api.post('/ships', payload); 
+        const response = await api.post('/ships', payload);
         return response.data;
     } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
@@ -206,28 +171,22 @@ export const registerShip = async (shipData: NewShip, companyId?: string) => {
     }
 };
 
-export const uploadCrewExcel = async(shipId: string, companyId: string, file: File)=>{
+export const uploadCrewExcel = async (shipId: string, companyId: string, file: File) => {
     try {
         const formData = new FormData();
-        formData.append('file',file);
+        formData.append('file', file);
         formData.append('ship_id', shipId);
         formData.append('company_id', companyId);
 
-        const response = await api.post('/users/import', formData,{
-            headers: {
-                'Content-Type' : 'multipart/form-data',
-            },
-        });
+        const response = await api.post('/users/import', formData);
         return response.data;
-    } catch (error:unknown) {
-        if(axios.isAxiosError(error))
-        {
+    } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
             const axiosError = error as AxiosError<ApiErrorResponse>
             const message = axiosError.response?.data?.error || 'Failed to upload the Excel file';
             throw new Error(message);
         }
-        if(error instanceof Error)
-        {
+        if (error instanceof Error) {
             throw new Error(error.message);
         }
         throw new Error("An unexpected error occured");
@@ -243,14 +202,14 @@ export const uploadCrewExcel = async(shipId: string, companyId: string, file: Fi
 export const editShip = async (shipId: string, shipData: NewShip) => {
     try {
         const payload = {
-            ship_name: shipData.name,        
-            imo_number: shipData.ImoNumber,  
+            ship_name: shipData.name,
+            imo_number: shipData.ImoNumber,
             flag: shipData.flag,
-            class: shipData.class,        
+            class: shipData.class,
             owner: shipData.owner,
-            validity: shipData.validity,
+            validity: shipData.validity === '' ? null : shipData.validity,
             ship_type: shipData.shipType,
-            
+            company_id: shipData.companyId,
         };
 
         const response = await api.put(`/ships/${shipId}`, payload);
@@ -293,7 +252,7 @@ export const fetchShipById = async (shipId: string): Promise<Ships> => {
     }
 };
 
-export const fetchCrewByShip = async(shipId: string) =>{
+export const fetchCrewByShip = async (shipId: string) => {
     try {
         const response = await api.get(`/users/users/by-ship/${shipId}`);
         return response.data.users || [];
@@ -302,3 +261,51 @@ export const fetchCrewByShip = async(shipId: string) =>{
         throw error;
     }
 }
+
+export const sendCrewCredentials = async (id: string, email: string) => {
+
+    try {
+        const payload = {
+            user_id: Number(id),
+            email: email
+        };
+        const response = await api.post('/api/users/send-credentials', payload);
+        return response.data;
+    } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+            // Extract error message from backend response if available
+            const message = error.response?.data?.error || error.response?.data?.message || 'Failed to send credentials';
+            throw new Error(message);
+        }
+        throw new Error('An unexpected error occurred while sending credentials');
+    }
+}
+
+export const sendBulkCrewCredentials = async (userIds: string[], email: string) => {
+
+    try {
+        const payload = {
+            user_ids: userIds.map(id => Number(id)),
+            email: email
+        }
+        const response = await api.post('api/users/send-credentials/bulk', payload);
+        return response.data;
+    } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+            const message = error.response?.data?.error || 'Failed to send bulk credentials';
+            throw new Error(message);
+        }
+        throw new Error('An unexpected error occurred');
+    }
+}
+
+export const fetchAllShipsPagination = async (
+    companyId: string,
+    page: number = 1,
+    limit: number = 10,
+    search: string = ''
+): Promise<ShipPaginationResponse> => {
+    const response = await api.get(`/ships?company_id=${companyId}&page=${page}&limit=${limit}&q=${search}`);
+    return response.data;
+};
+

@@ -1,39 +1,50 @@
 import  { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { fetchAllCompanies, Company } from "../features/ships/api";
+import {  fetchAllCompaniesPagination } from "../features/ships/api";
+import { Company } from "@/types/company";
 import axios from "axios";
 
 
-interface ApiErrorResponse {
-  error: string;
-}
+
 
 const Ships = () => {
   const navigate = useNavigate();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
-  const [userRole] = useState<string>(() =>
-    (localStorage.getItem("role") || "").toLowerCase().trim()
-  );
+  const [currentPage ,setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(50);
+  const [totalItems, setTotalItems] = useState(0);
 
-  const isSuperAdmin = userRole === "super_admin" || userRole === "superadmin";
-  const isAdmin = userRole === "admin";
-  const canEditCompany = isSuperAdmin || isAdmin;
-  const canAddShip = isSuperAdmin || isAdmin;
+  //Debounced Search
+  useEffect(()=>{
+    const timer = setTimeout(()=>{
+      setDebouncedSearch(searchQuery);
+      setCurrentPage(1);
+    },500);
+    return ()=> clearTimeout(timer);
+  },[searchQuery]);
 
+  // --- Fetch Data ---
   useEffect(() => {
     const getCompanies = async () => {
       try {
         setLoading(true);
         setError(null);
-        const data = await fetchAllCompanies();
-        console.log("all companies data are ", data);
-        setCompanies(data);
+        
+        // Pass pagination params to API
+        const data = await fetchAllCompaniesPagination(currentPage, itemsPerPage, debouncedSearch);
+        
+        // Handle response
+        setCompanies(data.rows || []);
+        setTotalItems(data.total || 0);
+        
       } catch (err: unknown) {
-        if (axios.isAxiosError<ApiErrorResponse>(err)) {
+        if (axios.isAxiosError(err)) {
           setError(err.response?.data?.error || "Failed to load data.");
         } else {
           setError("Unexpected error occurred.");
@@ -43,8 +54,25 @@ const Ships = () => {
       }
     };
     getCompanies();
-  }, []);
+  }, [currentPage, itemsPerPage, debouncedSearch]);
 
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+
+  const handlePageChange = (newPage: number) => {
+      setCurrentPage(newPage);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const [userRole] = useState<string>(() =>
+    (localStorage.getItem("role") || "").toLowerCase().trim()
+  );
+
+  const isSuperAdmin = userRole === "super_admin" || userRole === "superadmin";
+  const isAdmin = userRole === "admin";
+  const canEditCompany = isSuperAdmin || isAdmin;
+  const canAddShip = isSuperAdmin || isAdmin;
+
+  
+{/** 
   const filteredCompanies = companies
     .filter(
       (c) =>
@@ -56,8 +84,8 @@ const Ships = () => {
       const dateB = b.updated_at ? new Date(b.updated_at).getTime() : 0;
       return dateB - dateA;
     });
-
-  if (loading) {
+  */}
+  if (loading && companies.length === 0) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center bg-white">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" />
@@ -118,10 +146,16 @@ const Ships = () => {
           </button>
         )}
       </div>
+      {/* Error Message */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md">
+            {error}
+        </div>
+      )}
 
       {/* Company Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {filteredCompanies.map((company: Company) => (
+        {companies.map((company: Company) => (
           <div
             key={company.company_id}
             className="
@@ -185,6 +219,43 @@ const Ships = () => {
           </div>
         ))}
       </div>
+      {/* Pagination Controls (Consistent with Crew Page) */}
+      {totalItems > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between px-4 py-4 border-t border-slate-200 bg-slate-50 rounded-lg gap-4">
+          <div className="text-sm text-slate-600 text-center sm:text-left">
+            Showing <span className="font-bold text-slate-900">{((currentPage - 1) * itemsPerPage) + 1}</span> to{' '}
+            <span className="font-bold text-slate-900">{Math.min(currentPage * itemsPerPage, totalItems)}</span> of{' '}
+            <span className="font-bold text-slate-900">{totalItems}</span> results
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => handlePageChange(Math.max(currentPage - 1, 1))}
+              disabled={currentPage === 1}
+              className="group flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
+              <span>Previous</span>
+            </button>
+
+            <span className="hidden sm:inline-flex px-4 py-2 bg-slate-100 text-slate-600 text-sm font-semibold rounded-lg border border-slate-200">
+              Page {currentPage} / {totalPages}
+            </span>
+            <span className="sm:hidden text-sm font-medium text-slate-600">
+                {currentPage} / {totalPages}
+            </span>
+
+            <button
+              onClick={() => handlePageChange(Math.min(currentPage + 1, totalPages))}
+              disabled={currentPage === totalPages}
+              className="group flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+            >
+              <span>Next</span>
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -210,17 +281,17 @@ const Detail = ({
   value: unknown;
   wrapStrong?: boolean;
 }) => (
-  <p className="flex items-start gap-2">
-    <span className="font-extrabold shrink-0">{label}:</span>
+  <div className="mb-1">
+    <span className="font-extrabold mr-2">{label}:</span>
     <span
       className={[
-        "font-normal min-w-0",
+        "font-normal text-black",
         wrapStrong ? "break-all" : "break-words",
       ].join(" ")}
     >
       {toDisplayValue(value)}
     </span>
-  </p>
+  </div>
 );
 
 const ActionButton = ({

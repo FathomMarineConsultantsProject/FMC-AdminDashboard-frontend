@@ -1,26 +1,35 @@
 import { useState, useEffect, ChangeEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
-  fetchAllShips,
-  Ships,
   uploadCrewExcel,
   deleteShip,
   fetchCompanyById,
+  fetchAllShipsPagination,
 } from './api';
+import { Ships } from '@/types/ship';
 import axios from 'axios';
 
 const ManageShips = () => {
   const navigate = useNavigate();
   const { companyId } = useParams<{ companyId: string }>();
 
-  const [ships, setShips] = useState<Ships[]>([]);
-  const [companyName, setCompanyName] = useState<string>('Loading...');
+  //UI state
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+
+  //Pagination and search state
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedFiles, setSelectedFiles] = useState<{ [key: string]: File }>(
-    {}
-  );
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
+  const [totalItems, setTotalItems] = useState(0);
+
+  //Data state
+  const [ships, setShips] = useState<Ships[]>([]);
+  const [companyName, setCompanyName] = useState<string>('Loading...');
+
+  //File upload
+  const [selectedFiles, setSelectedFiles] = useState<{ [key: string]: File }>({});
   const [uploadingShipId, setUploadShipId] = useState<string | null>(null);
 
   const rowHeader = [
@@ -34,32 +43,58 @@ const ManageShips = () => {
     'Actions',
   ];
 
+  //Fetch company info
   useEffect(() => {
-    const getData = async () => {
+    const getCompanyInfo = async () => {
+      if (!companyId) {
+        return;
+      }
+      try {
+        const companyData = await fetchCompanyById(companyId);
+        console.log(companyData);
+        setCompanyName(companyData.company_name);
+      } catch (error) {
+        console.error("Failed to load company info", error)
+      }
+    };
+    getCompanyInfo();
+  }, [companyId]);
+
+  //Debounced Search Input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+      setCurrentPage(1);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  //Fetch Ships
+  useEffect(() => {
+    const getShips = async () => {
+      if (!companyId) {
+        return;
+      }
       try {
         setLoading(true);
         setError(null);
-
-        const [shipsData, companyData] = await Promise.all([
-          fetchAllShips(companyId),
-          fetchCompanyById(companyId!),
-        ]);
-
-        setShips(shipsData);
-        setCompanyName(companyData.company_name);
-      } catch (err: unknown) {
-        if (axios.isAxiosError(err)) {
-          setError(err.response?.data?.error || 'Failed to load data.');
-        } else {
-          setError('An unexpected error occurred.');
+        const data = await fetchAllShipsPagination(companyId, currentPage, itemsPerPage, debouncedSearch);
+        setShips(data.rows || []);
+        setTotalItems(data.total || 0);
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          setError(error.response?.data?.error || 'Failed to load ships')
+        }
+        else {
+          setError('An unexpected error occured')
         }
       } finally {
         setLoading(false);
       }
-    };
+    }
+    getShips();
+  }, [companyId, currentPage, debouncedSearch, itemsPerPage]);
 
-    if (companyId) getData();
-  }, [companyId]);
 
   const handleDelete = async (shipId: string, shipName: string) => {
     const confirmed = window.confirm(
@@ -79,7 +114,6 @@ const ManageShips = () => {
   };
 
   const handleEdit = (shipId: string) => navigate(`/ships/${shipId}`);
-
   const handleFileChange = (
     e: ChangeEvent<HTMLInputElement>,
     shipId: string
@@ -91,13 +125,19 @@ const ManageShips = () => {
 
   const handleUpload = async (shipId: string) => {
     const file = selectedFiles[shipId];
-    if (!file || !companyId) return;
-
+    const targetCompanyId = companyId || localStorage.getItem('company_id');
+    if (!file) {
+      alert("Please select file first");
+    }
+    if (!targetCompanyId) {
+      alert("System Error: Company ID is missing. Cannot upload.");
+      return;
+    }
     try {
       setUploadShipId(shipId);
       setError(null);
 
-      await uploadCrewExcel(shipId, companyId, file);
+      await uploadCrewExcel(shipId, targetCompanyId, file);
 
       alert('File uploaded successfully');
 
@@ -109,19 +149,15 @@ const ManageShips = () => {
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
         setError(err.response?.data?.error || 'Upload failed.');
+        alert(`Upload Failed: ${err.response?.data?.error || 'Unknown Error'}`);
       }
     } finally {
       setUploadShipId(null);
     }
   };
-  const handleRowClick =(shipId :string) =>{
+  const handleRowClick = (shipId: string) => {
     navigate(`/ships/${shipId}/crew`);
   }
-  const filteredShips = ships.filter(
-    (s) =>
-      s.ship_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.imo_number?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
   if (loading) {
     return (
@@ -130,13 +166,12 @@ const ManageShips = () => {
       </div>
     );
   }
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 md:p-8">
-      {/* This wrapper div (max-w-7xl mx-auto) is the key fix. 
-        It stops the content from spreading infinitely on large screens. 
-      */}
       <div className="mx-auto max-w-7xl space-y-8">
+        {/*Header*/}
         <div className="flex items-center justify-between px-8 py-5 rounded-xl shadow-lg bg-white">
           <h1 className="text-2xl font-bold text-black tracking-tight">
             Ships for {companyName}
@@ -149,7 +184,7 @@ const ManageShips = () => {
             ← Back
           </button>
         </div>
-
+        {/*Error banner*/}
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-3">
@@ -172,7 +207,7 @@ const ManageShips = () => {
             </button>
           </div>
         )}
-
+        {/*Search bar*/}
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
           <input
             type="text"
@@ -182,7 +217,7 @@ const ManageShips = () => {
             className="w-full max-w-md px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 outline-none"
           />
         </div>
-
+        {/*Table container*/}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
@@ -191,8 +226,7 @@ const ManageShips = () => {
                   {rowHeader.map((h, i) => (
                     <th
                       key={i}
-                      className="px-6 py-4 text-xs font-bold text-white uppercase tracking-wider border-b border-blue-700 text-center align-middle whitespace-nowrap"
-                    >
+                      className="px-6 py-4 text-xs font-bold text-white uppercase tracking-wider border-b border-blue-700 text-center align-middle whitespace-nowrap" >
                       {h}
                     </th>
                   ))}
@@ -200,14 +234,14 @@ const ManageShips = () => {
               </thead>
 
               <tbody className="divide-y divide-slate-100">
-                {filteredShips.map((ship) => (
+                {ships.length > 0 ? ships.map((ship) => (
                   <tr
                     key={ship.ship_id}
-                    onClick={()=>handleRowClick(ship.ship_id)}
+                    onClick={() => handleRowClick(ship.ship_id)}
                     className="hover:bg-blue-50 transition-colors cursor-pointer"
                   >
                     {/* Name */}
-                    <td className="px-6 py-4 align-middle text-sm text-slate-700 font-bold text-center whitespace-nowrap">
+                    <td className="px-6 py-4 text-left text-sm text-slate-700 font-bold text-center whitespace-nowrap">
                       {ship.ship_name}
                     </td>
 
@@ -232,7 +266,7 @@ const ManageShips = () => {
                     </td>
 
                     {/* Crew Data (Excel) */}
-                    <td 
+                    <td
                       className="px-6 py-4 align-middle whitespace-nowrap"
                       onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-center gap-3 w-full">
@@ -263,10 +297,10 @@ const ManageShips = () => {
                       </div>
                     </td>
 
-                    {/* Upload */}
-                    <td 
-                    className="px-6 py-4 align-middle whitespace-nowrap"
-                    onClick={(e) => e.stopPropagation()}>
+                    {/* Upload Button*/}
+                    <td
+                      className="px-6 py-4 align-middle whitespace-nowrap"
+                      onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-center w-full">
                         <button
                           onClick={() => handleUpload(ship.ship_id)}
@@ -292,7 +326,7 @@ const ManageShips = () => {
                     </td>
 
                     {/* Actions */}
-                    <td 
+                    <td
                       className="px-6 py-4 align-middle whitespace-nowrap"
                       onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-center gap-2 w-full">
@@ -332,14 +366,9 @@ const ManageShips = () => {
                       </div>
                     </td>
                   </tr>
-                ))}
-
-                {filteredShips.length === 0 && (
+                )) : (
                   <tr>
-                    <td
-                      colSpan={rowHeader.length}
-                      className="px-6 py-10 text-center text-sm text-slate-500 align-middle"
-                    >
+                    <td colSpan={rowHeader.length} className="px-6 py-10 text-center text-sm text-slate-500">
                       No ships found.
                     </td>
                   </tr>
@@ -347,6 +376,59 @@ const ManageShips = () => {
               </tbody>
             </table>
           </div>
+          {/*Pagination*/}
+          {totalItems > 0 && (
+            <div className='flex flex-col sm:flex-row items-center justify-between px-6 py-4 border-t border-slate-200 bg-slate-50 gap-4 transition-all'>
+              {/**Left side */}
+              <div className='text-sm text-slate-600 text-center sm:text-left'>
+                Showing <span className="font-bold text-slate-900">{((currentPage - 1) * itemsPerPage) + 1}</span> to{' '}
+                <span className="font-bold text-slate-900">{Math.min(currentPage * itemsPerPage, totalItems)}</span> of{' '}
+                <span className="font-bold text-slate-900">{totalItems}</span> results
+              </div>
+              {/**Right side */}
+              <div className='flex items-center gap-2'>
+                <button
+                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                  disabled={currentPage === 1}
+                  className='group flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:text-slate-700 disabled:hover:border-slate-300 transition-all shadow-sm'>
+                  <svg
+                    className="w-4 h-4 transition-transform group-hover:-translate-x-0.5 group-disabled:translate-x-0"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                  </svg>
+                  <span>Previous</span>
+                </button>
+                {/**Page indicator */}
+                <span className="hidden sm:inline-flex px-4 py-2 bg-slate-100 text-slate-600 text-sm font-semibold rounded-lg border border-slate-200">
+                  Page {currentPage} / {totalPages}
+                </span>
+                {/* Mobile Page Indicator */}
+                <span className="sm:hidden text-sm font-medium text-slate-600">
+                  {currentPage} / {totalPages}
+                </span>
+                <button
+                  onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                  disabled={currentPage === totalPages}
+                  className="group flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:text-slate-700 disabled:hover:border-slate-300 transition-all shadow-sm"
+                >
+                  <span>Next</span>
+                  <svg
+                    className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-disabled:translate-x-0"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

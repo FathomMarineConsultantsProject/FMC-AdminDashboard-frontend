@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { fetchShipById, editShip, NewShip } from './api';
+import { fetchShipById, editShip, } from './api';
+import { NewShip } from '@/types/ship';
 import axios from 'axios';
 
 const EditShips: React.FC = () => {
-    // 1. Corrected to match ':shipId' from your main.tsx route
+    
     const { shipId } = useParams<{ shipId: string }>(); 
     const navigate = useNavigate();
     
@@ -15,7 +16,8 @@ const EditShips: React.FC = () => {
         class: '',
         owner: '',
         validity: '',
-        shipType: ''
+        shipType: '',
+        companyId:''
     });
 
     const [loading, setLoading] = useState<boolean>(true);
@@ -45,7 +47,8 @@ const EditShips: React.FC = () => {
                     class: data.class || '',
                     owner: data.owner || '',
                     validity: data.validity || '', 
-                    shipType: data.ship_type || '' 
+                    shipType: data.ship_type || '' ,
+                    companyId:data.company_id || ''
                 });
             } catch (err: unknown) {
                 if(axios.isAxiosError(err))

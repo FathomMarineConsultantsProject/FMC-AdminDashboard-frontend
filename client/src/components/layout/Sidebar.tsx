@@ -14,10 +14,7 @@ const Sidebar: React.FC = () => {
 
   const user = localStorage.getItem("username");
 
-  /**
-   * ✅ Light, clean sidebar like the screenshot (white bg, subtle dividers, dark text)
-   * Only styling changed — no logic/content changes.
-   */
+  
   const theme = {
     // Sidebar background
     top: "#FFFFFF",
@@ -146,7 +143,7 @@ const Sidebar: React.FC = () => {
     },
   ];
 
-  const isActive = (route: string) => location.pathname.includes(route);
+  const isActive = (route: string) => location.pathname.startsWith(`/${route}`);
 
   const handleSignOut = () => {
     localStorage.removeItem("token");

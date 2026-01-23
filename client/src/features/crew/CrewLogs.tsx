@@ -1,14 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { LogEntry } from '@/types/crew';
 
-interface LogEntry {
-    activity_id: string;
-    activity_type: string;
-    username: string;
-    training_type: string | null;
-    created_at: string;
-}
 
 const CrewLogs = () => {
     // This 'id' must correspond to the numeric user_id (e.g., 14) from your Crew table

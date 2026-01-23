@@ -1,17 +1,18 @@
-import {useState, useEffect, useMemo} from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { fetchCrewByShip } from './api';
-
+import { fetchCrewByShip, sendBulkCrewCredentials } from './api';
+import CrewEmailCell from './CrewEmailCell';
+import axios from 'axios';
 interface CrewMembers {
     user_id: string;
     seafarer_id: string;
-    full_name:string;
-    rank:string;
-    trip:string;
-    status:string;
-    ship_id:string;
-    embarkation_date:Date;
-    disembarkation_date:Date;
+    full_name: string;
+    rank: string;
+    trip: string;
+    status: string;
+    ship_id: string;
+    embarkation_date: Date;
+    disembarkation_date: Date;
 }
 
 // --- Rank Sorting Helper ---
@@ -32,15 +33,16 @@ const RANK_PRIORITY: Record<string, number> = {
     "COOK": 22, "MESS": 24
 };
 
-const getRankPriority = (rank: string)=>RANK_PRIORITY[rank?.toUpperCase().trim()] || 99;
 
-const getStatusConfig = (rawStatus: string) =>{
+const getRankPriority = (rank: string) => RANK_PRIORITY[rank?.toUpperCase().trim()] || 99;
+
+const getStatusConfig = (rawStatus: string) => {
     const isActive = rawStatus?.toLowerCase() === 'onboard';
-    if(isActive) {
+    if (isActive) {
         return {
             label: "Active",
-            className:"bg-emerald-100 text-emerald-700 border-emerald-200",
-            dotColor:"bg-emerald-500"
+            className: "bg-emerald-100 text-emerald-700 border-emerald-200",
+            dotColor: "bg-emerald-500"
         };
     } else {
         return {
@@ -52,14 +54,18 @@ const getStatusConfig = (rawStatus: string) =>{
 }
 const ViewCrewByShip = () => {
     const navigate = useNavigate();
-    const {shipId} = useParams();
+    const { shipId } = useParams();
 
-    const [crew,setCrew] = useState<CrewMembers[]>([]);
+    const [crew, setCrew] = useState<CrewMembers[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
-    const [error,setError] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null);
 
-    useEffect(()=>{
-        const loadData = async()=> {
+    //Bulk selection state
+    const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    const [bulkEmail, setBulkEmail] = useState<string>("");
+    const [sendingBulk, setSendingBulk] = useState<boolean>(false);
+    useEffect(() => {
+        const loadData = async () => {
             if (!shipId) return;
             try {
                 setLoading(true);
@@ -69,17 +75,69 @@ const ViewCrewByShip = () => {
             } catch (error) {
                 console.error(error);
                 setError("Failed to load the crew data");
-            }finally{
+            } finally {
                 setLoading(false);
             }
         };
         loadData();
-    },[shipId]);
-    const sortedCrew = useMemo(()=>{
-        return [...crew].sort((a,b)=>{
-            return getRankPriority(a.rank)-getRankPriority(b.rank);
+    }, [shipId]);
+    const sortedCrew = useMemo(() => {
+        return [...crew].sort((a, b) => {
+            return getRankPriority(a.rank) - getRankPriority(b.rank);
         });
-    },[crew]);
+    }, [crew]);
+
+    //Toggle selection
+    const toggleSelection = (id: string) => {
+        setSelectedIds(prev =>
+            prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
+        );
+    };
+
+    const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.checked) {
+            setSelectedIds(sortedCrew.map(c => c.user_id));
+        }
+        else {
+            setSelectedIds([]);
+        }
+    };
+
+    const handleBulkSend = async () => {
+        if (!bulkEmail || !bulkEmail.includes('@')) {
+            alert("Please enter a valid email address.");
+            return;
+        }
+        if (selectedIds.length === 0) {
+            alert("Please select at least 1 crew member.");
+            return;
+        }
+        const confirmMsg = `Send credentials for ${selectedIds.length} crew members to ${bulkEmail}?`;
+        if (!window.confirm(confirmMsg)) {
+            return;
+        }
+        try {
+            setSendingBulk(true);
+            await sendBulkCrewCredentials(selectedIds, bulkEmail);
+            alert("Credentials sent successfully!");
+            setSelectedIds([]);
+            setBulkEmail("");
+        } catch (error:unknown) {
+            let errorMessage ="An unexpexted error occured";
+            if(axios.isAxiosError(error))
+            {
+                errorMessage = error.response?.data?.error || error.message;
+            }
+            else if(error instanceof Error)
+            {
+                errorMessage = error.message;
+            }
+            alert(`Failed to send: ${errorMessage}`);
+        } finally {
+            setSendingBulk(false);
+        }
+    };
+    const isAllSelected = sortedCrew.length > 0 && selectedIds.length === sortedCrew.length;
 
     if (loading) {
         return (
@@ -92,7 +150,7 @@ const ViewCrewByShip = () => {
     return (
         <div className='min-h-screen bg-slate-50 p-4 md:p-8'>
             <div className='mx-auto max-w-7xl space-y-6'>
-                
+
                 {/* --- Header --- */}
                 <div className='flex items-center justify-between px-8 py-5 rounded-xl shadow-lg bg-white'>
                     <div>
@@ -107,7 +165,45 @@ const ViewCrewByShip = () => {
                         <span>←</span> Back
                     </button>
                 </div>
-
+                {/**Bulk action bar */}
+                {selectedIds.length > 0 && (
+                    <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-4 animate-fadeIn">
+                        <div className="flex items-center gap-3">
+                            <span className="bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full">
+                                {selectedIds.length} Selected
+                            </span>
+                            <span className="text-sm text-blue-900 font-medium">
+                                Send credentials to admin/office:
+                            </span>
+                        </div>
+                        <div className="flex items-center gap-3 w-full sm:w-auto">
+                            <input
+                                type="email"
+                                placeholder="admin@company.com"
+                                value={bulkEmail}
+                                onChange={(e) => setBulkEmail(e.target.value)}
+                                className="flex-1 sm:w-64 px-4 py-2 rounded-lg border border-blue-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            />
+                            <button
+                                onClick={handleBulkSend}
+                                disabled={sendingBulk}
+                                className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-bold shadow-md transition-colors disabled:opacity-50 flex items-center gap-2"
+                            >
+                                {sendingBulk ? (
+                                    <>
+                                        <span className="w-4 h-4 border-2 border-white/50 border-t-white rounded-full animate-spin" />
+                                        Sending...
+                                    </>
+                                ) : (
+                                    <>
+                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                                        Send Bulk
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                )}
                 {/* --- Error Message --- */}
                 {error && (
                     <div className="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl flex items-center gap-3">
@@ -122,7 +218,15 @@ const ViewCrewByShip = () => {
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="bg-blue-600 border-b border-slate-200">
-                                    {["Rank", "Full Name", "Seafarer ID", "Voyages", "Status", "Embarkation", "Disembarkation"].map((h, i) => (
+                                    <th className="px-4 py-4 w-10 text-center border-b border-blue-700 align-middle">
+                                        <input
+                                            type="checkbox"
+                                            className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                            onChange={handleSelectAll}
+                                            checked={isAllSelected}
+                                        />
+                                    </th>
+                                    {[ "Rank", "Full Name", "Seafarer ID", "Voyages", "Status", "Embarkation", "Disembarkation", "Credentials"].map((h, i) => (
                                         <th key={i} className="px-6 py-4 text-xs font-bold text-white uppercase tracking-wider border-b border-blue-700 text-center align-middle whitespace-nowrap">
                                             {h}
                                         </th>
@@ -133,46 +237,63 @@ const ViewCrewByShip = () => {
                                 {sortedCrew.length > 0 ? (
                                     sortedCrew.map((member) => {
                                         const statusConfig = getStatusConfig(member.status);
-                                        return(
-                                        <tr key={member.user_id} className="hover:bg-slate-50 transition-colors">
-                                            {/* Rank */}
-                                            <td className="px-6 py-4 align-middle text-sm text-slate-700 font-bold text-center whitespace-nowrap">
-                                                {member.rank || "-"}
-                                            </td>
+                                        const isSelected = selectedIds.includes(member.user_id);
+                                        return (
+                                            <tr key={member.user_id} className="hover:bg-slate-50 transition-colors">
+                                                {/* --- ADDED: Row Checkbox --- */}
+                                                <td className="px-4 py-4 text-center align-middle">
+                                                    <input
+                                                        type="checkbox"
+                                                        className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                                        checked={isSelected}
+                                                        onChange={() => toggleSelection(member.user_id)}
+                                                    />
+                                                </td>
 
-                                            {/* Name */}
-                                            <td className="px-6 py-4 align-middle text-sm text-slate-900 font-medium text-center whitespace-nowrap">
-                                                {member.full_name || "-"}
-                                            </td>
+                                                {/* Rank */}
+                                                <td className="px-6 py-4 text-left text-sm text-slate-700 font-bold text-center whitespace-nowrap">
+                                                    {member.rank || "-"}
+                                                </td>
 
-                                            {/* ID */}
-                                            <td className="px-6 py-4 align-middle text-sm text-slate-600 font-mono text-center whitespace-nowrap">
-                                                {member.seafarer_id || "-"}
-                                            </td>
+                                                {/* Name */}
+                                                <td className="px-6 py-4 align-middle text-sm text-slate-900 font-medium text-center whitespace-nowrap">
+                                                    {member.full_name || "-"}
+                                                </td>
 
-                                            {/* Trip */}
-                                            <td className="px-6 py-4 align-middle text-sm text-slate-700 text-center whitespace-nowrap">
-                                                {member.trip || "0"}
-                                            </td>
+                                                {/* ID */}
+                                                <td className="px-6 py-4 align-middle text-sm text-slate-600 font-mono text-center whitespace-nowrap">
+                                                    {member.seafarer_id || "-"}
+                                                </td>
 
-                                            {/* Status Badge */}
-                                            <td className="px-6 py-4 align-middle text-center whitespace-nowrap">
+                                                {/* Trip */}
+                                                <td className="px-6 py-4 align-middle text-sm text-slate-700 text-center whitespace-nowrap">
+                                                    {member.trip || "0"}
+                                                </td>
+
+                                                {/* Status Badge */}
+                                                <td className="px-6 py-4 align-middle text-center whitespace-nowrap">
                                                     <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide inline-flex items-center gap-1.5 border ${statusConfig.className}`}>
                                                         <span className={`w-1.5 h-1.5 rounded-full ${statusConfig.dotColor}`}></span>
                                                         {statusConfig.label}
                                                     </span>
                                                 </td>
 
-                                            {/* Dates */}
-                                            <td className="px-6 py-4 align-middle text-sm text-slate-600 text-center whitespace-nowrap">
-                                                {member.embarkation_date ? new Date(member.embarkation_date).toLocaleDateString() : "-"}
-                                            </td>
-                                            <td className="px-6 py-4 align-middle text-sm text-slate-600 text-center whitespace-nowrap">
-                                                {member.disembarkation_date ? new Date(member.disembarkation_date).toLocaleDateString() : "-"}
-                                            </td>
-                                        </tr>
+                                                {/* Dates */}
+                                                <td className="px-6 py-4 align-middle text-sm text-slate-600 text-center whitespace-nowrap">
+                                                    {member.embarkation_date ? new Date(member.embarkation_date).toLocaleDateString() : "-"}
+                                                </td>
+                                                <td className="px-6 py-4 align-middle text-sm text-slate-600 text-center whitespace-nowrap">
+                                                    {member.disembarkation_date ? new Date(member.disembarkation_date).toLocaleDateString() : "-"}
+                                                </td>
+                                                {/**Credentials */}
+                                                <td className="px-6 py-4 align-middle text-center whitespace-nowrap">
+                                                    <div className="flex justify-center">
+                                                        <CrewEmailCell userId={member.user_id} />
+                                                    </div>
+                                                </td>
+                                            </tr>
                                         );
-})
+                                    })
                                 ) : (
                                     <tr>
                                         <td colSpan={7} className='px-6 py-16 text-center text-sm text-slate-500 bg-slate-50/50'>

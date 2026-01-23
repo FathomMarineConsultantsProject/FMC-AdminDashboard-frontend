@@ -2,19 +2,8 @@ import { useState, ChangeEvent, FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { registerCompany } from "./api";
 import axios from "axios";
+import { CompanyData } from "@/types/company";
 
-interface CompanyData {
-  companyName: string;
-  addressRegional: string;
-  addressIsm: string;
-  role: string;
-  shipType: string;
-  personOfContact: string;
-  phoneNumber: string;
-  email: string;
-  username: string;
-  password: string;
-}
 
 const AddCompany = () => {
   const navigate = useNavigate();

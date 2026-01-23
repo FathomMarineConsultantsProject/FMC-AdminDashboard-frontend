@@ -1,4 +1,53 @@
 import api from "../../config/axios";
+import axios from 'axios';
+
+export interface CrewSearchPayload{
+    q?: string;
+    company_id?: string | null;
+    ship_id?: string | null;
+    rank?: string | null;
+    status?: string | null;
+    page: number;
+    limit: number;
+}
+
+export interface CrewListResponse {
+    users: BackendUser[];
+    total: number;
+    count: number;
+    page: number;
+    limit:number;
+}
+
+export interface BackendUser {
+    user_id: string | number;
+    seafarer_id: string;
+    full_name: string | null;
+    rank: string | null;
+    status: string | null;
+    username: string | null;
+    company_id: string | null;
+    ship_id: string | null;
+    role_id: number;
+    trip?: number | null;
+    plain_password?: string;
+    embarkation_date: string | null;
+    disembarkation_date: string | null;
+    ship_name?: string; 
+}
+
+export const filterCrewData = async (payload: CrewSearchPayload): Promise<CrewListResponse> => {
+    try {
+        // Updated URL based on your screenshot
+        const response = await api.post('/users/users/search', payload);
+        return response.data;
+    } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+            throw new Error(error.response?.data?.error || "Filtering failed");
+        }
+        throw new Error("An unexpected error occurred");
+    }
+};
 
 export const fetchAllCrewData = async()=>{
 
@@ -10,7 +59,7 @@ export const fetchAllCrewData = async()=>{
         if(error instanceof Error)
         {
             console.log("Fetch Error:", error.message);
-            throw error;
+            throw error;        
         }
         else
         {
@@ -64,7 +113,7 @@ export const fetchAllCompanies = async()=>{
 export const fetchAllShips = async()=>{
     try {
         const response = await api.get('/ships/');
-        return response.data;
+        return response.data.rows || response.data || [];
     } catch (error) {
         if(error instanceof Error)
         {
@@ -92,3 +141,4 @@ export const bulkUpdateCrewStatus = (userIds: string[], uiStatus: string) => {
         remove_credentials: false
     }).then(res => res.data);
 };
+

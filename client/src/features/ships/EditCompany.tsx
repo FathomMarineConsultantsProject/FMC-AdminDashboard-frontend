@@ -4,10 +4,8 @@ import axios from "axios";
 import {
   editCompany,
   fetchCompanyById,
-  CompanyData,
-  BackendCompanyResponse,
 } from "./api";
-
+import { CompanyData, BackendCompanyResponse } from "@/types/company";
 const EditCompany = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();

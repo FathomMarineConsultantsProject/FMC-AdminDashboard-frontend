@@ -1,7 +1,8 @@
 // AddShip.tsx
 import { ChangeEvent, FormEvent, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { registerShip, NewShip } from "./api";
+import { registerShip } from "./api";
+import { NewShip } from "@/types/ship";
 import axios from "axios";
 const AddShip = () => {
   const navigate = useNavigate();
