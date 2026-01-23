@@ -1,4 +1,4 @@
-import { createSlice, createAsyncThunk, createSelector } from "@reduxjs/toolkit";
+{/**import { createSlice, createAsyncThunk, createSelector } from "@reduxjs/toolkit";
 import {fetchAllShips} from '@/features/crew/api';
 import { Ships } from "@/types/ship";
 
@@ -46,3 +46,4 @@ export const selectShipsByCompany = createSelector(
         return ships.filter((ship)=>String(ship.company_id) === String(companyId));
     }
 );
+*/}

@@ -1,3 +1,4 @@
+{/**
 import {createSlice, createAsyncThunk} from '@reduxjs/toolkit';
 import { fetchAllCompanies } from '@/features/crew/api';
 
@@ -30,3 +31,4 @@ const companySlice = createSlice({
 
 export const selectAllCompanies =(state:any) => state.companies.list;
 export default companySlice.reducer;
+*/}
