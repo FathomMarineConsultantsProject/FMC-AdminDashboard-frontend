@@ -295,9 +295,13 @@ const Crew = () => {
 
         // 2. Sanitize for Filename
         const companyNameForFile = rawCompanyName.replace(/\s+/g, '_');
-        const shipNameForFile = filters.shipId !== "All Ships"
-            ? filters.shipId.replace(/\s+/g, '_')
-            : "All_Ships";
+        let shipNameForFile = "All_Ships";
+        if (filters.shipId !== "All Ships") {
+            const shipObj = ships.find(s => String(s.ship_id) === String(filters.shipId));
+            if (shipObj) {
+                shipNameForFile = shipObj.ship_name.replace(/\s+/g, '_');
+            }
+        }
 
         const dateString = new Date().toISOString().split('T')[0];
 
