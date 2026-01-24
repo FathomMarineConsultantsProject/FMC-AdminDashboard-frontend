@@ -151,11 +151,11 @@ const Crew = () => {
                 ]);
 
                 // Ensure compRes is an array
-                const companiesList = Array.isArray(compRes) ? compRes : (compRes as any)?.rows || [];
+                const companiesList = Array.isArray(compRes) ? compRes : (compRes)?.rows || [];
                 setCompanies(companiesList);
 
                 // Ensure shipRes is an array
-                const shipsList = Array.isArray(shipRes) ? shipRes : (shipRes as any)?.rows || [];
+                const shipsList = Array.isArray(shipRes) ? shipRes : (shipRes)?.rows || [];
                 setShips(shipsList);
 
             } catch (err) {
