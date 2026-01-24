@@ -282,33 +282,47 @@ const Crew = () => {
         let rawCompanyName = "All_Companies";
 
         if (isSuperAdmin) {
-            // Look up name if a specific company is selected
             if (filters.companyId !== "All Companies") {
                 const companyObj = companies.find(c => String(c.company_id) === String(filters.companyId));
-                rawCompanyName = companyObj ? companyObj.company_name : "All_Companies";
+                if (companyObj) rawCompanyName = companyObj.company_name;
             }
         } else {
-            // For Admins, use the company name from the first user or the companies list
+            // For Admins: Try finding company in list, otherwise default to "My_Company"
             const adminCompany = companies.find(c => String(c.company_id) === String(userCompanyId));
-            rawCompanyName = adminCompany ? adminCompany.company_name : "My_Company";
+            if (adminCompany) rawCompanyName = adminCompany.company_name;
+            else rawCompanyName = "My_Company";
         }
 
-        // 2. Sanitize for Filename
-        const companyNameForFile = rawCompanyName.replace(/\s+/g, '_');
-        let shipNameForFile = "All_Ships";
+        // 2. Determine Ship Name (With Robust Fallback)
+        let rawShipName = "All_Ships";
+
         if (filters.shipId !== "All Ships") {
+            // Strategy A: Try finding it in the 'ships' dropdown list
             const shipObj = ships.find(s => String(s.ship_id) === String(filters.shipId));
+            
             if (shipObj) {
-                shipNameForFile = shipObj.ship_name.replace(/\s+/g, '_');
+                rawShipName = shipObj.ship_name;
+            } else {
+                // Strategy B: Fallback - Find it in the currently displayed table data
+                // (The table data definitely has the name since it's displayed)
+                const rowWithShip = data.rows.find(row => String(row.ship) === String(filters.shipId));
+                if (rowWithShip) {
+                    rawShipName = rowWithShip.shipName;
+                } else {
+                    // Strategy C: If all else fails, use the ID (prevents empty string)
+                    rawShipName = filters.shipId;
+                }
             }
         }
 
+        // 3. Sanitize Filenames (Replace spaces with underscores)
+        const companyNameForFile = rawCompanyName.replace(/\s+/g, '_');
+        const shipNameForFile = rawShipName.replace(/\s+/g, '_');
         const dateString = new Date().toISOString().split('T')[0];
 
-        // 3. FIX: Use 'companyNameForFile' in the template literal to resolve the warning
         const fileName = `${companyNameForFile}_${shipNameForFile}_${dateString}.xlsx`;
 
-        // Map the data for the Excel sheet
+        // 4. Map Data & Export
         const exportData = data.rows.map((user) => ({
             "Seafarer ID": user.seafarer_id,
             "Full Name": user.name,
@@ -320,7 +334,6 @@ const Crew = () => {
             "Disembarkation": user.disembark
         }));
 
-        // Generate and download
         const worksheet = XLSX.utils.json_to_sheet(exportData);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, "Crew List");
