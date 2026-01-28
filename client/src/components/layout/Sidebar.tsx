@@ -5,6 +5,7 @@ interface MenuItem {
   title: string;
   route: string;
   icon: React.ReactNode;
+  isExternal?: boolean;
 }
 
 const Sidebar: React.FC = () => {
@@ -13,7 +14,7 @@ const Sidebar: React.FC = () => {
   const location = useLocation();
 
   const user = localStorage.getItem("username");
-
+  const SUPPORT_EMAIL = "contact@fathommarineconsultants.com";
   
   const theme = {
     // Sidebar background
@@ -137,6 +138,23 @@ const Sidebar: React.FC = () => {
             strokeLinejoin="round"
             strokeWidth={1.8}
             d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+          />
+        </svg>
+      ),
+    },
+  ];
+  const supportMenus: MenuItem[] = [
+    {
+      title: "Contact Support",
+      route: `mailto:${SUPPORT_EMAIL}`,
+      isExternal: true,
+      icon: (
+        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.8}
+            d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
           />
         </svg>
       ),
@@ -299,8 +317,50 @@ const Sidebar: React.FC = () => {
             );
           })}
         </ul>
-      </div>
+      
+      {/* --- HELP SECTION --- */}
+        <div className={`transition-all duration-300 overflow-hidden ${!open ? "h-0 opacity-0" : "h-auto opacity-100"}`}>
+          <h1 className="text-[12px] font-bold uppercase tracking-widest mb-3 mt-6 px-2" style={{ color: "#6B7280" }}>
+            Help
+          </h1>
+        </div>
 
+        <ul className="space-y-1.5">
+          {supportMenus.map((menu, index) => {
+            return (
+              <li key={index}>
+                <button
+                  className={itemBaseClass}
+                  style={{ color: theme.text }}
+                  // Direct href for mailto
+                  onClick={() => window.location.href = menu.route}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = theme.hoverBg;
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = "transparent";
+                  }}
+                >
+                  <span
+                    className="transition-colors duration-150 shrink-0"
+                    style={{ color: theme.icon }}
+                  >
+                    {menu.icon}
+                  </span>
+                  <span
+                    className={`transition-all duration-300 ${
+                      !open ? "opacity-0 translate-x-28 absolute" : "opacity-100 translate-x-0 relative"
+                    }`}
+                    style={{ color: "#111827" }}
+                  >
+                    {menu.title}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       {/* SIGN OUT */}
       <div className="p-3" style={{ borderTop: `1px solid ${theme.divider}` }}>
         <button
