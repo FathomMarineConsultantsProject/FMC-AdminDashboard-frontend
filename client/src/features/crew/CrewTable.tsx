@@ -93,7 +93,6 @@ const CrewTable: React.FC<CrewTableProps> = ({
                             <th className="px-4 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Disembarkation</th>
                             <th className="px-4 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Quick Actions</th>
                             <th className="px-4 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Username</th>
-                            <th className="px-4 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Password</th>
                             <th className="px-6 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase text-center">Activity</th>
                         </tr>
                     </thead>

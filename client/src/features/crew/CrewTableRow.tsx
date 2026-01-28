@@ -83,7 +83,7 @@ const CrewTableRow: React.FC<CrewTableRowProps> = ({
             </td>
 
             <td className="px-4 py-4 text-sm font-mono text-slate-500 bg-slate-50/50">{row.userId}</td>
-            <td className="px-4 py-4 text-sm font-mono text-slate-500 bg-slate-50/50">{row.password}</td>
+            
 
             <td className="px-6 py-4 text-center">
                 <button
