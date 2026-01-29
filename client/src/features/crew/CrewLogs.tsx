@@ -150,8 +150,8 @@ const CrewLogs = () => {
                             <thead className='bg-slate-50 border-b border-slate-200'>
                                 <tr className="text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
                                     <th className='px-6 py-4'>Activity Type</th>
-                                    <th className='px-6 py-4'>Training Detail</th>
-                                    <th className='px-6 py-4'>Timestamp</th>
+                                    <th className='px-6 py-4 text-center'>Training Detail</th>
+                                    <th className='px-6 py-4 text-center'>Timestamp</th>
                                 </tr>
                             </thead>
                             <tbody className='divide-y divide-slate-100'>
@@ -163,10 +163,10 @@ const CrewLogs = () => {
                                                 {log.activity_type}
                                             </span>
                                         </td>
-                                        <td className='px-6 py-4 text-sm text-slate-700'>
+                                        <td className='px-6 py-4 text-sm text-slate-700 text-center'>
                                             {log.training_type || 'N/A'}
                                         </td>
-                                        <td className='px-6 py-4 text-sm text-slate-500 font-mono'>
+                                        <td className=' py-6 text-sm text-slate-500 font-mono text-center'>
                                             {new Date(log.created_at).toLocaleString()}
                                         </td>
                                     </tr>
