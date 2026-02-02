@@ -33,7 +33,7 @@ const CrewLogs = () => {
                 setError(null);
 
                 const accessToken = localStorage.getItem('token');
-                const refreshToken = localStorage.getItem('refreshToken');
+                //const refreshToken = localStorage.getItem('refreshToken');
 
                 // Using the dynamic ID from the URL to fetch specific user activity
                 // const response = await axios.get(`https://fmc-lms-backend.vercel.app/activity?user_id=${id}`, {
