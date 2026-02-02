@@ -28,7 +28,13 @@ interface CrewMember {
     role_id?: number;
 }
 
-
+interface CrewFilters {
+    search: string;
+    companyId: string;
+    shipId: string;
+    rank: string;
+    status: string;
+}
 
 interface Company {
     company_id: string;
@@ -43,6 +49,11 @@ interface Ship {
 
 interface ApiErrorResponse {
     error: string;
+}
+
+interface CrewQuery extends CrewFilters {
+    page: number;
+    limit: number;
 }
 
 const STATUS_MAP: Record<string, string> = {
@@ -114,18 +125,29 @@ const Crew = () => {
     const [userCompanyId] = useState<string | null>(() => localStorage.getItem('company_id'));
     const isSuperAdmin = userRole === 'super_admin' || userRole === 'superadmin';
 
-
-    // --- 1. UI State (Filters currently selected by user) ---
-    const [filters, setFilters] = useState({
+    // get default state
+    const getDefaultFilters =()=>({
         search: "",
         companyId: isSuperAdmin ? "All Companies" : (userCompanyId || ""),
         shipId: "All Ships",
         rank: "All Rank",
         status: "All Status",
+    })
+    // --- UI State (Filters ) ---
+    // Initialize from sessionStorage OR defaults
+    const [filters, setFilters] = useState<CrewFilters>(() => {
+        try {
+            const saved = sessionStorage.getItem("crew_filters");
+            return saved ? JSON.parse(saved) : getDefaultFilters();
+        } catch {
+            return getDefaultFilters();
+        }
     });
-    // API state
-    const [activeQuery, setActiveQuery] = useState({
-        ...filters, page: 1, limit: 50
+    // --- API State (Active Query) ---
+    // Initialize from sessionStorage OR defaults
+    const [activeQuery, setActiveQuery] = useState<CrewQuery>(() => {
+        const saved = sessionStorage.getItem("crew_query");
+        return saved ? JSON.parse(saved) : { ...getDefaultFilters(), page: 1, limit: 50 };
     });
     //Data state
     const [data, setData] = useState<{ rows: CrewMember[], total: number }>({ rows: [], total: 0 })
@@ -136,6 +158,12 @@ const Crew = () => {
     const [companies, setCompanies] = useState<Company[]>([]);
     const [ships, setShips] = useState<Ship[]>([]);
 
+    // --- PERSISTENCE EFFECT ---
+    // Save to storage whenever state changes
+    useEffect(() => {
+        sessionStorage.setItem("crew_filters", JSON.stringify(filters));
+        sessionStorage.setItem("crew_query", JSON.stringify(activeQuery));
+    }, [filters, activeQuery]);
 
     //Load options
     useEffect(() => {
@@ -260,13 +288,9 @@ const Crew = () => {
         setActiveQuery(prev => ({...prev, ...filters,page: 1}));
     };
     const handleReset = () => {
-        const defaults = {
-            search: "",
-            companyId: isSuperAdmin ? "All Companies" : (userCompanyId || ""),
-            shipId: "All Ships",
-            rank: "All Rank",
-            status: "All Status",
-        };
+        sessionStorage.removeItem("crew_filters");
+        sessionStorage.removeItem("crew_query");
+        const defaults = getDefaultFilters();
         setFilters(defaults);
         setActiveQuery({ ...defaults, page: 1, limit: 50 });
     };
@@ -278,7 +302,7 @@ const Crew = () => {
     const handleExport = () => {
         if (!data.rows || data.rows.length === 0) return alert("No data available to export.");
 
-        // 1. Determine Company Name based on Role
+        //  Determine Company Name based on Role
         let rawCompanyName = "All_Companies";
 
         if (isSuperAdmin) {
@@ -293,18 +317,17 @@ const Crew = () => {
             else rawCompanyName = "My_Company";
         }
 
-        // 2. Determine Ship Name (With Robust Fallback)
+        //  Determine Ship Name (With Robust Fallback)
         let rawShipName = "All_Ships";
 
         if (filters.shipId !== "All Ships") {
-            // Strategy A: Try finding it in the 'ships' dropdown list
+            //  Try finding it in the 'ships' dropdown list
             const shipObj = ships.find(s => String(s.ship_id) === String(filters.shipId));
             
             if (shipObj) {
                 rawShipName = shipObj.ship_name;
             } else {
-                // Strategy B: Fallback - Find it in the currently displayed table data
-                // (The table data definitely has the name since it's displayed)
+                // Fallback - Find it in the currently displayed table data
                 const rowWithShip = data.rows.find(row => String(row.ship) === String(filters.shipId));
                 if (rowWithShip) {
                     rawShipName = rowWithShip.shipName;
