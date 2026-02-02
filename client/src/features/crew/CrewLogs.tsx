@@ -39,7 +39,7 @@ const CrewLogs = () => {
                 // const response = await axios.get(`https://fmc-lms-backend.vercel.app/activity?user_id=${id}`, {
                 const headers = {
                     'Authorization': `Bearer ${accessToken}`,
-                    'x-refresh-token': refreshToken,
+                    //'x-refresh-token': refreshToken,
                     'Content-Type': 'application/json'
                 }
                 const [logsResponse, userResponse, shipsData] = await Promise.all([
