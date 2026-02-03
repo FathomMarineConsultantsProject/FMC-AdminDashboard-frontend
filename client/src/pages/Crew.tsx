@@ -7,7 +7,7 @@ import {
     fetchAllShips,
     updateCrew,
     bulkUpdateCrewStatus,
-    BackendUser
+    BackendUser,
 } from '@/features/crew/api';
 import axios from 'axios';
 // --- Interfaces ---
@@ -26,6 +26,7 @@ interface CrewMember {
     ship: string;
     shipName: string;
     role_id?: number;
+    hasRecentActivity: boolean;
 }
 
 interface CrewFilters {
@@ -124,6 +125,8 @@ const Crew = () => {
     );
     const [userCompanyId] = useState<string | null>(() => localStorage.getItem('company_id'));
     const isSuperAdmin = userRole === 'super_admin' || userRole === 'superadmin';
+
+    
 
     // get default state
     const getDefaultFilters =()=>({
@@ -245,7 +248,8 @@ const Crew = () => {
                     company: String(user.company_id),
                     ship: String(user.ship_id),
                     shipName: shipName,
-                    role_id: user.role_id
+                    role_id: user.role_id,
+                    hasRecentActivity: user.has_recent_activity || false
                 };
             });
 

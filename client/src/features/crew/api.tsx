@@ -34,12 +34,21 @@ export interface BackendUser {
     embarkation_date: string | null;
     disembarkation_date: string | null;
     ship_name?: string; 
+    has_recent_activity?: boolean;
+}
+
+export interface RecentActivityResponse {
+    hasRecent: boolean;       
+    minutes: number;          
+    since: string;            
+    lastOccurredAt: string | null; 
 }
 
 export const filterCrewData = async (payload: CrewSearchPayload): Promise<CrewListResponse> => {
     try {
         // Updated URL based on your screenshot
         const response = await api.post('/users/users/search', payload);
+
         return response.data;
     } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
@@ -141,4 +150,3 @@ export const bulkUpdateCrewStatus = (userIds: string[], uiStatus: string) => {
         remove_credentials: false
     }).then(res => res.data);
 };
-

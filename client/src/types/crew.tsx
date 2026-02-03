@@ -18,6 +18,7 @@ export interface CrewMember {
     password: string;
     embark: string;
     disembark: string;
+    hasRecentActivity: boolean;
 }
 
 export interface RawUser {

@@ -88,7 +88,12 @@ const CrewTableRow: React.FC<CrewTableRowProps> = ({
             <td className="px-6 py-4 text-center">
                 <button
                     onClick={() => navigate(`/crew/${row.id}`)}
-                    className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-md active:scale-95"
+                    title={row.hasRecentActivity ? "Recent Activity Found" : "No Recent Activity"}
+                    className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm ${
+                        row.hasRecentActivity
+                            ? "bg-green-600 hover:bg-green-700 text-white shadow-md active:scale-95" // Green if true
+                            : "bg-slate-100 text-slate-400 hover:bg-slate-200 hover:text-slate-500"   // Grey if false
+                    }`}
                 >
                     View Logs
                 </button>
