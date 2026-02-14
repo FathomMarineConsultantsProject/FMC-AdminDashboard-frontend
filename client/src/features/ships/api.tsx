@@ -309,3 +309,16 @@ export const fetchAllShipsPagination = async (
     return response.data;
 };
 
+export const regenerateUserPassword = async(userId: string) =>{
+    try {
+        const response = await api.put(`/auth/admin/users/${userId}/password`);
+        return response.data;
+    } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+            const message = error.response?.data?.error || 'Failed to regenerate password';
+            throw new Error(message);
+        }
+        throw new Error('An unexpected error occurred');
+    }
+}
+

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { fetchCrewByShip, sendBulkCrewCredentials } from './api';
+import { fetchCrewByShip, sendBulkCrewCredentials, regenerateUserPassword } from './api';
 import CrewEmailCell from './CrewEmailCell';
 import axios from 'axios';
 interface CrewMembers {
@@ -14,7 +14,6 @@ interface CrewMembers {
     embarkation_date: Date;
     disembarkation_date: Date;
 }
-
 // --- Rank Sorting Helper ---
 const RANK_PRIORITY: Record<string, number> = {
     "MASTER": 1, "MSTR": 1,
@@ -64,6 +63,10 @@ const ViewCrewByShip = () => {
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [bulkEmail, setBulkEmail] = useState<string>("");
     const [sendingBulk, setSendingBulk] = useState<boolean>(false);
+
+    //State for individual password regeneration loading
+    const [regeneratingId, setRegeneratingId] = useState<string | null>(null);
+
     useEffect(() => {
         const loadData = async () => {
             if (!shipId) return;
@@ -137,6 +140,29 @@ const ViewCrewByShip = () => {
             setSendingBulk(false);
         }
     };
+
+    const handleRegeneratePassword = async(userId: string, userName: string) => {
+        if(!window.confirm(`Are you sure you want to regenerate the password for ${userName}? This will invalidate their current login.`))
+        {
+            return;
+        }
+
+        try {
+            setRegeneratingId(userId);
+            await regenerateUserPassword(userId);
+            alert(`Password regenerated successfully for ${userName}.`);
+        } catch (error) {
+            let errorMessage = "Failed to regenerate password";
+            if (axios.isAxiosError(error)) {
+                errorMessage = error.response?.data?.error || error.message;
+            } else if (error instanceof Error) {
+                errorMessage = error.message;
+            }
+            alert(errorMessage);
+        }finally{
+            setRegeneratingId(null);
+        }
+    }
     const isAllSelected = sortedCrew.length > 0 && selectedIds.length === sortedCrew.length;
 
     if (loading) {
@@ -226,7 +252,7 @@ const ViewCrewByShip = () => {
                                             checked={isAllSelected}
                                         />
                                     </th>
-                                    {[ "Rank", "Full Name", "Seafarer ID", "Voyages", "Status", "Embarkation", "Disembarkation", "Credentials"].map((h, i) => (
+                                    {[ "Rank", "Full Name", "Seafarer ID", "Voyages", "Status", "Embarkation", "Disembarkation", "Credentials","Actions"].map((h, i) => (
                                         <th key={i} className="px-6 py-4 text-xs font-bold text-white uppercase tracking-wider border-b border-blue-700 text-center align-middle whitespace-nowrap">
                                             {h}
                                         </th>
@@ -238,9 +264,10 @@ const ViewCrewByShip = () => {
                                     sortedCrew.map((member) => {
                                         const statusConfig = getStatusConfig(member.status);
                                         const isSelected = selectedIds.includes(member.user_id);
+                                        const isRegenerating = regeneratingId === member.user_id;
                                         return (
                                             <tr key={member.user_id} className="hover:bg-slate-50 transition-colors">
-                                                {/* --- ADDED: Row Checkbox --- */}
+                                                {/* ---  Row Checkbox --- */}
                                                 <td className="px-4 py-4 text-center align-middle">
                                                     <input
                                                         type="checkbox"
@@ -290,6 +317,23 @@ const ViewCrewByShip = () => {
                                                     <div className="flex justify-center">
                                                         <CrewEmailCell userId={member.user_id} />
                                                     </div>
+                                                </td>
+                                                {/* ---  Actions Column --- */}
+                                                <td className="px-6 py-4 align-middle text-center whitespace-nowrap">
+                                                    <button
+                                                        onClick={() => handleRegeneratePassword(member.user_id, member.full_name)}
+                                                        disabled={isRegenerating}
+                                                        title="Regenerate Password"
+                                                        className="text-slate-400 hover:text-blue-600 p-2 rounded-full hover:bg-blue-50 transition-colors disabled:opacity-50"
+                                                    >
+                                                        {isRegenerating ? (
+                                                            <div className="animate-spin h-5 w-5 border-2 border-blue-600 border-t-transparent rounded-full" />
+                                                        ) : (
+                                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
+                                                                <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+                                                            </svg>
+                                                        )}
+                                                    </button>
                                                 </td>
                                             </tr>
                                         );
