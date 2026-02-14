@@ -252,7 +252,7 @@ const ViewCrewByShip = () => {
                                             checked={isAllSelected}
                                         />
                                     </th>
-                                    {[ "Rank", "Full Name", "Seafarer ID", "Voyages", "Status", "Embarkation", "Disembarkation", "Credentials","Actions"].map((h, i) => (
+                                    {[ "Rank", "Full Name", "Seafarer ID", "Voyages", "Status", "Embarkation", "Disembarkation", "Credentials","Regenerate password"].map((h, i) => (
                                         <th key={i} className="px-6 py-4 text-xs font-bold text-white uppercase tracking-wider border-b border-blue-700 text-center align-middle whitespace-nowrap">
                                             {h}
                                         </th>
