@@ -15,7 +15,35 @@ const Sidebar: React.FC = () => {
 
   const user = localStorage.getItem("username");
   const SUPPORT_EMAIL = "contact@fathommarineconsultants.com";
+
+  // --- 1. Enhanced Email Template for Bug Reporting ---
+  const emailSubject = "Support Request: [Brief Description Here]";
   
+  // Using encodeURIComponent safely handles new lines and special characters
+  const emailBody = `Please fill out the details below to help us resolve your issue quickly.
+
+------------------------------------------------------------
+ISSUE TYPE: [ Bug / Feature Request / Question ]
+
+DESCRIPTION:
+[Please describe what happened and what you expected to happen]
+
+STEPS TO REPRODUCE (If applicable):
+1. 
+2. 
+3. 
+
+------------------------------------------------------------
+CONTEXT (Do not edit below this line):
+User: ${user || "Guest"}
+Time: ${new Date().toLocaleString()}
+Sent from Fathom Marine Dashboard`;
+
+  // --- 2. Construct the Dynamic Mailto Link ---
+  const mailtoLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+    emailSubject
+  )}&body=${encodeURIComponent(emailBody)}`;
+
   const theme = {
     // Sidebar background
     top: "#FFFFFF",
@@ -143,10 +171,12 @@ const Sidebar: React.FC = () => {
       ),
     },
   ];
+
   const supportMenus: MenuItem[] = [
     {
       title: "Contact Support",
-      route: `mailto:${SUPPORT_EMAIL}`,
+      // --- 3. Use the dynamic link ---
+      route: mailtoLink,
       isExternal: true,
       icon: (
         <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -191,7 +221,9 @@ const Sidebar: React.FC = () => {
 
   return (
     <div
-      className={`${open ? "w-72" : "w-20"} h-full flex flex-col shrink-0 z-40 transition-all duration-300`}
+      className={`${
+        open ? "w-72" : "w-20"
+      } h-full flex flex-col shrink-0 z-40 transition-all duration-300`}
       style={{
         background: `linear-gradient(180deg, ${theme.top} 0%, ${theme.bottom} 100%)`,
         borderRight: `1px solid ${theme.divider}`,
@@ -199,14 +231,14 @@ const Sidebar: React.FC = () => {
     >
       {/* STICKY TOP TOGGLE */}
       <div
-        className={`flex items-center p-3 sticky top-0 z-10 ${open ? "justify-end" : "justify-center"}`}
+        className={`flex items-center p-3 sticky top-0 z-10 ${
+          open ? "justify-end" : "justify-center"
+        }`}
         style={{ background: theme.top, borderBottom: `1px solid ${theme.divider}` }}
       >
         <button
           onClick={() => setOpen(!open)}
-          className={`p-2 rounded-lg cursor-pointer transition-colors ${
-            !open && "rotate-180"
-          }`}
+          className={`p-2 rounded-lg cursor-pointer transition-colors ${!open && "rotate-180"}`}
           style={{
             backgroundColor: theme.toggleBg,
             border: `1px solid ${theme.toggleBorder}`,
@@ -231,8 +263,15 @@ const Sidebar: React.FC = () => {
       {/* SCROLLABLE MENU */}
       <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar px-3 py-4">
         {/* Main Header */}
-        <div className={`transition-all duration-300 overflow-hidden ${!open ? "h-0 opacity-0" : "h-auto opacity-100"}`}>
-          <h1 className="text-[12px] font-bold uppercase tracking-widest mb-3 px-2" style={{ color: "#6B7280" }}>
+        <div
+          className={`transition-all duration-300 overflow-hidden ${
+            !open ? "h-0 opacity-0" : "h-auto opacity-100"
+          }`}
+        >
+          <h1
+            className="text-[12px] font-bold uppercase tracking-widest mb-3 px-2"
+            style={{ color: "#6B7280" }}
+          >
             Main
           </h1>
         </div>
@@ -262,7 +301,9 @@ const Sidebar: React.FC = () => {
                   </span>
                   <span
                     className={`transition-all duration-300 ${
-                      !open ? "opacity-0 translate-x-28 absolute" : "opacity-100 translate-x-0 relative"
+                      !open
+                        ? "opacity-0 translate-x-28 absolute"
+                        : "opacity-100 translate-x-0 relative"
                     }`}
                     style={{ color: "#111827" }}
                   >
@@ -275,8 +316,15 @@ const Sidebar: React.FC = () => {
         </ul>
 
         {/* Management Header */}
-        <div className={`transition-all duration-300 overflow-hidden ${!open ? "h-0 opacity-0" : "h-auto opacity-100"}`}>
-          <h1 className="text-[12px] font-bold uppercase tracking-widest mb-3 mt-6 px-2" style={{ color: "#6B7280" }}>
+        <div
+          className={`transition-all duration-300 overflow-hidden ${
+            !open ? "h-0 opacity-0" : "h-auto opacity-100"
+          }`}
+        >
+          <h1
+            className="text-[12px] font-bold uppercase tracking-widest mb-3 mt-6 px-2"
+            style={{ color: "#6B7280" }}
+          >
             Management
           </h1>
         </div>
@@ -306,7 +354,9 @@ const Sidebar: React.FC = () => {
                   </span>
                   <span
                     className={`transition-all duration-300 ${
-                      !open ? "opacity-0 translate-x-28 absolute" : "opacity-100 translate-x-0 relative"
+                      !open
+                        ? "opacity-0 translate-x-28 absolute"
+                        : "opacity-100 translate-x-0 relative"
                     }`}
                     style={{ color: "#111827" }}
                   >
@@ -317,10 +367,17 @@ const Sidebar: React.FC = () => {
             );
           })}
         </ul>
-      
-      {/* --- HELP SECTION --- */}
-        <div className={`transition-all duration-300 overflow-hidden ${!open ? "h-0 opacity-0" : "h-auto opacity-100"}`}>
-          <h1 className="text-[12px] font-bold uppercase tracking-widest mb-3 mt-6 px-2" style={{ color: "#6B7280" }}>
+
+        {/* --- HELP SECTION --- */}
+        <div
+          className={`transition-all duration-300 overflow-hidden ${
+            !open ? "h-0 opacity-0" : "h-auto opacity-100"
+          }`}
+        >
+          <h1
+            className="text-[12px] font-bold uppercase tracking-widest mb-3 mt-6 px-2"
+            style={{ color: "#6B7280" }}
+          >
             Help
           </h1>
         </div>
@@ -333,7 +390,7 @@ const Sidebar: React.FC = () => {
                   className={itemBaseClass}
                   style={{ color: theme.text }}
                   // Direct href for mailto
-                  onClick={() => window.location.href = menu.route}
+                  onClick={() => (window.location.href = menu.route)}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.backgroundColor = theme.hoverBg;
                   }}
@@ -349,7 +406,9 @@ const Sidebar: React.FC = () => {
                   </span>
                   <span
                     className={`transition-all duration-300 ${
-                      !open ? "opacity-0 translate-x-28 absolute" : "opacity-100 translate-x-0 relative"
+                      !open
+                        ? "opacity-0 translate-x-28 absolute"
+                        : "opacity-100 translate-x-0 relative"
                     }`}
                     style={{ color: "#111827" }}
                   >
@@ -408,7 +467,11 @@ const Sidebar: React.FC = () => {
         <div className="w-9 h-9 rounded-full bg-slate-200 shrink-0 overflow-hidden">
           <img src="https://www.gravatar.com/avatar/?d=mp" alt="user" />
         </div>
-        <div className={`leading-4 transition-all duration-300 ${!open ? "opacity-0 w-0" : "opacity-100 w-auto"}`}>
+        <div
+          className={`leading-4 transition-all duration-300 ${
+            !open ? "opacity-0 w-0" : "opacity-100 w-auto"
+          }`}
+        >
           <h4 className="font-semibold text-slate-900 text-sm">{user}</h4>
         </div>
       </div>
