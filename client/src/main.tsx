@@ -23,7 +23,8 @@ import ViewCrewByShip from './features/ships/ViewCrewByShip';
 import ProtectedRoute from './config/ProtectedRoute.tsx';
 import CrewLogs from './features/crew/CrewLogs.tsx';
 import EditShips from './features/ships/EditShips.tsx';
-
+//Training pages
+import Training from './pages/Training.tsx';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
@@ -40,6 +41,8 @@ createRoot(document.getElementById('root')!).render(
 
             {/* Main routes */}
             <Route path='dashboard' element={<Dashboard/>}/>
+            {/**Training Routes */}
+            <Route path='training' element={<Training/>}/>
             <Route path='assessment' element={<Assessment/>}/>
             <Route path='certificates' element={<Certificates/>}/>
             <Route path='meetings' element={<Meetings/>}/>
