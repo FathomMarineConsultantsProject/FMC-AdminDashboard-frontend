@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { checkGoogleStatus, getGoogleConnectUrl } from "../api";
+import { checkGoogleStatus, getGoogleConnectUrl, checkZoomStatus, getZoomConnectUrl, checkTeamsStatus, getTeamsConnectUrl } from "../api";
 
 
 export const usePlatformAuth = (platform: string)=>{
@@ -20,11 +20,13 @@ export const usePlatformAuth = (platform: string)=>{
                 }
                 else if(platform==='zoom')
                 {
-                    setIsConnected(true);
+                    const status = await checkZoomStatus();
+                    setIsConnected(status.connected);
                 }
                 else if(platform==='teams')
                 {
-                    setIsConnected(true);
+                    const status = await checkTeamsStatus();
+                    setIsConnected(status.connected);
                 }
             } catch (error) {
                 console.error(`Error checking ${platform} status:`, error);
@@ -49,11 +51,13 @@ export const usePlatformAuth = (platform: string)=>{
             }
             else if(platform==='zoom')
             {
-                //TODO
+                const res = await getZoomConnectUrl();
+                if (res.url) window.location.href = res.url;
             }
             else if(platform==='teams')
             {
-                //TODO
+                const res = await getTeamsConnectUrl();
+                if (res.url) window.location.href = res.url;
             }
         } catch (error) {
             alert(`Failed to get connection URL for ${platform}. Please try again.`);

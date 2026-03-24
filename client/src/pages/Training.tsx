@@ -1,52 +1,22 @@
-import  { useState, useMemo } from 'react';
+import { fetchUserMeetingsHistory } from '@/features/training/api';
+import  { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-
-// --- MOCK DATA (Replace with API data later) ---
-const MOCK_DATA = [
-    {
-        departmentName: "Navigation Department",
-        items: [
-            {
-                id: "10",
-                type: "Course",
-                title: "#10 - m",
-                series: "Dual Fuel Training",
-                department: "Navigation",
-                description: ",m",
-            },
-            {
-                id: "9",
-                type: "Training",
-                title: "#9 - Test Training",
-                series: "Ship Safety Series",
-                department: "Navigation",
-                description: "Test description",
-            },
-            {
-                id: "8",
-                type: "Training",
-                title: "#8 - Test Training 2",
-                series: "Ship Safety Series",
-                department: "Navigation",
-                description: "Test description",
-            },
-            {
-                id: "6",
-                type: "Meeting",
-                title: "#6 - Test Meeting",
-                series: "Ship Safety Series",
-                department: "Navigation",
-                description: "",
-            }
-        ]
-    }
-];
 
 
 const Training = () => {
 
     const navigate = useNavigate();
     const [activeTabs, setActiveTabs] = useState("All Items");
+    const [meetingFilter, setMeetingFilter] = useState<'all' | 'upcoming' | 'past'>('all');
+
+    //APi data state
+    const [apiMeetings, setApiMeetings] = useState<any[]>([]);
+    const [apiTrainings, setApiTrainings] = useState<any[]>([]);
+    const [apiCourses, setApiCourses] = useState<any[]>([]);
+    const [isLoading, setIsLoading] = useState(false);
+
+    //Get currentUserId
+    const currentUserId = localStorage.getItem('user_id');
 
     // The 4 requested filters
     const filters = [
@@ -56,30 +26,134 @@ const Training = () => {
         { name: "Courses", icon: "📖" }
     ];
 
+    // meeting sub filters
+    const meetingSubFilters = [
+        {label: "All Meetings", value: "all"},
+        {label:"Upcoming", value: "upcoming"},
+        {label:"Past", value:"past"}
+    ];
 
-    const filteredData = useMemo(() => {
-        if (activeTabs === "All Items") {
-            return MOCK_DATA;
+    //fetch the real data from the backend
+    useEffect(()=>{
+        const loadData =async()=>{
+            if(!currentUserId)
+            {
+                return;
+            }
+            setIsLoading(true);
+            try {
+                
+                //Fetch meeting
+                if(activeTabs === 'Meetings' || activeTabs ==="All Items")
+                {
+                    const mRes = await fetchUserMeetingsHistory(userId, {
+                        type: meetingFilter,
+                        limit:50
+                    });
+                    setApiMeetings(mRes.items || mRes || []);
+                }
+
+                //Fetch Training
+                if(activeTabs ==="Trainings" || activeTabs === "All Items")
+                {
+                    const tRes = await fetchUserTraining();
+                    setApiTrainings(tRes.rows || tRes ||[]);
+                }
+
+                //Fetch Courses
+                if(activeTabs === "Courses" || activeTabs==="AllItems")
+                {
+                    const cRes = await fetchUserCourses();
+                    setApiCourses(cRes.rows || cRes || []);
+                }
+            } catch (error) {
+                console.error("Failed to load training data:", error);
+            } finally{
+                setIsLoading(false);
+            }
+        };
+        loadData();
+    },[activeTabs, meetingFilter, currentUserId]);
+
+    const displayData = useMemo(()=>{
+
+        //  Format API Meetings
+        const formattedMeetings = (apiMeetings || []).map(m => ({
+            id: m.meeting_id || Math.random().toString(),
+            type: "Meeting",
+            title: m.title || "Untitled Meeting",
+            series: m.course_title || "General Meeting",
+            department: m.department || "General",
+            description: m.description || "",
+            scheduled_at: m.scheduled_at 
+        }));
+
+        //  Format API Trainings
+        const formattedTrainings = (apiTrainings || []).map(t => ({
+            id: t.training_id || t.id || Math.random().toString(),
+            type: "Training",
+            title: t.title || "Untitled Training",
+            series: t.courseTitle || t.course_title || "General Training",
+            department: t.department || "General",
+            description: t.description || "",
+            scheduled_at: t.created_at
+        }));
+
+        //  Format API Courses
+        const formattedCourses = (apiCourses || []).map(c => ({
+            id: c.course_id || c.id || Math.random().toString(),
+            type: "Course",
+            title: c.title || "Untitled Course",
+            series: c.predefinedCourse || c.predefined_course || "General Course",
+            department: c.department || "General",
+            description: c.description || "",
+            scheduled_at: c.created_at
+        }));
+
+        //Combining the filter items on active tab
+
+        let combinedItems: any[] = [];
+
+        if(activeTabs === "Training")
+        {
+            combinedItems = formattedTrainings;
         }
-        return MOCK_DATA.map(group=>{
-            const filteredData = group.items.filter(item=>{
-                if(activeTabs==="Meetings" && item.type ==="Meeting")
-                {
-                    return true;
-                }
-                if(activeTabs==="Training" && item.type ==="Training")
-                {
-                    return true;
-                }
-                if(activeTabs==="Courses" && item.type ==="Courses")
-                {
-                    return true;
-                }
-                return false;
-            });
-            return {...group, items:filteredData};
-        }).filter(group=>group.items.length>0);
-    },[activeTabs]);
+        else if(activeTabs === "Courses")
+        {
+            combinedItems = formattedCourses;
+        }
+        else if(activeTabs === "Meetings")
+        {
+            combinedItems = formattedMeetings;
+        }
+        else
+        {
+            combinedItems = [...formattedTrainings, ...formattedCourses, ...formattedMeetings]
+        }
+
+        //  Group the flat array back into Departments
+        const grouped = combinedItems.reduce((acc, item) => {
+            const rawDept = item.department ? String(item.department).trim() : "General";
+            // Ensure "Department" suffix isn't duplicated
+            const deptName = rawDept.toLowerCase().includes("department") 
+                ? rawDept 
+                : `${rawDept} Department`;
+
+            if (!acc[deptName]) acc[deptName] = [];
+            acc[deptName].push(item);
+            return acc;
+        }, {} as Record<string, typeof combinedItems>);
+
+        //  Convert grouped object to array format for rendering
+        return Object.keys(grouped).map(dept => ({
+            departmentName: dept,
+            items: grouped[dept]
+        })).filter(group => group.items.length > 0);
+
+
+    }, [activeTabs, apiMeetings, apiTrainings, apiCourses]);
+
+    
 
 
 

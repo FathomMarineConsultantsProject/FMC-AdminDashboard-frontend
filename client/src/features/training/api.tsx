@@ -1,6 +1,6 @@
 import api from "../../config/axios";
 import axios from "axios";
-import { CreateMeetingPayload, SingleTrainingData, CourseData, CourseModule } from "./types";
+import { CreateMeetingPayload, SingleTrainingData, CourseData, CourseModule, MeetingFilterParams, MeetingHistoryResponse } from "./types";
 
 
 //create Meeting
@@ -82,6 +82,7 @@ export const createCourse = async(courseData: CourseData, modules: CourseModule[
 export const checkGoogleStatus = async()=>{
     try {
         const response = await api.get('/integrations/google/status');
+        console.log("google status is ", response);
         return response.data;
     }catch (error:unknown) {
         if (axios.isAxiosError(error)) {
@@ -105,6 +106,90 @@ export const getGoogleConnectUrl = async() => {
             console.error("An unexpected error occurred:", error);
         }
         
+        throw error;
+    }
+}
+
+// --- ZOOM INTEGRATION ---
+export const checkZoomStatus = async () => {
+    try {
+        const response = await api.get('/integrations/zoom/status');
+        return response.data;
+    } catch (error) {
+        console.error("Zoom status error:", error);
+        throw error;
+    }
+}
+
+export const getZoomConnectUrl = async () => {
+    try {
+        const response = await api.get('/integrations/zoom/connect?mode=json');
+        return response.data;
+    } catch (error) {
+        console.error("Zoom connect error:", error);
+        throw error;
+    }
+}
+
+// --- MS TEAMS INTEGRATION ---
+export const checkTeamsStatus = async () => {
+    try {
+        const response = await api.get('/integrations/teams/status');
+        console.log("Teams status check ", response);
+        return response.data;
+    } catch (error) {
+        console.error("Teams status error:", error);
+        throw error;
+    }
+}
+
+export const getTeamsConnectUrl = async () => {
+    try {
+        const response = await api.get('/integrations/teams/connect?mode=json');
+        console.log("Teams connect URL ", response);
+        return response.data;
+    } catch (error) {
+        console.error("Teams connect error:", error);
+        throw error;
+    }
+}
+
+//get meetings for the user based on its id and with pagination
+export const fetchUserMeetingsHistory = async ( userId: string | number, params?: MeetingFilterParams): Promise<MeetingHistoryResponse> => {
+    try {
+        const queryParams = {
+            type: params?.type || 'all',
+            page: params?.page || 1,
+            limit: params?.limit || 20
+        };
+
+        const response = await api.get(`meetings/user/${userId}`,{
+            params: queryParams
+        });
+        return response.data;
+    } catch (error:unknown) {
+        if(axios.isAxiosError(error))
+        {
+            console.error("Fetch meeting history error", error.response?.data);
+        }
+        else
+        {
+            console.error("An unexpected error occured", error);
+        }
+        throw error;
+    }
+}
+
+//fetch a single meeting by id
+export const fetchMeetingById = async(meetingId: string | number)=>{
+    try {
+        const response = await api.get(`meetings/${meetingId}`);
+        return response.data;
+    } catch (error: unknown) {
+        if(axios.isAxiosError(error))
+        {
+            console.error("Fetch SingleMeetingError", error.response?.data);
+        }
         throw error;
     }
 }

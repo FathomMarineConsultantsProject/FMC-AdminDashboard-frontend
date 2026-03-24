@@ -37,3 +37,18 @@ export interface CreateMeetingPayload {
     attendees: string[];
     company_id?: string;
 }
+
+export interface MeetingFilterParams{
+    type?: 'all' | 'upcoming' | 'past';
+    page?: number;
+    limit?: number;
+}
+
+export interface MeetingHistoryResponse {
+    user_id: string | number;
+    type: string;
+    page: number;
+    limit: number;
+    total: number;
+    items: any[];
+}

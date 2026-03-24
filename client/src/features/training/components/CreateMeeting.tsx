@@ -224,8 +224,8 @@ const CreateMeeting = () => {
                                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">Platform</label>
                                 <select name='platform' value={formData.platform} onChange={handleInputChange} className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm" required>
                                     <option value="google">🎥 Google Meet</option>
-                                    <option value="zoom">📹 Zoom</option>
-                                    <option value="teams">👥 MS Teams</option>
+                                    {/**<option value="zoom">📹 Zoom</option>
+                                    <option value="teams">👥 MS Teams</option>}*/}
                                 </select>
                             </div>
                         </div>
