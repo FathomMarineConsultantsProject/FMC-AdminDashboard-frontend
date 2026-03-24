@@ -2,12 +2,14 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import * as XLSX from 'xlsx';
 import CrewTable from '../features/crew/CrewTable';
 import {
-    fetchAllCompanies,
+    //fetchAllCompanies,
     filterCrewData,
-    fetchAllShips,
+    //fetchAllShips,
     updateCrew,
     bulkUpdateCrewStatus,
     BackendUser,
+    fetchCompanyOptions,
+    fetchShipOptions,
 } from '@/features/crew/api';
 import axios from 'axios';
 // --- Interfaces ---
@@ -169,32 +171,72 @@ const Crew = () => {
     }, [filters, activeQuery]);
 
     //Load options
-    useEffect(() => {
-        const loadOptions = async () => {
-            try {
-                // Determine if we need to fetch companies
-                const shouldFetchCompanies = isSuperAdmin;
+    // useEffect(() => {
+    //     const loadOptions = async () => {
+    //         try {
+    //             // Determine if we need to fetch companies
+    //             const shouldFetchCompanies = isSuperAdmin;
                 
-                const [compRes, shipRes] = await Promise.all([
-                    shouldFetchCompanies ? fetchAllCompanies() : Promise.resolve([]),
-                    // Fetch all ships if SuperAdmin OR Admin (Admins need to see their company's ships)
-                    (isSuperAdmin || userRole === 'admin') ? fetchAllShips() : Promise.resolve([])
-                ]);
+    //             const [compRes, shipRes] = await Promise.all([
+    //                 shouldFetchCompanies ? fetchAllCompanies() : Promise.resolve([]),
+    //                 // Fetch all ships if SuperAdmin OR Admin (Admins need to see their company's ships)
+    //                 (isSuperAdmin || userRole === 'admin') ? fetchAllShips() : Promise.resolve([])
+    //             ]);
 
-                // Ensure compRes is an array
-                const companiesList = Array.isArray(compRes) ? compRes : (compRes)?.rows || [];
-                setCompanies(companiesList);
+    //             // Ensure compRes is an array
+    //             const companiesList = Array.isArray(compRes) ? compRes : (compRes)?.rows || [];
+    //             setCompanies(companiesList);
 
-                // Ensure shipRes is an array
-                const shipsList = Array.isArray(shipRes) ? shipRes : (shipRes)?.rows || [];
-                setShips(shipsList);
+    //             // Ensure shipRes is an array
+    //             const shipsList = Array.isArray(shipRes) ? shipRes : (shipRes)?.rows || [];
+    //             setShips(shipsList);
+
+    //         } catch (err) {
+    //             console.error("Options Load Error", err);
+    //         }
+    //     };
+    //     loadOptions();
+    // }, [isSuperAdmin, userRole]);
+
+    // ---  INITIAL LOAD: Fetch Companies (SuperAdmin) and Initial Ships ---
+    useEffect(() => {
+        const loadInitialOptions = async () => {
+            try {
+                if (isSuperAdmin) {
+                    const compRes = await fetchCompanyOptions();
+                    setCompanies(compRes);
+                }
+                
+                // Load initial ships (If Admin, loads their company ships. If SuperAdmin, loads all)
+                const initialShipId = isSuperAdmin ? undefined : userCompanyId;
+                const shipRes = await fetchShipOptions(initialShipId || undefined);
+                setShips(shipRes);
 
             } catch (err) {
                 console.error("Options Load Error", err);
             }
         };
-        loadOptions();
-    }, [isSuperAdmin, userRole]);
+        loadInitialOptions();
+    }, [isSuperAdmin, userCompanyId]);
+
+    // ---  DYNAMIC LOAD: Update Ship Dropdown when Company Filter changes ---
+    useEffect(() => {
+        const updateShipsForSelectedCompany = async () => {
+            if (!isSuperAdmin) return; // Admins are locked to their own ships
+
+            try {
+                // If "All Companies" is selected, fetch all ships (undefined)
+                // If a specific ID is selected, fetch only those ships
+                const targetId = filters.companyId === "All Companies" ? undefined : filters.companyId;
+                const updatedShips = await fetchShipOptions(targetId);
+                setShips(updatedShips);
+            } catch (err) {
+                console.error("Dynamic Ship Fetch Error", err);
+            }
+        };
+
+        updateShipsForSelectedCompany();
+    }, [filters.companyId, isSuperAdmin]);
 
     // --- 3. Main Fetch Function ---
     const fetchData = useCallback(async () => {
@@ -390,7 +432,6 @@ const Crew = () => {
             setLoading(false);
         }
     };
-
     //sort ships
     const availableShips = useMemo(() => {
         const list = filters.companyId === "All Companies"

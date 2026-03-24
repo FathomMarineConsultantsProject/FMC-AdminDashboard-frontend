@@ -150,3 +150,46 @@ export const bulkUpdateCrewStatus = (userIds: string[], uiStatus: string) => {
         remove_credentials: false
     }).then(res => res.data);
 };
+
+
+//get companoies for dropdown unpaginated
+export const fetchCompanyOptions = async()=>{
+    try {
+        const response = await api.get('/companies/options');
+        return response.data.rows || [];
+        } catch (error) {
+        if(error instanceof Error)
+        {
+            console.log("Fetch Error :",error.message);
+            throw error;
+        }
+        else
+        {
+            const unexpectedError = new Error("An unexpected error occurred");
+            console.error(unexpectedError.message);
+            throw unexpectedError;
+        }
+    }
+}
+
+//fetch ship for dropdown unpaginated
+export const fetchShipOptions = async (companyId?: string) =>{
+    try {
+        const response = await api.get('/ships/options',{
+            params: companyId ? {company_id: companyId}:{}
+        });
+        return response.data.rows || [];
+    } catch (error) {
+        if(error instanceof Error)
+        {
+            console.log("Fetch Error :",error.message);
+            throw error;
+        }
+        else
+        {
+            const unexpectedError = new Error("An unexpected error occurred");
+            console.error(unexpectedError.message);
+            throw unexpectedError;
+        }
+    }
+}
