@@ -212,12 +212,12 @@ const CreateMeeting = () => {
                             <div>
                                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">Meeting Type</label>
                                 <select name='meetingType' value={formData.meetingType} onChange={handleInputChange} className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm" required>
-                                    <option value="briefing">💬 Briefing</option>
-                                    <option value="debriefing">📝 Debriefing</option>
-                                    <option value="safety">⚠️ Safety Meeting</option>
-                                    <option value="planning">📋 Planning Meeting</option>
-                                    <option value="review">🔍 Review Meeting</option>
-                                    <option value="training">🎯 Training Session</option>
+                                    <option value="Briefing">💬 Briefing</option>
+                                    <option value="Debriefing">📝 Debriefing</option>
+                                    <option value="Safety">⚠️ Safety Meeting</option>
+                                    <option value="Planning">📋 Planning Meeting</option>
+                                    <option value="Review">🔍 Review Meeting</option>
+                                    <option value="Training">🎯 Training Session</option>
                                 </select>
                             </div>
                             <div>

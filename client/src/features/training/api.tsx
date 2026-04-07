@@ -1,6 +1,7 @@
 import api from "../../config/axios";
 import axios from "axios";
-import { CreateMeetingPayload, SingleTrainingData, CourseData, CourseModule, MeetingFilterParams, MeetingHistoryResponse } from "./types";
+import { CreateMeetingPayload, SingleTrainingData, CourseData, CourseModule, MeetingFilterParams, MeetingHistoryResponse, CoursePayload, FetchCoursesResponse } from "./types";
+
 
 
 //create Meeting
@@ -163,9 +164,10 @@ export const fetchUserMeetingsHistory = async ( userId: string | number, params?
             limit: params?.limit || 20
         };
 
-        const response = await api.get(`meetings/user/${userId}`,{
+        const response = await api.get(`/meetings/user/${userId}`,{
             params: queryParams
         });
+        
         return response.data;
     } catch (error:unknown) {
         if(axios.isAxiosError(error))
@@ -183,7 +185,7 @@ export const fetchUserMeetingsHistory = async ( userId: string | number, params?
 //fetch a single meeting by id
 export const fetchMeetingById = async(meetingId: string | number)=>{
     try {
-        const response = await api.get(`meetings/${meetingId}`);
+        const response = await api.get(`/meetings/${meetingId}`);
         return response.data;
     } catch (error: unknown) {
         if(axios.isAxiosError(error))
@@ -193,3 +195,92 @@ export const fetchMeetingById = async(meetingId: string | number)=>{
         throw error;
     }
 }
+
+// 1. Create the text record
+export const createTrainingOutline = async (payload: CoursePayload) => {
+    try {
+        const response = await api.post('/api/courses', payload);
+        return response.data;
+    } catch (error) {
+        console.error("Error creating training outline:", error);
+    }
+};
+
+// 2. Fetch description by ID (for Step 2 verification)
+export const fetchTrainingById = async (id: string | number) => {
+    const response = await api.get(`/training/single/${id}`);
+    return response.data;
+};
+
+// 3. Upload the file to that ID
+export const uploadContentFile = async (contentId: string | number, file: File) => {
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+        const response = await api.post(`/api/curses/contents/${contentId}/file`, formData,{
+            headers:{
+                'Content-Type':'multipart/form-data'
+            }
+        });
+        return response.data;
+    } catch (error) {
+        console.error(`Error uploading file for content ID ${contentId}:`, error);
+    }
+    
+};
+
+
+
+//Upload files for a specific module
+export const uploadCourseMedia = async (courseId: string | number, contentId: string | number, files: File[]) => {
+    const formData = new FormData();
+    // Append multiple files
+    files.forEach(file => formData.append('files', file));
+
+    // Matches your Postman screenshot exactly
+    const response = await api.post(`/api/courses/${courseId}/contents/${contentId}/media`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    return response.data;
+};
+//  Save URL / YouTube Links
+export const saveContentUrl = async (courseId: string | number, contentId: string | number, url: string) => {
+    const response = await api.put(`/api/courses/${courseId}/contents/${contentId}/url`, { url }, {
+        headers: { 'Content-Type': 'application/json' }
+    });
+    return response.data;
+};
+
+//Fetching all courses
+export const fetchAllCourses = async(): Promise<FetchCoursesResponse> => {
+    try {
+        const response = await api.get('/api/courses');
+        return response.data;
+    } catch (error) {
+        console.error("Error fetching all courses:", error);
+        throw error;
+    }
+}
+
+// --- NEW APIs FOR EDITING ---
+
+export const fetchCourseById = async (courseId: string | number) => {
+    try {
+        const response = await api.get(`/api/courses/${courseId}`);
+        return response.data;
+    } catch (error) {
+        console.error("Error fetching course:", error);
+        throw error;
+    }
+};
+
+export const updateCourseOutline = async (courseId: string | number, payload: CoursePayload) => {
+    try {
+        // Adjust to PUT or PATCH depending on your backend
+        const response = await api.put(`/api/courses/${courseId}`, payload);
+        return response.data;
+    } catch (error) {
+        console.error("Error updating course:", error);
+        throw error;
+    }
+};
