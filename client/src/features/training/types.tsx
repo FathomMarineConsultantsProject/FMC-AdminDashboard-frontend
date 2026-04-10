@@ -87,6 +87,7 @@ export interface CoursePayload {
         content_description: string;
         content_type: string;
         sort_order: number;
+        youtube_url?: string;
     }[];
 }
 

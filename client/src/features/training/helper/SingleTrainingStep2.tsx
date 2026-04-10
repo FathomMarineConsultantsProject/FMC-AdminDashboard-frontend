@@ -1,44 +1,44 @@
 // src/features/training/components/SingleTrainingStep2.tsx
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { uploadCourseMedia, saveContentUrl } from '../api';
+import { uploadCourseMedia } from '../api';
 
 interface Props {
-    courseId: string;   // Added
+    courseId: string;
     contentId: string;
     title: string;
     contentType: string;
 }
 
+// 2. Destructure those 4 exact props here
 const SingleTrainingStep2: React.FC<Props> = ({ courseId, contentId, title, contentType }) => {
     const navigate = useNavigate();
-    
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
-    const [url, setUrl] = useState('');
     const [isUploading, setIsUploading] = useState(false);
 
-    const isUrlSlot = contentType === 'youtube' || contentType === 'url';
+    // 3. Check if this was a URL/YouTube link
+    const isYoutube = contentType === 'youtube' || contentType === 'url';
 
     const handleFinalSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         
-        if (isUrlSlot && !url) return;
-        if (!isUrlSlot && !selectedFile) return;
+        
+        if (isYoutube) {
+            navigate('/training'); 
+            return;
+        }
+
+        if (!selectedFile) return;
 
         setIsUploading(true);
         try {
-            if (isUrlSlot) {
-                await saveContentUrl(courseId, contentId, url);
-            } else {
-                // uploadCourseMedia expects an array of files, so we wrap the single file in brackets []
-                await uploadCourseMedia(courseId, contentId, [selectedFile!]);
-            }
-            
-            alert("Success! Training is live.");
+            // Upload the physical file using the IDs passed from the Parent
+            await uploadCourseMedia(courseId, contentId, [selectedFile]);
+            alert("✅ Success! Training is live.");
             navigate('/training');
         } catch (error) {
             console.error("Upload error", error);
-            alert("Upload failed. Please check the file size and try again.");
+            alert("Upload failed. Please check your network and try again.");
         } finally {
             setIsUploading(false);
         }
@@ -53,28 +53,21 @@ const SingleTrainingStep2: React.FC<Props> = ({ courseId, contentId, title, cont
 
     return (
         <form onSubmit={handleFinalSubmit} className="space-y-6 animate-in fade-in">
-            <div className="bg-blue-50 p-4 rounded-xl text-center border border-blue-100 shadow-sm">
-                <h3 className="font-bold text-blue-900">Training Details Saved!</h3>
-                <p className="text-sm text-blue-700">Please provide the media for <strong>"{title}"</strong>.</p>
+            
+            <div className={`p-5 rounded-xl text-center border shadow-sm ${isYoutube ? 'bg-green-50 border-green-200' : 'bg-blue-50 border-blue-200'}`}>
+                <h3 className={`font-bold text-lg ${isYoutube ? 'text-green-800' : 'text-blue-900'}`}>
+                    {isYoutube ? "🎉 Training Completely Saved!" : "Training Framework Created!"}
+                </h3>
+                <p className={`text-sm mt-1 ${isYoutube ? 'text-green-700' : 'text-blue-700'}`}>
+                    {isYoutube 
+                        ? "Your video link was successfully saved to the database." 
+                        : `Please upload the media file for "${title}".`
+                    }
+                </p>
             </div>
 
-            {isUrlSlot ? (
-                <div className="bg-white p-6 border rounded-xl shadow-sm space-y-4">
-                    <label className="font-bold text-slate-700">Enter Link URL</label>
-                    <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔗</span>
-                        <input 
-                            type="url" 
-                            placeholder="https://www.youtube.com/watch?v=..."
-                            value={url}
-                            onChange={e => setUrl(e.target.value)}
-                            disabled={isUploading}
-                            className="w-full border border-slate-300 py-3 pl-10 pr-3 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
-                            required
-                        />
-                    </div>
-                </div>
-            ) : (
+            {/* ONLY show the file upload dropzone if it is NOT a youtube link */}
+            {!isYoutube && (
                 <div className={`border-2 border-dashed rounded-xl p-8 text-center bg-white transition-colors ${selectedFile ? 'border-blue-400 bg-blue-50/50' : 'border-slate-300 hover:bg-slate-50'}`}>
                     <input 
                         type="file" 
@@ -96,10 +89,10 @@ const SingleTrainingStep2: React.FC<Props> = ({ courseId, contentId, title, cont
 
             <button 
                 type="submit" 
-                disabled={(isUrlSlot ? !url : !selectedFile) || isUploading} 
-                className="w-full bg-slate-900 text-white py-4 rounded-xl font-bold disabled:opacity-50 hover:bg-black transition-colors shadow-md flex justify-center items-center"
+                disabled={(!isYoutube && !selectedFile) || isUploading} 
+                className={`w-full text-white py-4 rounded-xl font-bold disabled:opacity-50 transition-colors shadow-md flex justify-center items-center ${isYoutube ? 'bg-green-600 hover:bg-green-700' : 'bg-slate-900 hover:bg-black'}`}
             >
-                {isUploading ? <span className="animate-pulse">Processing...</span> : "Complete Training ➔"}
+                {isUploading ? <span className="animate-pulse">Uploading Media...</span> : "Complete Training & Return ➔"}
             </button>
         </form>
     );

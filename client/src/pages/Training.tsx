@@ -1,15 +1,14 @@
-import { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
     fetchUserMeetingsHistory, 
-   // fetchUserTrainings, 
-   // fetchUserCourses 
-} from '@/features/training/api';
+    fetchAllCourses 
+} from '../features/training/api'; 
+import { CourseSummary } from '../features/training/types'; 
 
 // --- TYPES & INTERFACES ---
 type MeetingFilterType = 'all' | 'upcoming' | 'past';
 
-// Shape of the meeting data coming from the backend API
 interface ApiMeeting {
     meeting_id: string | number;
     title: string;
@@ -19,7 +18,6 @@ interface ApiMeeting {
     scheduled_at?: string | null;
 }
 
-// Shape of the standardized card data for the UI
 interface DisplayItem {
     id: string | number;
     type: "Meeting" | "Training" | "Course";
@@ -28,9 +26,9 @@ interface DisplayItem {
     department: string;
     description: string;
     scheduled_at?: string | null;
+    status?: string; 
 }
 
-// Shape of the grouped department data
 interface GroupedData {
     departmentName: string;
     items: DisplayItem[];
@@ -43,18 +41,17 @@ const Training = () => {
     const [activeTabs, setActiveTabs] = useState<string>("Meetings"); 
     const [meetingFilter, setMeetingFilter] = useState<MeetingFilterType>('all');
 
-    // API Data States (Replaced any[] with specific interface arrays)
+    // API Data States
     const [apiMeetings, setApiMeetings] = useState<ApiMeeting[]>([]);
-    // const [apiTrainings, setApiTrainings] = useState<ApiTraining[]>([]);
-    // const [apiCourses, setApiCourses] = useState<ApiCourse[]>([]);
+    const [apiCoursesData, setApiCoursesData] = useState<CourseSummary[]>([]); 
     const [isLoading, setIsLoading] = useState<boolean>(false);
 
-    //Pagination states
-    const [currentPage ,setCurrentPage] = useState<number>(1);
+    // Pagination states
+    const [currentPage, setCurrentPage] = useState<number>(1);
     const [totalItems, setTotalItems] = useState<number>(0);
-    const PAGE_LIMIT= 10;
-    // Helper function to decode the JWT token and grab the user_id
-const currentUserId = useMemo(() => {
+    const PAGE_LIMIT = 10;
+
+    const currentUserId = useMemo(() => {
         try {
             const token = localStorage.getItem('token'); 
             if (!token) return null;
@@ -76,13 +73,12 @@ const currentUserId = useMemo(() => {
 
     // --- FILTERS CONFIG ---
     const filters = [
-        // { name: "All Items", icon: "📚" },
+        { name: "All Items", icon: "📚" },
         { name: "Meetings", icon: "📅" },
-        // { name: "Training", icon: "🎯" },
-        // { name: "Courses", icon: "📖" }
+        { name: "Training", icon: "🎯" },
+        { name: "Courses", icon: "📖" }
     ];
 
-    // Strongly typed array to remove the need for "as any" later
     const meetingSubFilters: { label: string; value: MeetingFilterType }[] = [
         { label: "All Meetings", value: "all" },
         { label: "Upcoming", value: "upcoming" },
@@ -103,23 +99,21 @@ const currentUserId = useMemo(() => {
                         limit: PAGE_LIMIT 
                     });
                     setApiMeetings(mRes.items || mRes || []);
-                    setTotalItems(mRes.total || 0);
-                    //console.log("Meeting data are: ",apiMeetings);
+                    
+                    if (activeTabs === "Meetings") setTotalItems(mRes.total || 0); 
                 }
-                
-                // Fetch Trainings (COMMENTED OUT FOR NOW)
-                // if (activeTabs === "Training" || activeTabs === "All Items") {
-                //     const tRes = await fetchUserTrainings();
-                //     setApiTrainings(tRes.rows || tRes || []);
-                // }
 
-                // Fetch Courses (COMMENTED OUT FOR NOW)
-                // if (activeTabs === "Courses" || activeTabs === "All Items") {
-                //     const cRes = await fetchUserCourses();
-                //     setApiCourses(cRes.rows || cRes || []);
-                // }
+                if (activeTabs === "Training" || activeTabs === "Courses" || activeTabs === "All Items") {
+                    const cRes = await fetchAllCourses();
+                    setApiCoursesData(cRes.courses || []);
+                    
+                    if (activeTabs !== "Meetings") {
+                        setTotalItems(cRes.courses?.length || 0); 
+                    }
+                }
+
             } catch (error) {
-                console.error("Failed to load training data:", error);
+                console.error("Failed to load dashboard data:", error);
             } finally {
                 setIsLoading(false);
             }
@@ -129,17 +123,14 @@ const currentUserId = useMemo(() => {
     }, [activeTabs, meetingFilter, currentUserId, currentPage]);
 
 
-    //Reset pagination pagination on filter change
     useEffect(() => {
         setCurrentPage(1);
     }, [activeTabs, meetingFilter]);
 
 
     // --- MEMO: Process, Format & Merge Data ---
-
-
-    const displayData = useMemo(()=>{
-        const formattedMeetings:DisplayItem[] = (apiMeetings || []).map(m =>({
+    const displayData = useMemo(() => {
+        const formattedMeetings: DisplayItem[] = (apiMeetings || []).map(m =>({
             id: m.meeting_id || Math.random().toString(),
             type: "Meeting",
             title: m.title || "Untitled Meeting",
@@ -149,54 +140,75 @@ const currentUserId = useMemo(() => {
             scheduled_at: m.scheduled_at
         }));
 
+        const formattedTrainings: DisplayItem[] = apiCoursesData
+            .filter(c => c.content_mode === 'single_training')
+            .map(t => ({
+                id: t.id,
+                type: "Training",
+                title: t.title,
+                series: t.predefined_course_title || "Standalone Training",
+                department: t.department,
+                description: t.description,
+                status: t.status
+            }));
+
+        const formattedCourses: DisplayItem[] = apiCoursesData
+            .filter(c => c.content_mode === 'course')
+            .map(c => ({
+                id: c.id,
+                type: "Course",
+                title: c.title,
+                series: c.predefined_course_title || "Standalone Course",
+                department: c.department,
+                description: c.description,
+                status: c.status
+            }));
+
         let combinedItems: DisplayItem[] = [];  
         
-        if(activeTabs === "Meetings")
-        {
-            combinedItems = formattedMeetings;
+        switch (activeTabs) {
+            case "Meetings":
+                combinedItems = formattedMeetings;
+                break;
+            case "Training":
+                combinedItems = formattedTrainings;
+                break;
+            case "Courses":
+                combinedItems = formattedCourses;
+                break;
+            case "All Items":
+                combinedItems = [...formattedMeetings, ...formattedTrainings, ...formattedCourses];
+                break;
+            default:
+                combinedItems = formattedMeetings;
         }
-        else
-        {
-            combinedItems = [...formattedMeetings];
-        }
 
-        const grouped = combinedItems.reduce<Record<string, DisplayItem[]>>((acc, item)=>{
-            
-            //Get raw string, trim spaces, and lowercase the whole thing
-            let rawDept = item.department ? String(item.department).trim().toLowerCase(): "general";
-
-            //Capitalize the very first character
-            rawDept = rawDept.charAt(0).toUpperCase()+rawDept.slice(1);
-
-            //ensuring it ends with department
+        const grouped = combinedItems.reduce<Record<string, DisplayItem[]>>((acc, item) => {
+            let rawDept = item.department ? String(item.department).trim().toLowerCase() : "general";
+            rawDept = rawDept.charAt(0).toUpperCase() + rawDept.slice(1);
             const deptName = rawDept.includes("department") ? rawDept : `${rawDept} Department`;
 
-            if(!acc[deptName])
-            {
-                acc[deptName] = [];
-                
-            }
+            if (!acc[deptName]) acc[deptName] = [];
             acc[deptName].push(item);
             return acc;
-        },{});
+        }, {});
 
-        //convert grouped object to array format for rendering
         return Object.keys(grouped).map(dept => ({
             departmentName: dept,
             items: grouped[dept]
         })).filter(group => group.items.length > 0) as GroupedData[];
 
-    },[activeTabs, apiMeetings])
+    }, [activeTabs, apiMeetings, apiCoursesData]);
 
-    //Pagination helpers
-    const totalPages = Math.ceil(totalItems/ PAGE_LIMIT);
-    const startItemIndex = ((currentPage - 1) * PAGE_LIMIT)+1;
-    const endItemIndex = Math.min(currentPage*PAGE_LIMIT, totalItems);
+    const totalPages = Math.ceil(totalItems / PAGE_LIMIT);
+    const startItemIndex = ((currentPage - 1) * PAGE_LIMIT) + 1;
+    const endItemIndex = Math.min(currentPage * PAGE_LIMIT, totalItems);
+
     return (
         <div className="min-h-screen bg-slate-50 p-6 md:p-8">
             <div className="max-w-7xl mx-auto space-y-6">
                 
-                {/** Header Section */}
+                {/** Header Section (RESTORED TO ORIGINAL) */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
                         Training management
@@ -244,7 +256,7 @@ const currentUserId = useMemo(() => {
                         {meetingSubFilters.map(sub => (
                             <button
                                 key={sub.value}
-                                onClick={() => setMeetingFilter(sub.value)} // 'as any' is gone!
+                                onClick={() => setMeetingFilter(sub.value)}
                                 className={`px-4 py-1.5 text-sm font-semibold rounded-md transition-all ${
                                     meetingFilter === sub.value 
                                         ? "bg-slate-100 text-slate-900 shadow-sm" 
@@ -281,29 +293,29 @@ const currentUserId = useMemo(() => {
                                 {group.items.map((item) => (
                                     <div key={item.id} className="bg-white rounded-xl p-5 shadow-sm border border-slate-200 hover:shadow-md transition-shadow relative group">
                                         
-                                        {/** Action Buttons (EDIT / DELETE) */}
-                                        {/* <div className="absolute top-4 right-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                            <button className="text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-blue-100">
-                                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
-                                                Edit
-                                            </button>
-                                            <button className="text-xs font-semibold text-red-600 bg-red-50 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-red-100">
-                                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                                Delete
-                                            </button>
-                                        </div> */}
+                                        {/** Optional Action Buttons (EDIT) **/}
+                                        {(item.type === "Training" || item.type === "Course") && (
+                                            <div className="absolute top-4 right-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <button 
+                                                    onClick={() => navigate(`/training/edit/${item.id}`)}
+                                                    className="text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-blue-100"
+                                                >
+                                                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                                                    Edit
+                                                </button>
+                                            </div>
+                                        )}
 
                                         {/** Card Header */}
-                                        <div className="flex flex-col gap-1 mb-4 pr-32">
+                                        <div className="flex flex-col gap-1 mb-4 pr-16">
                                             <div className="flex items-center gap-3">
                                                 <span className="text-2xl">
-                                                    {item.type === "Meeting" ? "📅" : item.type === "Course" ? "📖" : "🎓"}
+                                                    {item.type === "Meeting" ? "📅" : item.type === "Course" ? "📖" : "🎯"}
                                                 </span>
                                                 <h3 className="text-lg font-bold text-slate-900 truncate" title={item.title}>
                                                     {item.title}
                                                 </h3>
                                             </div>
-                                            {/** Show Scheduled Date for Meetings */}
                                             {item.type === "Meeting" && item.scheduled_at && (
                                                 <div className="text-xs font-semibold text-slate-500 ml-9">
                                                     {new Date(item.scheduled_at).toLocaleString()}
@@ -314,11 +326,16 @@ const currentUserId = useMemo(() => {
                                         {/** Card Details */}
                                         <div className="space-y-3">
                                             <div className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 cursor-pointer font-medium">
-                                                <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                                                <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477-4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
                                                 <span>{item.series}</span>
                                             </div>
-                                            <div className="text-sm text-slate-600">
-                                                <span>🧭 </span>{item.department}
+                                            <div className="text-sm text-slate-600 flex justify-between">
+                                                <span><span>🧭 </span>{item.department}</span>
+                                                {item.status && (
+                                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${item.status === 'published' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+                                                        {item.status}
+                                                    </span>
+                                                )}
                                             </div>
                                             {item.description && (
                                                 <p className="text-sm text-slate-600 line-clamp-2 mt-2">
@@ -332,7 +349,7 @@ const currentUserId = useMemo(() => {
                         </div>
                     ))}
 
-                    {/**Pagination Footer UI */}
+                    {/** Pagination Footer UI */}
                     {totalItems > PAGE_LIMIT && (
                         <div className="flex flex-col sm:flex-row items-center justify-between px-6 py-4 border-t border-slate-200 bg-white rounded-xl shadow-sm gap-4 mt-8">
                             <div className="text-sm text-slate-600 text-center sm:text-left">
@@ -381,4 +398,3 @@ const currentUserId = useMemo(() => {
 }
 
 export default Training;
-

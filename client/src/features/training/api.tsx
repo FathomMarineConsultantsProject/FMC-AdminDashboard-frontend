@@ -203,6 +203,7 @@ export const createTrainingOutline = async (payload: CoursePayload) => {
         return response.data;
     } catch (error) {
         console.error("Error creating training outline:", error);
+        throw error;
     }
 };
 
