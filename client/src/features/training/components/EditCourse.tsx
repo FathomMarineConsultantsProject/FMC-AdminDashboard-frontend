@@ -1,8 +1,7 @@
-// src/features/training/pages/EditCourse.tsx
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { fetchCourseById } from '../api';
-import EditCourseForm from '../helper/EditCourseForm';
+import EditCourseForm from '../helper/EditCourseForm'; // Imports the form below!
 import { CreatedContent } from '../types';
 
 interface EditInitialData {
@@ -27,7 +26,6 @@ const EditCourse = () => {
             if (!id) return;
             try {
                 const data = await fetchCourseById(id);
-                
                 setInitialData(data.course || data); 
             } catch (error) {
                 alert("Failed to load course data.");
@@ -63,6 +61,7 @@ const EditCourse = () => {
                     </button>
                 </div>
 
+                {/* This renders the form and passes the data into it! */}
                 {initialData && <EditCourseForm initialData={initialData} />}
             </div>
         </div>

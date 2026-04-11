@@ -27,6 +27,7 @@ import EditShips from './features/ships/EditShips.tsx';
 import Training from './pages/Training.tsx';
 import CreateMeeting from './features/training/components/CreateMeeting.tsx';
 import CreateTraining from './features/training/components/CreateTraining.tsx';
+import EditCourse from './features/training/components/EditCourse.tsx';
 
 
 
@@ -51,6 +52,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path='training' element={<Training/>}/>
             <Route path='training/createMeeting' element={<CreateMeeting/>}/>
             <Route path='training/createTraining' element={<CreateTraining/>}/>
+            <Route path='training/edit/:id' element={<EditCourse/>}/>
 
             <Route path='assessment' element={<Assessment/>}/>
             <Route path='certificates' element={<Certificates/>}/>

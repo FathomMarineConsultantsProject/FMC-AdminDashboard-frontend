@@ -1,16 +1,17 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-    fetchUserMeetingsHistory, 
-    fetchAllCourses 
-} from '../features/training/api'; 
-import { CourseSummary } from '../features/training/types'; 
+import {
+    fetchUserMeetingsHistory,
+    fetchAllCourses
+} from '../features/training/api';
+import { CourseSummary } from '../features/training/types';
 
 // --- TYPES & INTERFACES ---
 type MeetingFilterType = 'all' | 'upcoming' | 'past';
 
 interface ApiMeeting {
-    meeting_id: string | number;
+    id?: string | number;
+    meeting_id?: string | number;
     title: string;
     course_title?: string | null;
     department?: string | null;
@@ -26,7 +27,7 @@ interface DisplayItem {
     department: string;
     description: string;
     scheduled_at?: string | null;
-    status?: string; 
+    status?: string;
 }
 
 interface GroupedData {
@@ -36,14 +37,14 @@ interface GroupedData {
 
 const Training = () => {
     const navigate = useNavigate();
-    
+
     // --- STATE ---
-    const [activeTabs, setActiveTabs] = useState<string>("Meetings"); 
+    const [activeTabs, setActiveTabs] = useState<string>("All Items");
     const [meetingFilter, setMeetingFilter] = useState<MeetingFilterType>('all');
 
     // API Data States
     const [apiMeetings, setApiMeetings] = useState<ApiMeeting[]>([]);
-    const [apiCoursesData, setApiCoursesData] = useState<CourseSummary[]>([]); 
+    const [apiCoursesData, setApiCoursesData] = useState<CourseSummary[]>([]);
     const [isLoading, setIsLoading] = useState<boolean>(false);
 
     // Pagination states
@@ -53,18 +54,18 @@ const Training = () => {
 
     const currentUserId = useMemo(() => {
         try {
-            const token = localStorage.getItem('token'); 
+            const token = localStorage.getItem('token');
             if (!token) return null;
-            
+
             const base64Url = token.split('.')[1];
             const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-            
-            const jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
+
+            const jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function (c) {
                 return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
             }).join(''));
 
             const decoded = JSON.parse(jsonPayload);
-            return decoded.user_id; 
+            return decoded.user_id;
         } catch (error) {
             console.error("Failed to decode token", error);
             return null;
@@ -88,27 +89,40 @@ const Training = () => {
     // --- EFFECT: Fetch Real Data ---
     useEffect(() => {
         const loadData = async () => {
-            if (!currentUserId) return; 
-            
+            if (!currentUserId) return;
+
             setIsLoading(true);
             try {
+                // 1. Fetch MEETINGS if we are on the Meetings or All Items tab
                 if (activeTabs === "Meetings" || activeTabs === "All Items") {
-                    const mRes = await fetchUserMeetingsHistory(currentUserId, { 
-                        type: meetingFilter, 
+                    const mRes = await fetchUserMeetingsHistory(currentUserId, {
+                        type: meetingFilter,
                         page: currentPage,
-                        limit: PAGE_LIMIT 
+                        limit: PAGE_LIMIT
                     });
                     setApiMeetings(mRes.items || mRes || []);
-                    
-                    if (activeTabs === "Meetings") setTotalItems(mRes.total || 0); 
+
+                    if (activeTabs === "Meetings") {
+                        setTotalItems(mRes.total || 0);
+                    }
                 }
 
+                // 2. Fetch COURSES/TRAINING if we are on those tabs or All Items
                 if (activeTabs === "Training" || activeTabs === "Courses" || activeTabs === "All Items") {
                     const cRes = await fetchAllCourses();
-                    setApiCoursesData(cRes.courses || []);
-                    
-                    if (activeTabs !== "Meetings") {
-                        setTotalItems(cRes.courses?.length || 0); 
+                    const coursesArray = cRes.courses || [];
+                    setApiCoursesData(coursesArray);
+
+                    // Update pagination based on exactly what tab we are looking at
+                    if (activeTabs === "Training") {
+                        const trainingCount = coursesArray.filter(c => c.content_mode === 'single_training').length;
+                        setTotalItems(trainingCount);
+                    } else if (activeTabs === "Courses") {
+                        const courseCount = coursesArray.filter(c => c.content_mode === 'course').length;
+                        setTotalItems(courseCount);
+                    } else if (activeTabs === "All Items") {
+                        // Add course count to the existing meeting count
+                        setTotalItems(prev => prev + coursesArray.length);
                     }
                 }
 
@@ -130,8 +144,8 @@ const Training = () => {
 
     // --- MEMO: Process, Format & Merge Data ---
     const displayData = useMemo(() => {
-        const formattedMeetings: DisplayItem[] = (apiMeetings || []).map(m =>({
-            id: m.meeting_id || Math.random().toString(),
+        const formattedMeetings: DisplayItem[] = (apiMeetings || []).map(m => ({
+            id: m.id || m.meeting_id || Math.random().toString(),
             type: "Meeting",
             title: m.title || "Untitled Meeting",
             series: m.course_title || "General Meeting",
@@ -164,8 +178,8 @@ const Training = () => {
                 status: c.status
             }));
 
-        let combinedItems: DisplayItem[] = [];  
-        
+        let combinedItems: DisplayItem[] = [];
+
         switch (activeTabs) {
             case "Meetings":
                 combinedItems = formattedMeetings;
@@ -207,7 +221,7 @@ const Training = () => {
     return (
         <div className="min-h-screen bg-slate-50 p-6 md:p-8">
             <div className="max-w-7xl mx-auto space-y-6">
-                
+
                 {/** Header Section (RESTORED TO ORIGINAL) */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -236,11 +250,10 @@ const Training = () => {
                                 setActiveTabs(tab.name);
                                 if (tab.name !== "Meetings") setMeetingFilter('all');
                             }}
-                            className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 border ${
-                                activeTabs === tab.name 
-                                    ? "bg-blue-600 text-white border-blue-600 shadow-md" 
+                            className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 border ${activeTabs === tab.name
+                                    ? "bg-blue-600 text-white border-blue-600 shadow-md"
                                     : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-sm"
-                            }`}
+                                }`}
                         >
                             <span className={activeTabs === tab.name ? "opacity-100" : "opacity-70 text-base"}>
                                 {tab.icon}
@@ -257,11 +270,10 @@ const Training = () => {
                             <button
                                 key={sub.value}
                                 onClick={() => setMeetingFilter(sub.value)}
-                                className={`px-4 py-1.5 text-sm font-semibold rounded-md transition-all ${
-                                    meetingFilter === sub.value 
-                                        ? "bg-slate-100 text-slate-900 shadow-sm" 
+                                className={`px-4 py-1.5 text-sm font-semibold rounded-md transition-all ${meetingFilter === sub.value
+                                        ? "bg-slate-100 text-slate-900 shadow-sm"
                                         : "text-slate-500 hover:text-slate-700 hover:bg-slate-50"
-                                }`}
+                                    }`}
                             >
                                 {sub.label}
                             </button>
@@ -277,116 +289,116 @@ const Training = () => {
                     </div>
                 ) : displayData.length > 0 ? (
                     <div className='space-y-6'>
-                    {displayData.map((group, groupIdx) => (
-                        <div key={groupIdx} className="space-y-4 pt-4">
-                            {/** Department Header */}
-                            <div className="flex items-center gap-3 border-b border-slate-200 pb-2">
-                                <span className="text-2xl">🧭</span>
-                                <h2 className="text-xl font-bold text-slate-900">{group.departmentName}</h2>
-                                <span className="text-sm font-medium text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
-                                    ({group.items.length} items)
-                                </span>
-                            </div>
+                        {displayData.map((group, groupIdx) => (
+                            <div key={groupIdx} className="space-y-4 pt-4">
+                                {/** Department Header */}
+                                <div className="flex items-center gap-3 border-b border-slate-200 pb-2">
+                                    <span className="text-2xl">🧭</span>
+                                    <h2 className="text-xl font-bold text-slate-900">{group.departmentName}</h2>
+                                    <span className="text-sm font-medium text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
+                                        ({group.items.length} items)
+                                    </span>
+                                </div>
 
-                            {/** Card Grid */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                {group.items.map((item) => (
-                                    <div key={item.id} className="bg-white rounded-xl p-5 shadow-sm border border-slate-200 hover:shadow-md transition-shadow relative group">
-                                        
-                                        {/** Optional Action Buttons (EDIT) **/}
-                                        {(item.type === "Training" || item.type === "Course") && (
-                                            <div className="absolute top-4 right-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                <button 
-                                                    onClick={() => navigate(`/training/edit/${item.id}`)}
-                                                    className="text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-blue-100"
-                                                >
-                                                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
-                                                    Edit
-                                                </button>
-                                            </div>
-                                        )}
+                                {/** Card Grid */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    {group.items.map((item) => (
+                                        <div key={item.id} className="bg-white rounded-xl p-5 shadow-sm border border-slate-200 hover:shadow-md transition-shadow relative group">
 
-                                        {/** Card Header */}
-                                        <div className="flex flex-col gap-1 mb-4 pr-16">
-                                            <div className="flex items-center gap-3">
-                                                <span className="text-2xl">
-                                                    {item.type === "Meeting" ? "📅" : item.type === "Course" ? "📖" : "🎯"}
-                                                </span>
-                                                <h3 className="text-lg font-bold text-slate-900 truncate" title={item.title}>
-                                                    {item.title}
-                                                </h3>
-                                            </div>
-                                            {item.type === "Meeting" && item.scheduled_at && (
-                                                <div className="text-xs font-semibold text-slate-500 ml-9">
-                                                    {new Date(item.scheduled_at).toLocaleString()}
+                                            {/** Optional Action Buttons (EDIT) **/}
+                                            {(item.type === "Training" || item.type === "Course") && (
+                                                <div className="absolute top-4 right-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                    <button
+                                                        onClick={() => navigate(`/training/edit/${item.id}`)}
+                                                        className="text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-blue-100"
+                                                    >
+                                                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                                                        Edit
+                                                    </button>
                                                 </div>
                                             )}
-                                        </div>
 
-                                        {/** Card Details */}
-                                        <div className="space-y-3">
-                                            <div className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 cursor-pointer font-medium">
-                                                <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477-4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
-                                                <span>{item.series}</span>
-                                            </div>
-                                            <div className="text-sm text-slate-600 flex justify-between">
-                                                <span><span>🧭 </span>{item.department}</span>
-                                                {item.status && (
-                                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${item.status === 'published' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
-                                                        {item.status}
+                                            {/** Card Header */}
+                                            <div className="flex flex-col gap-1 mb-4 pr-16">
+                                                <div className="flex items-center gap-3">
+                                                    <span className="text-2xl">
+                                                        {item.type === "Meeting" ? "📅" : item.type === "Course" ? "📖" : "🎯"}
                                                     </span>
+                                                    <h3 className="text-lg font-bold text-slate-900 truncate" title={item.title}>
+                                                        {item.title}
+                                                    </h3>
+                                                </div>
+                                                {item.type === "Meeting" && item.scheduled_at && (
+                                                    <div className="text-xs font-semibold text-slate-500 ml-9">
+                                                        {new Date(item.scheduled_at).toLocaleString()}
+                                                    </div>
                                                 )}
                                             </div>
-                                            {item.description && (
-                                                <p className="text-sm text-slate-600 line-clamp-2 mt-2">
-                                                    {item.description}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    ))}
 
-                    {/** Pagination Footer UI */}
-                    {totalItems > PAGE_LIMIT && (
-                        <div className="flex flex-col sm:flex-row items-center justify-between px-6 py-4 border-t border-slate-200 bg-white rounded-xl shadow-sm gap-4 mt-8">
-                            <div className="text-sm text-slate-600 text-center sm:text-left">
-                                Showing <span className="font-bold text-slate-900">{startItemIndex}</span> to{' '}
-                                <span className="font-bold text-slate-900">{endItemIndex}</span> of{' '}
-                                <span className="font-bold text-slate-900">{totalItems}</span> results
+                                            {/** Card Details */}
+                                            <div className="space-y-3">
+                                                <div className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 cursor-pointer font-medium">
+                                                    <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477-4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                                                    <span>{item.series}</span>
+                                                </div>
+                                                <div className="text-sm text-slate-600 flex justify-between">
+                                                    <span><span>🧭 </span>{item.department}</span>
+                                                    {item.status && (
+                                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${item.status === 'published' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+                                                            {item.status}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                {item.description && (
+                                                    <p className="text-sm text-slate-600 line-clamp-2 mt-2">
+                                                        {item.description}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
-                            <div className="flex items-center gap-2">
-                                <button
-                                    onClick={()=>setCurrentPage(prev=>Math.max(prev-1, 1))}
-                                    disabled={currentPage===1}
-                                    className="group flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
-                                >
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
-                                    <span>Previous</span>
-                                </button>
-                                <span className="hidden sm:inline-flex px-4 py-2 bg-slate-100 text-slate-600 text-sm font-semibold rounded-lg border border-slate-200">
+                        ))}
+
+                        {/** Pagination Footer UI */}
+                        {totalItems > PAGE_LIMIT && (
+                            <div className="flex flex-col sm:flex-row items-center justify-between px-6 py-4 border-t border-slate-200 bg-white rounded-xl shadow-sm gap-4 mt-8">
+                                <div className="text-sm text-slate-600 text-center sm:text-left">
+                                    Showing <span className="font-bold text-slate-900">{startItemIndex}</span> to{' '}
+                                    <span className="font-bold text-slate-900">{endItemIndex}</span> of{' '}
+                                    <span className="font-bold text-slate-900">{totalItems}</span> results
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                        disabled={currentPage === 1}
+                                        className="group flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+                                    >
+                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
+                                        <span>Previous</span>
+                                    </button>
+                                    <span className="hidden sm:inline-flex px-4 py-2 bg-slate-100 text-slate-600 text-sm font-semibold rounded-lg border border-slate-200">
                                         Page {currentPage} / {totalPages || 1}
-                                </span>
-                                <button
+                                    </span>
+                                    <button
                                         onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                                         disabled={currentPage >= totalPages}
                                         className="group flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
                                     >
                                         <span>Next</span>
                                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
-                                </button>   
+                                    </button>
+                                </div>
                             </div>
-                        </div>
-                    )}
+                        )}
                     </div>
                 ) : (
                     // Empty State
                     <div className="text-center py-20 bg-white rounded-xl border border-dashed border-slate-300">
                         <span className="text-4xl opacity-50">📂</span>
                         <h3 className="text-lg font-semibold text-slate-700 mt-4">
-                            No {activeTabs === "Meetings" && meetingFilter !== 'all' ? `${meetingFilter} ` : ""} 
+                            No {activeTabs === "Meetings" && meetingFilter !== 'all' ? `${meetingFilter} ` : ""}
                             {activeTabs === "All Items" ? "Data" : activeTabs} Found
                         </h3>
                         <p className="text-sm text-slate-500 mt-1">Try selecting a different filter or create a new item.</p>

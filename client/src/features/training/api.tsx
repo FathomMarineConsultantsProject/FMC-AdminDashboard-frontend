@@ -285,3 +285,25 @@ export const updateCourseOutline = async (courseId: string | number, payload: Co
         throw error;
     }
 };
+
+// Delete a specific content slot (and its media)
+export const deleteCourseContent = async (courseId: string, contentId: string) => {
+    const token = localStorage.getItem('token');
+    const response = await fetch(`https://fmc-lms-backend.vercel.app/api/courses/${courseId}/contents/${contentId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (!response.ok) throw new Error("Failed to delete content slot");
+    return response.json();
+};
+
+// Delete ONLY the physical media file attached to a slot
+export const deleteCourseMedia = async (courseId: string, contentId: string, mediaId: string) => {
+    const token = localStorage.getItem('token');
+    const response = await fetch(`https://fmc-lms-backend.vercel.app/api/courses/${courseId}/contents/${contentId}/media/${mediaId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (!response.ok) throw new Error("Failed to delete media file");
+    return response.json();
+};

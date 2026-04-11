@@ -1,31 +1,43 @@
 // src/features/training/components/EditCourseForm.tsx
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { updateCourseOutline } from '../api';
+import { updateCourseOutline, deleteCourseContent, deleteCourseMedia } from '../api'; // IMPORTED DELETES
 import { CoursePayload, CreatedContent } from '../types';
 
-const departmentList = ["Navigation", "Deck", "Engine", "Galley", "Shore", "Others"];
+const departmentList = ["All Departments", "Navigation", "Deck", "Engine", "Galley", "Shore"];
 
 interface Props {
     initialData: {
         id: string;
-        content_mode: string; // Used to identify if it's a single training
+        content_mode: string; 
         title: string;
         description: string;
         department: string;
         predefined_course_title: string | null;
-        contents: CreatedContent[];
+        contents: any[]; // using any temporarily to access nested media arrays if present
     };
+}
+
+interface UIFileSlot {
+    id?: string;
+    media_id?: string; // Tracks the physical file ID on the server
+    content_type: string;
+    uiTitle: string; 
+    content_description: string;
+    youtube_url?: string;
+}
+
+interface UIModule {
+    moduleTitle: string;
+    slots: UIFileSlot[];
 }
 
 const EditCourseForm: React.FC<Props> = ({ initialData }) => {
     const navigate = useNavigate();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    // Identify if this is a Single Training
     const isSingleTraining = initialData.content_mode === 'single_training';
 
-    // 1. Course Details State
     const [courseData, setCourseData] = useState({
         title: initialData.title || '',
         description: initialData.description || '',
@@ -33,34 +45,143 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
         predefinedCourseTitle: initialData.predefined_course_title || ''
     });
 
-    // 2. Content Slots State
-    const [contents, setContents] = useState<CreatedContent[]>(initialData.contents || []);
+    // --- REVERSE ENGINEER MODULES & EXTRACT MEDIA IDs ---
+    const initialModules = useMemo(() => {
+        const extractSlotData = (c: any): UIFileSlot => {
+            // Check if backend returns media inside an array or directly
+            const mediaId = c.media?.[0]?.id || c.media_id || undefined; 
+            
+            return {
+                id: c.id,
+                media_id: mediaId,
+                content_type: c.content_type,
+                uiTitle: c.content_title || '',
+                youtube_url: c.youtube_url || '',
+                content_description: c.content_description || ''
+            };
+        };
 
-    // --- HANDLERS ---
-    const handleContentChange = (index: number, field: keyof CreatedContent, value: string) => {
-        const updated = [...contents];
-        updated[index] = { ...updated[index], [field]: value };
-        setContents(updated);
+        if (isSingleTraining) {
+            return [{
+                moduleTitle: 'Training Media',
+                slots: initialData.contents.map(extractSlotData)
+            }];
+        }
+
+        const modsMap: Record<string, UIFileSlot[]> = {};
+        let fallbackCounter = 1;
+
+        initialData.contents.forEach((c) => {
+            const match = c.content_title?.match(/^\[(.*?)\]\s*-\s*(.*)$/);
+            let modTitle = `Module ${fallbackCounter}`;
+            let cleanSlotTitle = c.content_title || "";
+
+            if (match) {
+                modTitle = match[1];
+                cleanSlotTitle = match[2];
+            } else {
+                fallbackCounter++; 
+            }
+
+            if (!modsMap[modTitle]) modsMap[modTitle] = [];
+            
+            const slotData = extractSlotData(c);
+            slotData.uiTitle = cleanSlotTitle; // override with clean title
+            modsMap[modTitle].push(slotData);
+        });
+
+        const modsArray = Object.entries(modsMap).map(([title, slots]) => ({
+            moduleTitle: title,
+            slots
+        }));
+
+        return modsArray.length > 0 ? modsArray : [{ moduleTitle: 'Module 1', slots: [] }];
+    }, [initialData, isSingleTraining]);
+
+    const [modules, setModules] = useState<UIModule[]>(initialModules);
+
+    // --- STATE HANDLERS ---
+    const handleModuleTitleChange = (mIdx: number, val: string) => {
+        const updated = [...modules];
+        updated[mIdx].moduleTitle = val;
+        setModules(updated);
     };
 
-    const handleRemoveContent = (index: number) => {
-        if (window.confirm("Are you sure you want to remove this slot? You cannot undo this once saved.")) {
-            setContents(contents.filter((_, i) => i !== index));
+    const handleSlotChange = (mIdx: number, sIdx: number, field: keyof UIFileSlot, val: string) => {
+        const updated = [...modules];
+        updated[mIdx].slots[sIdx] = { ...updated[mIdx].slots[sIdx], [field]: val };
+        setModules(updated);
+    };
+
+    const addModule = () => {
+        setModules([...modules, { 
+            moduleTitle: `Module ${modules.length + 1}`, 
+            slots: [{ content_type: 'video_file', uiTitle: '', content_description: '', youtube_url: '' }] 
+        }]);
+    };
+
+    const addSlotToModule = (mIdx: number) => {
+        const updated = [...modules];
+        updated[mIdx].slots.push({ content_type: 'video_file', uiTitle: '', content_description: '', youtube_url: '' });
+        setModules(updated);
+    };
+
+    // --- LIVE API DELETION HANDLERS ---
+
+    const removeModule = async (mIdx: number) => {
+        if (window.confirm("Delete this entire module and all its files permanently?")) {
+            const mod = modules[mIdx];
+            try {
+                // Delete all slots in this module from backend first
+                const deletePromises = mod.slots
+                    .filter(slot => slot.id) // Only delete if it exists on server
+                    .map(slot => deleteCourseContent(initialData.id, slot.id!));
+                
+                await Promise.all(deletePromises);
+                
+                // Remove from UI
+                setModules(modules.filter((_, i) => i !== mIdx));
+            } catch (error) {
+                alert("Error: Failed to delete some items from the database.");
+            }
         }
     };
 
-    // NEW: Add an empty slot (Only available for Courses)
-    const addContentSlot = () => {
-        setContents([
-            ...contents, 
-            {
-                id: '', // Empty ID tells the backend this is a NEW insert!
-                course_id: initialData.id,
-                content_title: '',
-                content_description: '',
-                content_type: 'video_file'
+    const removeSlotFromModule = async (mIdx: number, sIdx: number) => {
+        const slot = modules[mIdx].slots[sIdx];
+        
+        if (window.confirm("Are you sure you want to permanently delete this file slot?")) {
+            try {
+                if (slot.id) {
+                    await deleteCourseContent(initialData.id, slot.id); // LIVE DELETE
+                }
+                const updated = [...modules];
+                updated[mIdx].slots = updated[mIdx].slots.filter((_, i) => i !== sIdx);
+                setModules(updated);
+            } catch (error) {
+                alert("Error: Failed to delete the slot from the server.");
             }
-        ]);
+        }
+    };
+
+    const removeServerMediaFile = async (mIdx: number, sIdx: number) => {
+        const slot = modules[mIdx].slots[sIdx];
+        
+        if (window.confirm("Permanently delete the attached physical file from the server?")) {
+            try {
+                if (slot.id && slot.media_id) {
+                    await deleteCourseMedia(initialData.id, slot.id, slot.media_id); // LIVE MEDIA DELETE
+                    
+                    // Clear the media ID so the UI updates
+                    const updated = [...modules];
+                    updated[mIdx].slots[sIdx].media_id = undefined;
+                    setModules(updated);
+                    alert("File deleted successfully!");
+                }
+            } catch (error) {
+                alert("Error: Failed to delete the media file from the server.");
+            }
+        }
     };
 
     // --- SUBMISSION ---
@@ -69,49 +190,67 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
         setIsSubmitting(true);
 
         try {
+            let sortCounter = 1;
+            const flatContentsForPayload: Array<{
+                id?: string;
+                content_title: string;
+                content_description: string;
+                content_type: string;
+                sort_order: number;
+                youtube_url?: string;
+            }> = [];
+
+            modules.forEach((mod) => {
+                mod.slots.forEach((slot) => {
+                    const isYoutube = slot.content_type === 'youtube';
+                    const finalTitle = isSingleTraining ? slot.uiTitle : `[${mod.moduleTitle}] - ${slot.uiTitle}`;
+                    
+                    flatContentsForPayload.push({
+                        id: slot.id || undefined,
+                        content_title: finalTitle,
+                        content_description: slot.content_description || "",
+                        content_type: slot.content_type,
+                        sort_order: sortCounter++,
+                        ...(isYoutube && { youtube_url: slot.youtube_url || undefined })
+                    });
+                });
+            });
+
             const payload: CoursePayload = {
                 title: courseData.title,
                 description: courseData.description,
                 department: courseData.department,
                 predefined_course_title: courseData.predefinedCourseTitle || null,
                 content_mode: initialData.content_mode,
-                
-                // Map the slots and pass the ID if it exists!
-                contents: contents.map((slot, index) => ({
-                    id: slot.id || undefined, // CRITICAL: Pass the ID for existing slots
-                    content_title: slot.content_title,
-                    content_description: slot.content_description || '',
-                    content_type: slot.content_type,
-                    sort_order: index + 1
-                })) 
+                contents: flatContentsForPayload
             };
 
             await updateCourseOutline(initialData.id, payload);
             alert("✅ Training content updated successfully!");
             navigate('/training'); 
         } catch (error) {
-            console.error(error);
-            alert("Failed to update training content.");
+            console.error("Update Error:", error);
+            alert("Failed to update training content. Please check the form data.");
         } finally {
             setIsSubmitting(false);
         }
     };
 
     return (
-        <form onSubmit={handleSaveChanges} className="space-y-6 animate-in fade-in">
+        <form onSubmit={handleSaveChanges} className="space-y-6 animate-in fade-in pb-10">
             {/* --- COURSE / TRAINING DETAILS --- */}
             <div className="p-6 border border-slate-200 rounded-xl bg-white space-y-4 shadow-sm">
                 <h2 className="font-bold text-lg border-b pb-2 text-slate-800">
-                    {isSingleTraining ? "Training Information" : "Course Information"}
+                    {isSingleTraining ? "Training Information" : "Course Details"}
                 </h2>
                 
                 <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">Title</label>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">Overall Title</label>
                     <input className="border border-slate-300 p-2.5 w-full rounded-lg outline-none focus:ring-2 focus:ring-blue-500" value={courseData.title} onChange={e => setCourseData({...courseData, title: e.target.value})} required />
                 </div>
                 
                 <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">Description</label>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">Overall Description</label>
                     <textarea className="border border-slate-300 p-2.5 w-full rounded-lg outline-none focus:ring-2 focus:ring-blue-500" value={courseData.description} onChange={e => setCourseData({...courseData, description: e.target.value})} rows={3} required />
                 </div>
                 
@@ -125,83 +264,156 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
                     </div>
                     <div>
                         <label className="block text-sm font-semibold text-slate-700 mb-1">Series</label>
-                        <select className="border border-slate-300 p-2.5 w-full rounded-lg bg-white outline-none focus:ring-2 focus:ring-blue-500" value={courseData.predefinedCourseTitle} onChange={e => setCourseData({...courseData, predefinedCourseTitle: e.target.value})}>
+                        <select className="border border-slate-300 p-2.5 w-full rounded-lg bg-white outline-none focus:ring-2 focus:ring-blue-500" value={courseData.predefinedCourseTitle || ''} onChange={e => setCourseData({...courseData, predefinedCourseTitle: e.target.value})}>
                             <option value="">Standalone (No Series)</option>
                             <option value="Ship Board Operation Series">Ship Board Operation Series</option>
-                            <option value="Safety Series">Safety Series</option>
+                            <option value="Dual Fuel Training">Dual Fuel Training</option>
+                            <option value="Ship Safety Series">Ship Safety Series</option>
+                            <option value="Personal Safety Series">Personal Safety Series</option>
+                            <option value="Environmental Protection Series">Environmental Protection Series</option>
+                            <option value="ISMS Series">ISMS Series</option>
                         </select>
                     </div>
                 </div>
             </div>
 
-            {/* --- CONTENT SLOTS --- */}
-            <div className="p-6 border border-slate-200 rounded-xl bg-white space-y-5 shadow-sm">
-                <h2 className="font-bold text-lg border-b pb-2 text-slate-800">
-                    {isSingleTraining ? "Training Media Details" : "Course Modules & Content"}
+            {/* --- NESTED CONTENT MODULES & FILES --- */}
+            <div className="space-y-6">
+                <h2 className="font-bold text-xl text-slate-800">
+                    {isSingleTraining ? "Attached Media Files" : "Course Modules"}
                 </h2>
-                
-                <div className="space-y-4">
-                    {contents.map((slot, idx) => {
-                        const isNew = !slot.id; // Check if this is a newly added slot
+
+                {modules.map((mod, mIdx) => (
+                    <div key={mIdx} className="p-6 border-2 border-slate-200 rounded-2xl bg-slate-50 shadow-sm relative space-y-5">
                         
-                        return (
-                            <div key={slot.id || idx} className={`p-4 border rounded-xl relative flex flex-col md:flex-row gap-4 ${isNew ? 'bg-blue-50 border-blue-200' : 'bg-slate-50 border-slate-200'}`}>
-                                
-                                {/* ONLY allow removal if it's NOT a single training */}
-                                {!isSingleTraining && (
-                                    <button type="button" onClick={() => handleRemoveContent(idx)} className="absolute top-2 right-2 md:relative md:top-0 md:right-0 text-slate-400 hover:text-red-500 font-bold px-2 shrink-0">
-                                        ✕
+                        {/* MODULE HEADER */}
+                        {!isSingleTraining && (
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-slate-200 pb-4">
+                                <div className="flex-1 w-full">
+                                    <label className="block text-xs font-bold text-blue-600 uppercase tracking-wider mb-1">Module {mIdx + 1} Name</label>
+                                    <input 
+                                        className="border border-slate-300 p-2.5 w-full md:w-2/3 rounded-lg font-bold text-slate-900 outline-none focus:ring-2 focus:ring-blue-500" 
+                                        value={mod.moduleTitle} 
+                                        onChange={e => handleModuleTitleChange(mIdx, e.target.value)} 
+                                        required 
+                                    />
+                                </div>
+                                {modules.length > 1 && (
+                                    <button type="button" onClick={() => removeModule(mIdx)} className="text-red-500 hover:bg-red-50 px-3 py-2 rounded-lg font-bold text-sm transition-colors border border-red-200 bg-white">
+                                        🗑️ Delete Module
                                     </button>
                                 )}
-
-                                <div className="shrink-0 pt-2">
-                                    <span className={`${isNew ? 'bg-blue-200 text-blue-800' : 'bg-slate-200 text-slate-600'} font-bold px-2.5 py-1 rounded text-xs uppercase`}>
-                                        {isSingleTraining ? "Media" : `Slot ${idx + 1}`} {isNew && "(New)"}
-                                    </span>
-                                </div>
-
-                                <div className="flex-1 space-y-3">
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        <div>
-                                            <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Title</label>
-                                            <input className="border border-slate-300 p-2.5 w-full rounded-lg text-sm outline-none focus:border-blue-500" value={slot.content_title} onChange={e => handleContentChange(idx, 'content_title', e.target.value)} required />
-                                        </div>
-                                        <div>
-                                            <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Content Type</label>
-                                            <select className="border border-slate-300 p-2.5 w-full rounded-lg bg-white text-sm outline-none focus:border-blue-500" value={slot.content_type} onChange={e => handleContentChange(idx, 'content_type', e.target.value)}>
-                                                <option value="video_file">🎬 Video File</option>
-                                                <option value="document">📄 PDF/Document</option>
-                                                <option value="ppt">📊 Presentation</option>
-                                                <option value="image">🖼️ Image</option>
-                                                <option value="youtube">🔗 YouTube / URL</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Description</label>
-                                        <textarea className="border border-slate-300 p-2 w-full rounded-lg text-sm outline-none focus:border-blue-500" value={slot.content_description || ''} onChange={e => handleContentChange(idx, 'content_description', e.target.value)} rows={1} />
-                                    </div>
-                                </div>
                             </div>
-                        );
-                    })}
-                </div>
+                        )}
 
-                {/* NEW: ONLY render the Add button if it is a Multi-Module Course */}
+                        {/* SLOTS INSIDE THE MODULE */}
+                        <div className="space-y-4">
+                            {mod.slots.map((slot, sIdx) => {
+                                const isNew = !slot.id; 
+                                return (
+                                    <div key={slot.id || sIdx} className="p-5 rounded-xl border border-slate-200 bg-white relative flex flex-col gap-4 shadow-sm">
+                                        
+                                        <div className="flex justify-between items-center pb-2 border-b border-slate-100">
+                                            <div className="flex items-center gap-3">
+                                                <span className={`${isNew ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'} font-bold px-3 py-1 rounded-md text-xs uppercase tracking-wider`}>
+                                                    {isSingleTraining ? "File" : `File ${sIdx + 1}`} {isNew && " (Unsaved)"}
+                                                </span>
+                                                
+                                                {/* NEW: SHOW IF A PHYSICAL FILE IS ATTACHED ON THE SERVER */}
+                                                {slot.media_id && (
+                                                    <span className="text-xs font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded">
+                                                        ✅ Server File Attached
+                                                    </span>
+                                                )}
+                                            </div>
+
+                                            <div className="flex items-center gap-3">
+                                                {/* DELETE PHYSICAL FILE BUTTON */}
+                                                {slot.media_id && (
+                                                    <button type="button" onClick={() => removeServerMediaFile(mIdx, sIdx)} className="text-red-500 hover:underline font-bold px-2 text-xs transition-colors">
+                                                        Delete Server File
+                                                    </button>
+                                                )}
+                                                
+                                                {/* DELETE ENTIRE SLOT BUTTON */}
+                                                {mod.slots.length > 1 && (
+                                                    <button type="button" onClick={() => removeSlotFromModule(mIdx, sIdx)} className="text-slate-400 hover:text-red-500 font-bold px-2 text-sm transition-colors border-l border-slate-300 pl-4">
+                                                        ✕ Remove Slot
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div>
+                                                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">File Title</label>
+                                                <input className="border border-slate-300 p-2.5 w-full rounded-lg text-sm outline-none focus:border-blue-500" value={slot.uiTitle} onChange={e => handleSlotChange(mIdx, sIdx, 'uiTitle', e.target.value)} placeholder="e.g. Intro Video" required />
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Content Type</label>
+                                                <select className="border border-slate-300 p-2.5 w-full rounded-lg bg-slate-50 text-sm outline-none focus:border-blue-500" value={slot.content_type} onChange={e => handleSlotChange(mIdx, sIdx, 'content_type', e.target.value)}>
+                                                    <option value="video_file">🎬 Video File</option>
+                                                    <option value="document">📄 Doc/PDF</option>
+                                                    <option value="ppt">📊 Presentation</option>
+                                                    <option value="image">🖼️ Image</option>
+                                                    <option value="youtube">🔗 YouTube / URL</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">File Description</label>
+                                            <textarea className="border border-slate-300 p-2.5 w-full rounded-lg text-sm outline-none focus:border-blue-500" value={slot.content_description} onChange={e => handleSlotChange(mIdx, sIdx, 'content_description', e.target.value)} placeholder="Briefly describe what this specific file contains..." rows={2} required />
+                                        </div>
+
+                                        {slot.content_type === 'youtube' && (
+                                            <div>
+                                                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">YouTube Link</label>
+                                                <div className="relative">
+                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔗</span>
+                                                    <input 
+                                                        type="url" 
+                                                        placeholder="https://youtu.be/..."
+                                                        className="border border-slate-300 p-2.5 pl-9 w-full rounded-lg text-sm outline-none focus:border-blue-500"
+                                                        value={slot.youtube_url || ''}
+                                                        onChange={e => handleSlotChange(mIdx, sIdx, 'youtube_url', e.target.value)}
+                                                        required
+                                                    />
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        <button 
+                            type="button" 
+                            onClick={() => addSlotToModule(mIdx)} 
+                            className="w-full py-3 border-2 border-dashed border-blue-300 text-blue-600 font-bold rounded-xl hover:bg-blue-50 transition-colors mt-2 text-sm"
+                        >
+                            + Add another file to {mod.moduleTitle || `Module ${mIdx + 1}`}
+                        </button>
+                    </div>
+                ))}
+
                 {!isSingleTraining && (
                     <button 
                         type="button" 
-                        onClick={addContentSlot} 
-                        className="w-full py-3.5 border-2 border-dashed border-slate-300 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-colors mt-2"
+                        onClick={addModule} 
+                        className="w-full py-4 border-2 border-dashed border-slate-400 text-slate-700 font-bold text-lg rounded-2xl hover:bg-slate-100 transition-colors shadow-sm"
                     >
-                        + Add New Content Slot
+                        ➕ Add New Module
                     </button>
                 )}
             </div>
 
-            <button type="submit" disabled={isSubmitting} className="w-full bg-blue-600 text-white font-bold py-4 rounded-xl disabled:opacity-50 hover:bg-blue-700 transition-colors shadow-md">
-                {isSubmitting ? "Saving Changes..." : "💾 Save Changes"}
-            </button>
+            <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-slate-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-50 flex justify-center">
+                <button type="submit" disabled={isSubmitting} className="w-full max-w-4xl bg-slate-900 text-white font-bold py-4 rounded-xl disabled:opacity-50 hover:bg-black transition-all shadow-lg flex justify-center items-center gap-2 text-lg tracking-wide">
+                    {isSubmitting ? <span className="animate-pulse">⏳ Saving Course...</span> : "💾 Save Changes"}
+                </button>
+            </div>
         </form>
     );
 };
