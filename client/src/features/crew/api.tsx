@@ -50,6 +50,7 @@ export const filterCrewData = async (payload: CrewSearchPayload): Promise<CrewLi
         const response = await api.post('/users/users/search', payload);
 
         return response.data;
+        
     } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
             throw new Error(error.response?.data?.error || "Filtering failed");

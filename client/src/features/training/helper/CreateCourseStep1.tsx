@@ -1,0 +1,250 @@
+// src/features/training/components/CreateCourseStep1.tsx
+import React, { useState } from 'react';
+import { createTrainingOutline } from '../api'; 
+import { CreatedContent } from '../types';
+
+const departmentList = ["All Departments", "Navigation", "Deck", "Engine", "Galley", "Shore"];
+
+interface UIFileSlot {
+    contentType: 'video_file' | 'ppt' | 'image' | 'document' | 'youtube';
+    slotTitle: string;        // Added slotTitle
+    slotDescription: string;  // Added slotDescription
+    url?: string; 
+}
+
+interface UIModule {
+    moduleTitle: string;
+    slots: UIFileSlot[];
+}
+
+interface Props {
+    onSuccess: (contents: CreatedContent[]) => void;
+}
+
+const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [courseData, setCourseData] = useState({ title: '', description: '', department: '', predefinedCourseTitle: '' });
+    
+    // Initialize with new empty title/description fields
+    const [modules, setModules] = useState<UIModule[]>([
+        { moduleTitle: '', slots: [{ contentType: 'video_file', slotTitle: '', slotDescription: '', url: '' }] }
+    ]);
+
+    const addModule = () => {
+        setModules([...modules, { moduleTitle: '', slots: [{ contentType: 'video_file', slotTitle: '', slotDescription: '', url: '' }] }]);
+    };
+    
+    const removeModule = (modIdx: number) => {
+        setModules(modules.filter((_, i) => i !== modIdx));
+    };
+    
+    const addSlotToModule = (modIdx: number) => {
+        const updated = [...modules];
+        updated[modIdx].slots.push({ contentType: 'video_file', slotTitle: '', slotDescription: '', url: '' });
+        setModules(updated);
+    };
+    
+    const removeSlotFromModule = (modIdx: number, slotIdx: number) => {
+        const updated = [...modules];
+        updated[modIdx].slots = updated[modIdx].slots.filter((_, i) => i !== slotIdx);
+        setModules(updated);
+    };
+
+    const handleSlotChange = (modIdx: number, slotIdx: number, field: keyof UIFileSlot, value: string) => {
+        const updated = [...modules];
+        updated[modIdx].slots[slotIdx] = { ...updated[modIdx].slots[slotIdx], [field]: value };
+        setModules(updated);
+    };
+
+    const handleCreateOutline = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsSubmitting(true);
+
+        try {
+            let sortCounter = 1;
+            
+            // Flatten modules and apply the "[Module Name] - [Slot Title]" formatting
+            const flatContents = modules.flatMap(mod => 
+                mod.slots.map(slot => {
+                    const isUrl = slot.contentType === 'youtube';
+                    return {
+                        content_title: `[${mod.moduleTitle}] - ${slot.slotTitle}`, // Formatted Title
+                        content_description: slot.slotDescription,                 // Specific Description
+                        content_type: slot.contentType,
+                        sort_order: sortCounter++,
+                        ...(isUrl && { youtube_url: slot.url || undefined })
+                    };
+                })
+            );
+
+            const payload = {
+                title: courseData.title,
+                description: courseData.description,
+                department: courseData.department,
+                predefined_course_title: courseData.predefinedCourseTitle || null,
+                content_mode: 'course',
+                contents: flatContents 
+            };
+            
+            const res = await createTrainingOutline(payload);
+            const createdCourseId = res?.course?.id;
+            const createdContents = res?.course?.contents || res?.data?.course?.contents || [];
+
+            if (createdContents.length > 0) {
+                onSuccess(createdContents); 
+            } else if (createdCourseId) {
+                alert("Course framework created, but there was an issue loading the upload screen. Please add the files from the dashboard.");
+                window.location.href = '/training'; 
+            } else {
+                throw new Error("Backend failed to return a valid course ID.");
+            }
+        } catch (error) {
+            console.error("Framework Error:", error);
+            alert("Failed to create course framework.");
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    return (
+        <form onSubmit={handleCreateOutline} className="space-y-6 animate-in fade-in pb-10">
+            {/* 1. COURSE DETAILS */}
+            <div className="p-6 border border-slate-200 rounded-xl bg-white space-y-4 shadow-sm">
+                <h2 className="font-bold text-lg border-b pb-2 text-slate-800">Course Information</h2>
+                
+                <div>
+                    <label className="text-sm font-bold text-slate-700">Course Title</label>
+                    <input className="border border-slate-300 p-2.5 w-full rounded-lg mt-1 outline-none focus:ring-2 focus:ring-blue-500" value={courseData.title} onChange={e => setCourseData({...courseData, title: e.target.value})} required />
+                </div>
+                
+                <div>
+                    <label className="text-sm font-bold text-slate-700">Course Description</label>
+                    <textarea className="border border-slate-300 p-2.5 w-full rounded-lg mt-1 outline-none focus:ring-2 focus:ring-blue-500" value={courseData.description} onChange={e => setCourseData({...courseData, description: e.target.value})} rows={3} required />
+                </div>
+                
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label className="text-sm font-bold text-slate-700">Department</label>
+                        <select className="border border-slate-300 p-2.5 w-full rounded-lg mt-1 bg-white outline-none focus:ring-2 focus:ring-blue-500" value={courseData.department} onChange={e => setCourseData({...courseData, department: e.target.value})} required>
+                            <option value="">Select Department</option>
+                            {departmentList.map(d => <option key={d} value={d}>{d}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label className="text-sm font-bold text-slate-700">Series (Optional)</label>
+                        <select className="border border-slate-300 p-2.5 w-full rounded-lg mt-1 bg-white outline-none focus:ring-2 focus:ring-blue-500" value={courseData.predefinedCourseTitle} onChange={e => setCourseData({...courseData, predefinedCourseTitle: e.target.value})}>
+                            <option value="">Standalone (No Series)</option>
+                            <option value="Ship Board Operation Series">Ship Board Operation Series</option>
+                            <option value="Dual Fuel Training">Dual Fuel Training</option>
+                            <option value="Ship Safety Series">Ship Safety Series</option>
+                            <option value="Personal Safety Series">Personal Safety Series</option>
+                            <option value="Environmental Protection Series">Environmental Protection Series</option>
+                            <option value="ISMS Series">ISMS Series</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            {/* 2. NESTED MODULES BUILDER */}
+            <div className="space-y-6">
+                {modules.map((mod, modIdx) => (
+                    <div key={modIdx} className="p-6 border-2 border-slate-200 rounded-2xl bg-slate-50 space-y-5 relative shadow-sm">
+                        
+                        <div className="flex justify-between items-center border-b border-slate-200 pb-3">
+                            <h3 className="font-bold text-slate-800 text-xl">Module {modIdx + 1}</h3>
+                            {modules.length > 1 && (
+                                <button type="button" onClick={() => removeModule(modIdx)} className="text-red-500 font-bold hover:bg-red-50 px-3 py-1.5 rounded-lg border border-red-200 bg-white transition-colors text-sm">
+                                    🗑️ Delete Module
+                                </button>
+                            )}
+                        </div>
+
+                        <div>
+                            <label className="text-sm font-bold text-slate-700">Module Name</label>
+                            <input className="border border-slate-300 p-2.5 w-full rounded-lg mt-1 outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g. Basic Navigation Concepts" value={mod.moduleTitle} onChange={e => {
+                                const updated = [...modules]; updated[modIdx].moduleTitle = e.target.value; setModules(updated);
+                            }} required />
+                        </div>
+
+                        <div className="space-y-4 pt-2">
+                            <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Media Files in this Module</h4>
+                            
+                            {mod.slots.map((slot, slotIdx) => (
+                                <div key={slotIdx} className="bg-white p-5 rounded-xl border border-slate-200 relative flex flex-col gap-4 shadow-sm">
+                                    
+                                    <div className="flex justify-between items-center border-b border-slate-100 pb-2">
+                                        <span className="bg-blue-100 text-blue-700 font-bold px-3 py-1 rounded-md text-xs uppercase tracking-wider">
+                                            File {slotIdx + 1}
+                                        </span>
+                                        {mod.slots.length > 1 && (
+                                            <button type="button" onClick={() => removeSlotFromModule(modIdx, slotIdx)} className="text-slate-400 hover:text-red-500 font-bold px-2 text-sm transition-colors">
+                                                ✕ Remove
+                                            </button>
+                                        )}
+                                    </div>
+                                    
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">File Title</label>
+                                            <input className="w-full border border-slate-300 p-2.5 rounded-lg mt-1 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g. Intro Video" value={slot.slotTitle} onChange={e => handleSlotChange(modIdx, slotIdx, 'slotTitle', e.target.value)} required />
+                                        </div>
+                                        <div>
+                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Content Type</label>
+                                            <select className="w-full border border-slate-300 p-2.5 rounded-lg mt-1 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-blue-500" value={slot.contentType} onChange={e => handleSlotChange(modIdx, slotIdx, 'contentType', e.target.value)}>
+                                                <option value="video_file">🎬 Video File</option>
+                                                <option value="document">📄 PDF/Document</option>
+                                                <option value="ppt">📊 Presentation</option>
+                                                <option value="image">🖼️ Image</option>
+                                                <option value="youtube">🔗 YouTube / URL</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">File Description</label>
+                                        <textarea className="w-full border border-slate-300 p-2.5 rounded-lg mt-1 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Briefly describe what this file contains..." value={slot.slotDescription} onChange={e => handleSlotChange(modIdx, slotIdx, 'slotDescription', e.target.value)} rows={2} required />
+                                    </div>
+
+                                    {/* DYNAMIC URL INPUT */}
+                                    {slot.contentType === 'youtube' && (
+                                        <div>
+                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">YouTube Link / URL</label>
+                                            <div className="relative mt-1">
+                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔗</span>
+                                                <input 
+                                                    type="url" 
+                                                    placeholder="https://youtube.com/watch?v=..." 
+                                                    className="w-full border border-slate-300 p-2.5 pl-10 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                                                    value={slot.url || ''}
+                                                    onChange={e => handleSlotChange(modIdx, slotIdx, 'url', e.target.value)}
+                                                    required
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                            
+                            <button type="button" onClick={() => addSlotToModule(modIdx)} className="w-full py-3 border-2 border-dashed border-blue-300 text-blue-600 font-bold rounded-xl hover:bg-blue-50 transition-colors mt-2 text-sm">
+                                + Add another file to {mod.moduleTitle || `Module ${modIdx + 1}`}
+                            </button>
+                        </div>
+                    </div>
+                ))}
+
+                <button type="button" onClick={addModule} className="w-full py-5 border-2 border-dashed border-slate-400 text-slate-700 font-bold text-lg rounded-2xl hover:bg-slate-100 transition-colors shadow-sm">
+                    ➕ Create New Module
+                </button>
+            </div>
+
+            {/* FIXED SUBMIT BUTTON */}
+            <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-slate-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-50 flex justify-center">
+                <button type="submit" disabled={isSubmitting} className="w-full max-w-4xl bg-slate-900 text-white font-bold py-4 rounded-xl disabled:opacity-50 hover:bg-black transition-all shadow-lg flex justify-center items-center text-lg tracking-wide">
+                    {isSubmitting ? <span className="animate-pulse">⏳ Generating Database Records...</span> : "Next: Upload Physical Files ➔"}
+                </button>
+            </div>
+        </form>
+    );
+};
+
+export default CreateCourseStep1;
