@@ -1,7 +1,7 @@
 
 import  { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { fetchCourseById, deleteCourse } from '../api'; // Added deleteCourse here!
+import { fetchCourseById, deleteCourse } from '../api';
 import EditCourseForm from '../helper/EditCourseForm';
 import { CreatedContent } from '../types';
 

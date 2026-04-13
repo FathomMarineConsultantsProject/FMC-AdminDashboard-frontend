@@ -1,3 +1,4 @@
+// src/features/training/components/EditCourseForm.tsx
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { updateCourseOutline, deleteCourseContent, deleteCourseMedia, uploadCourseMedia } from '../api'; 
@@ -56,6 +57,8 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
 
     // Track newly selected files for upload
     const [selectedFiles, setSelectedFiles] = useState<Record<string, File | null>>({});
+    // Track individual inline upload statuses
+    const [uploadStatuses, setUploadStatuses] = useState<Record<string, 'uploading' | 'success' | 'error'>>({});
 
     // --- REVERSE ENGINEER MODULES & EXTRACT MEDIA IDs ---
     const initialModules = useMemo(() => {
@@ -126,6 +129,12 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
 
     const handleFileChange = (mIdx: number, sIdx: number, file: File | null) => {
         setSelectedFiles(prev => ({ ...prev, [`${mIdx}-${sIdx}`]: file }));
+        // Reset status when they pick a new file
+        if (file) {
+            const updatedStatuses = { ...uploadStatuses };
+            delete updatedStatuses[`${mIdx}-${sIdx}`];
+            setUploadStatuses(updatedStatuses);
+        }
     };
 
     const addModule = () => {
@@ -141,8 +150,38 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
         setModules(updated);
     };
 
-    // --- LIVE API DELETION HANDLERS ---
+    // --- INLINE MEDIA UPLOAD ---
+    const handleInlineUpload = async (mIdx: number, sIdx: number) => {
+        const slot = modules[mIdx].slots[sIdx];
+        const file = selectedFiles[`${mIdx}-${sIdx}`];
+        
+        if (!slot.id || !file) return; // Cannot upload inline if the slot hasn't been saved to DB yet
 
+        setUploadStatuses(prev => ({ ...prev, [`${mIdx}-${sIdx}`]: 'uploading' }));
+        
+        try {
+            await uploadCourseMedia(initialData.id, slot.id, [file]);
+            
+            setUploadStatuses(prev => ({ ...prev, [`${mIdx}-${sIdx}`]: 'success' }));
+            
+            // Clear the selected file and spoof a media_id so the UI shows "Server File Attached"
+            const updated = [...modules];
+            updated[mIdx].slots[sIdx].media_id = "newly_uploaded";
+            setModules(updated);
+            
+            const newFiles = { ...selectedFiles };
+            delete newFiles[`${mIdx}-${sIdx}`];
+            setSelectedFiles(newFiles);
+            
+            alert("✅ File uploaded successfully!");
+        } catch (error) {
+            console.error(error);
+            setUploadStatuses(prev => ({ ...prev, [`${mIdx}-${sIdx}`]: 'error' }));
+            alert("Error: Failed to upload file.");
+        }
+    };
+
+    // --- LIVE API DELETION HANDLERS ---
     const removeModule = async (mIdx: number) => {
         if (window.confirm("Delete this entire module and all its files permanently?")) {
             const mod = modules[mIdx];
@@ -188,14 +227,13 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
         
         if (window.confirm("Permanently delete the attached physical file from the server?")) {
             try {
-                if (slot.id && slot.media_id) {
+                if (slot.id && slot.media_id && slot.media_id !== "newly_uploaded") {
                     await deleteCourseMedia(initialData.id, slot.id, slot.media_id); 
-                    
-                    const updated = [...modules];
-                    updated[mIdx].slots[sIdx].media_id = undefined;
-                    setModules(updated);
-                    alert("File deleted successfully!");
                 }
+                const updated = [...modules];
+                updated[mIdx].slots[sIdx].media_id = undefined;
+                setModules(updated);
+                alert("File deleted successfully!");
             } catch (error) {
                 console.error(error);
                 alert("Error: Failed to delete the media file from the server.");
@@ -203,7 +241,7 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
         }
     };
 
-    // --- SUBMISSION ---
+    // --- MAIN SUBMISSION ---
     const handleSaveChanges = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsSubmitting(true);
@@ -234,7 +272,10 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
                         ...(isYoutube && { youtube_url: slot.youtube_url || undefined })
                     });
 
-                    fileMapping.push({ contentIndex: flatContentsForPayload.length - 1, mIdx, sIdx });
+                    // Only map if there is a pending file that hasn't been inline-uploaded
+                    if (selectedFiles[`${mIdx}-${sIdx}`]) {
+                        fileMapping.push({ contentIndex: flatContentsForPayload.length - 1, mIdx, sIdx });
+                    }
                 });
             });
 
@@ -250,31 +291,33 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
             const res = await updateCourseOutline(initialData.id, payload);
             const updatedContents = res?.course?.contents || res?.data?.course?.contents || flatContentsForPayload;
 
-            // Upload newly selected files
-            const uploadPromises = fileMapping.map(async (mapping) => {
-                const file = selectedFiles[`${mapping.mIdx}-${mapping.sIdx}`];
-                if (!file) return;
+            // Upload any files attached to *brand new* slots that couldn't be inline uploaded
+            if (fileMapping.length > 0) {
+                const uploadPromises = fileMapping.map(async (mapping) => {
+                    const file = selectedFiles[`${mapping.mIdx}-${mapping.sIdx}`];
+                    if (!file) return;
 
-                const contentId = updatedContents[mapping.contentIndex]?.id;
-                if (contentId) {
-                    await uploadCourseMedia(initialData.id, contentId, [file]);
-                }
-            });
+                    const contentId = updatedContents[mapping.contentIndex]?.id;
+                    if (contentId) {
+                        await uploadCourseMedia(initialData.id, contentId, [file]);
+                    }
+                });
 
-            await Promise.all(uploadPromises);
+                await Promise.all(uploadPromises);
+            }
 
             alert("✅ Training content and media updated successfully!");
             navigate('/training'); 
         } catch (error) {
             console.error("Update Error:", error);
-            alert("Failed to update training content. Training can have only 1 file. Please create the course");
+            alert("Failed to update training content. Please check the network tab.");
         } finally {
             setIsSubmitting(false);
         }
     };
 
     return (
-        <form onSubmit={handleSaveChanges} className="space-y-6 animate-in fade-in pb-10">
+        <form onSubmit={handleSaveChanges} className="space-y-6 animate-in fade-in pb-20">
             {/* --- COURSE / TRAINING DETAILS --- */}
             <div className="p-6 border border-slate-200 rounded-xl bg-white space-y-4 shadow-sm">
                 <h2 className="font-bold text-lg border-b pb-2 text-slate-800">
@@ -347,6 +390,10 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
                         <div className="space-y-4">
                             {mod.slots.map((slot, sIdx) => {
                                 const isNew = !slot.id; 
+                                const fileKey = `${mIdx}-${sIdx}`;
+                                const hasPendingFile = !!selectedFiles[fileKey];
+                                const uploadStatus = uploadStatuses[fileKey];
+
                                 return (
                                     <div key={slot.id || sIdx} className="p-5 rounded-xl border border-slate-200 bg-white relative flex flex-col gap-4 shadow-sm">
                                         
@@ -423,13 +470,37 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
                                         ) : (
                                             <div className="pt-2 border-t border-slate-100">
                                                 <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">
-                                                    {slot.media_id ? "Replace Server File (Select to overwrite)" : "Upload File"}
+                                                    {slot.media_id ? "Replace Server File" : "Select Physical File"}
                                                 </label>
-                                                <input 
-                                                    type="file" 
-                                                    onChange={e => handleFileChange(mIdx, sIdx, e.target.files?.[0] || null)}
-                                                    className="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer border border-slate-300 rounded-lg p-1 bg-slate-50"
-                                                />
+                                                <div className="flex flex-col sm:flex-row gap-3 items-start">
+                                                    <input 
+                                                        type="file" 
+                                                        onChange={e => handleFileChange(mIdx, sIdx, e.target.files?.[0] || null)}
+                                                        className="flex-1 w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer border border-slate-300 rounded-lg p-1 bg-slate-50"
+                                                    />
+                                                    
+                                                    {/* INLINE UPLOAD BUTTON - Only show if slot is saved in DB and a file is selected */}
+                                                    {!isNew && hasPendingFile && (
+                                                        <button 
+                                                            type="button"
+                                                            onClick={() => handleInlineUpload(mIdx, sIdx)}
+                                                            disabled={uploadStatus === 'uploading'}
+                                                            className="bg-blue-600 text-white font-bold py-2 px-5 rounded-lg hover:bg-blue-700 disabled:opacity-50 text-sm shadow-sm transition-colors w-full sm:w-auto whitespace-nowrap"
+                                                        >
+                                                            {uploadStatus === 'uploading' ? '⏳ Uploading...' : '⬆️ Upload Now'}
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                
+                                                {/* WARNING FOR NEW SLOTS */}
+                                                {isNew && hasPendingFile && (
+                                                    <p className="text-xs font-bold text-amber-600 mt-2">
+                                                        * This file will upload automatically when you click "Save Changes & Upload" below.
+                                                    </p>
+                                                )}
+                                                {uploadStatus === 'error' && (
+                                                    <p className="text-xs font-bold text-red-600 mt-2">❌ Upload failed. Please try again.</p>
+                                                )}
                                             </div>
                                         )}
                                     </div>
@@ -460,7 +531,7 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
 
             <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-slate-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-50 flex justify-center">
                 <button type="submit" disabled={isSubmitting} className="w-full max-w-4xl bg-slate-900 text-white font-bold py-4 rounded-xl disabled:opacity-50 hover:bg-black transition-all shadow-lg flex justify-center items-center gap-2 text-lg tracking-wide">
-                    {isSubmitting ? <span className="animate-pulse">⏳ Saving Course & Uploading...</span> : "💾 Save Changes & Upload"}
+                    {isSubmitting ? <span className="animate-pulse">⏳ Saving Course & Remaining Files...</span> : "💾 Save Changes & Upload"}
                 </button>
             </div>
         </form>
