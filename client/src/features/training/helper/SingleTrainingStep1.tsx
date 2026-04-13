@@ -3,10 +3,10 @@ import React, { useState } from 'react';
 import { createTrainingOutline } from '../api';
 import { CoursePayload } from '../types';
 
-const departmentList = ["Navigation", "Deck", "Engine", "Galley", "Shore", "All Departments"];
+const departmentList = [ "All Departments","Navigation", "Deck", "Engine", "Galley", "Shore"];
 
 interface Props {
-    onSuccess: (courseId: string, contentId: string, title: string, contentType: string) => void;
+    onSuccess: (courseId: string, contentId: string, title: string, description: string, contentType: string) => void;
 }
 
 const SingleTrainingStep1: React.FC<Props> = ({ onSuccess }) => {
@@ -63,7 +63,8 @@ const SingleTrainingStep1: React.FC<Props> = ({ onSuccess }) => {
             
             if (createdCourseId && createdContentId) {
                 // Success! Both IDs generated. Move to Step 2.
-                onSuccess(createdCourseId, createdContentId, formData.fileTitle, formData.contentType);
+                onSuccess(createdCourseId, createdContentId, formData.fileTitle, formData.fileDescription, formData.contentType);
+
             } else if (createdCourseId) {
                 // Warning: Course created, but contents array failed to generate.
                 alert("Training framework created, but there was an issue loading the upload screen. Please edit it from the dashboard.");
@@ -88,12 +89,12 @@ const SingleTrainingStep1: React.FC<Props> = ({ onSuccess }) => {
                 <h3 className="font-bold text-lg text-slate-800 border-b pb-2">Training Information</h3>
                 
                 <div>
-                    <label className="text-sm font-bold text-slate-700">Overall Training Title</label>
+                    <label className="text-sm font-bold text-slate-700">Training Title</label>
                     <input className="w-full border border-slate-300 p-2.5 rounded-lg mt-1 outline-none focus:ring-2 focus:ring-blue-500" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} required />
                 </div>
                 
                 <div>
-                    <label className="text-sm font-bold text-slate-700">Overall Description</label>
+                    <label className="text-sm font-bold text-slate-700">Training Description</label>
                     <textarea className="w-full border border-slate-300 p-2.5 rounded-lg mt-1 outline-none focus:ring-2 focus:ring-blue-500" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} rows={3} required />
                 </div>
                 

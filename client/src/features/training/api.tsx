@@ -307,3 +307,14 @@ export const deleteCourseMedia = async (courseId: string, contentId: string, med
     if (!response.ok) throw new Error("Failed to delete media file");
     return response.json();
 };
+
+// Delete the entire course/training
+export const deleteCourse = async (courseId: string) => {
+    const token = localStorage.getItem('token');
+    const response = await fetch(`https://fmc-lms-backend.vercel.app/api/courses/${courseId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (!response.ok) throw new Error("Failed to delete the course");
+    return response.json();
+};

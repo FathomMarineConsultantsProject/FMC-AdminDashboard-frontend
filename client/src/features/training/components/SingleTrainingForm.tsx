@@ -1,4 +1,4 @@
-// src/features/training/pages/SingleTrainingForm.tsx
+
 import  { useState } from 'react';
 import SingleTrainingStep1 from '../helper/SingleTrainingStep1';
 import SingleTrainingStep2 from '../helper/SingleTrainingStep2';
@@ -7,10 +7,10 @@ const SingleTrainingForm = () => {
     const [step, setStep] = useState<1 | 2>(1);
     
     // Updated to hold BOTH courseId and contentId
-    const [trainingInfo, setTrainingInfo] = useState<{ courseId: string, contentId: string, title: string, contentType: string } | null>(null);
+    const [trainingInfo, setTrainingInfo] = useState<{ courseId: string, contentId: string, title: string,description: string, contentType: string } | null>(null);
 
-    const handleStep1Success = (courseId: string, contentId: string, title: string, contentType: string) => {
-        setTrainingInfo({ courseId, contentId, title, contentType });
+    const handleStep1Success = (courseId: string, contentId: string, title: string, description: string, contentType: string) => {
+        setTrainingInfo({ courseId, contentId, title, description, contentType });
         setStep(2);
     };
 
@@ -32,7 +32,8 @@ const SingleTrainingForm = () => {
                 <SingleTrainingStep2 
                     courseId={trainingInfo.courseId} 
                     contentId={trainingInfo.contentId} 
-                    title={trainingInfo.title} 
+                    title={trainingInfo.title}
+                    description={trainingInfo.description} 
                     contentType={trainingInfo.contentType} 
                 />
             )}

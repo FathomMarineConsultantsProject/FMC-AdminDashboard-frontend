@@ -1,10 +1,19 @@
-// src/features/training/components/EditCourseForm.tsx
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { updateCourseOutline, deleteCourseContent, deleteCourseMedia } from '../api'; // IMPORTED DELETES
-import { CoursePayload, CreatedContent } from '../types';
+import { updateCourseOutline, deleteCourseContent, deleteCourseMedia, uploadCourseMedia } from '../api'; 
+import { CoursePayload } from '../types';
 
 const departmentList = ["All Departments", "Navigation", "Deck", "Engine", "Galley", "Shore"];
+
+interface RawBackendContent {
+    id: string;
+    content_type: string;
+    content_title: string;
+    content_description?: string;
+    youtube_url?: string | null;
+    media_id?: string;
+    media?: Array<{ id: string }>;
+}
 
 interface Props {
     initialData: {
@@ -14,13 +23,13 @@ interface Props {
         description: string;
         department: string;
         predefined_course_title: string | null;
-        contents: any[]; // using any temporarily to access nested media arrays if present
+        contents: RawBackendContent[]; 
     };
 }
 
 interface UIFileSlot {
     id?: string;
-    media_id?: string; // Tracks the physical file ID on the server
+    media_id?: string; 
     content_type: string;
     uiTitle: string; 
     content_description: string;
@@ -45,10 +54,12 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
         predefinedCourseTitle: initialData.predefined_course_title || ''
     });
 
+    // Track newly selected files for upload
+    const [selectedFiles, setSelectedFiles] = useState<Record<string, File | null>>({});
+
     // --- REVERSE ENGINEER MODULES & EXTRACT MEDIA IDs ---
     const initialModules = useMemo(() => {
-        const extractSlotData = (c: any): UIFileSlot => {
-            // Check if backend returns media inside an array or directly
+        const extractSlotData = (c: RawBackendContent): UIFileSlot => {
             const mediaId = c.media?.[0]?.id || c.media_id || undefined; 
             
             return {
@@ -86,7 +97,7 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
             if (!modsMap[modTitle]) modsMap[modTitle] = [];
             
             const slotData = extractSlotData(c);
-            slotData.uiTitle = cleanSlotTitle; // override with clean title
+            slotData.uiTitle = cleanSlotTitle; 
             modsMap[modTitle].push(slotData);
         });
 
@@ -113,6 +124,10 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
         setModules(updated);
     };
 
+    const handleFileChange = (mIdx: number, sIdx: number, file: File | null) => {
+        setSelectedFiles(prev => ({ ...prev, [`${mIdx}-${sIdx}`]: file }));
+    };
+
     const addModule = () => {
         setModules([...modules, { 
             moduleTitle: `Module ${modules.length + 1}`, 
@@ -132,16 +147,14 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
         if (window.confirm("Delete this entire module and all its files permanently?")) {
             const mod = modules[mIdx];
             try {
-                // Delete all slots in this module from backend first
                 const deletePromises = mod.slots
-                    .filter(slot => slot.id) // Only delete if it exists on server
+                    .filter(slot => slot.id) 
                     .map(slot => deleteCourseContent(initialData.id, slot.id!));
                 
                 await Promise.all(deletePromises);
-                
-                // Remove from UI
                 setModules(modules.filter((_, i) => i !== mIdx));
             } catch (error) {
+                console.error(error);
                 alert("Error: Failed to delete some items from the database.");
             }
         }
@@ -153,12 +166,18 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
         if (window.confirm("Are you sure you want to permanently delete this file slot?")) {
             try {
                 if (slot.id) {
-                    await deleteCourseContent(initialData.id, slot.id); // LIVE DELETE
+                    await deleteCourseContent(initialData.id, slot.id); 
                 }
                 const updated = [...modules];
                 updated[mIdx].slots = updated[mIdx].slots.filter((_, i) => i !== sIdx);
                 setModules(updated);
+                
+                // Clear any pending file uploads for this slot
+                const newFiles = { ...selectedFiles };
+                delete newFiles[`${mIdx}-${sIdx}`];
+                setSelectedFiles(newFiles);
             } catch (error) {
+                console.error(error);
                 alert("Error: Failed to delete the slot from the server.");
             }
         }
@@ -170,15 +189,15 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
         if (window.confirm("Permanently delete the attached physical file from the server?")) {
             try {
                 if (slot.id && slot.media_id) {
-                    await deleteCourseMedia(initialData.id, slot.id, slot.media_id); // LIVE MEDIA DELETE
+                    await deleteCourseMedia(initialData.id, slot.id, slot.media_id); 
                     
-                    // Clear the media ID so the UI updates
                     const updated = [...modules];
                     updated[mIdx].slots[sIdx].media_id = undefined;
                     setModules(updated);
                     alert("File deleted successfully!");
                 }
             } catch (error) {
+                console.error(error);
                 alert("Error: Failed to delete the media file from the server.");
             }
         }
@@ -199,9 +218,10 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
                 sort_order: number;
                 youtube_url?: string;
             }> = [];
+            const fileMapping: { contentIndex: number, mIdx: number, sIdx: number }[] = [];
 
-            modules.forEach((mod) => {
-                mod.slots.forEach((slot) => {
+            modules.forEach((mod, mIdx) => {
+                mod.slots.forEach((slot, sIdx) => {
                     const isYoutube = slot.content_type === 'youtube';
                     const finalTitle = isSingleTraining ? slot.uiTitle : `[${mod.moduleTitle}] - ${slot.uiTitle}`;
                     
@@ -213,6 +233,8 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
                         sort_order: sortCounter++,
                         ...(isYoutube && { youtube_url: slot.youtube_url || undefined })
                     });
+
+                    fileMapping.push({ contentIndex: flatContentsForPayload.length - 1, mIdx, sIdx });
                 });
             });
 
@@ -225,12 +247,27 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
                 contents: flatContentsForPayload
             };
 
-            await updateCourseOutline(initialData.id, payload);
-            alert("✅ Training content updated successfully!");
+            const res = await updateCourseOutline(initialData.id, payload);
+            const updatedContents = res?.course?.contents || res?.data?.course?.contents || flatContentsForPayload;
+
+            // Upload newly selected files
+            const uploadPromises = fileMapping.map(async (mapping) => {
+                const file = selectedFiles[`${mapping.mIdx}-${mapping.sIdx}`];
+                if (!file) return;
+
+                const contentId = updatedContents[mapping.contentIndex]?.id;
+                if (contentId) {
+                    await uploadCourseMedia(initialData.id, contentId, [file]);
+                }
+            });
+
+            await Promise.all(uploadPromises);
+
+            alert("✅ Training content and media updated successfully!");
             navigate('/training'); 
         } catch (error) {
             console.error("Update Error:", error);
-            alert("Failed to update training content. Please check the form data.");
+            alert("Failed to update training content. Training can have only 1 file. Please create the course");
         } finally {
             setIsSubmitting(false);
         }
@@ -319,7 +356,7 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
                                                     {isSingleTraining ? "File" : `File ${sIdx + 1}`} {isNew && " (Unsaved)"}
                                                 </span>
                                                 
-                                                {/* NEW: SHOW IF A PHYSICAL FILE IS ATTACHED ON THE SERVER */}
+                                                {/* SHOW IF A PHYSICAL FILE IS ATTACHED ON THE SERVER */}
                                                 {slot.media_id && (
                                                     <span className="text-xs font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded">
                                                         ✅ Server File Attached
@@ -367,7 +404,8 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
                                             <textarea className="border border-slate-300 p-2.5 w-full rounded-lg text-sm outline-none focus:border-blue-500" value={slot.content_description} onChange={e => handleSlotChange(mIdx, sIdx, 'content_description', e.target.value)} placeholder="Briefly describe what this specific file contains..." rows={2} required />
                                         </div>
 
-                                        {slot.content_type === 'youtube' && (
+                                        {/* FILE UPLOAD OR YOUTUBE URL */}
+                                        {slot.content_type === 'youtube' ? (
                                             <div>
                                                 <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">YouTube Link</label>
                                                 <div className="relative">
@@ -381,6 +419,17 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
                                                         required
                                                     />
                                                 </div>
+                                            </div>
+                                        ) : (
+                                            <div className="pt-2 border-t border-slate-100">
+                                                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">
+                                                    {slot.media_id ? "Replace Server File (Select to overwrite)" : "Upload File"}
+                                                </label>
+                                                <input 
+                                                    type="file" 
+                                                    onChange={e => handleFileChange(mIdx, sIdx, e.target.files?.[0] || null)}
+                                                    className="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer border border-slate-300 rounded-lg p-1 bg-slate-50"
+                                                />
                                             </div>
                                         )}
                                     </div>
@@ -411,7 +460,7 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
 
             <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-slate-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-50 flex justify-center">
                 <button type="submit" disabled={isSubmitting} className="w-full max-w-4xl bg-slate-900 text-white font-bold py-4 rounded-xl disabled:opacity-50 hover:bg-black transition-all shadow-lg flex justify-center items-center gap-2 text-lg tracking-wide">
-                    {isSubmitting ? <span className="animate-pulse">⏳ Saving Course...</span> : "💾 Save Changes"}
+                    {isSubmitting ? <span className="animate-pulse">⏳ Saving Course & Uploading...</span> : "💾 Save Changes & Upload"}
                 </button>
             </div>
         </form>
