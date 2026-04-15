@@ -303,13 +303,27 @@ const Training = () => {
                                 {/** Card Grid */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                     {group.items.map((item) => (
-                                        <div key={item.id} className="bg-white rounded-xl p-5 shadow-sm border border-slate-200 hover:shadow-md transition-shadow relative group">
+                                        <div 
+                                            key={item.id} 
+                                            onClick={() => {
+                                                // Only navigate if it's a Training or Course
+                                                if (item.type === "Training" || item.type === "Course") {
+                                                    navigate(`/training/view/${item.id}`);
+                                                }
+                                            }}
+                                            className={`bg-white rounded-xl p-5 shadow-sm border border-slate-200 hover:shadow-md transition-shadow relative group ${
+                                                item.type === "Training" || item.type === "Course" ? "cursor-pointer hover:border-blue-300" : ""
+                                            }`}
+                                        >
 
                                             {/** Optional Action Buttons (EDIT) **/}
                                             {(item.type === "Training" || item.type === "Course") && (
                                                 <div className="absolute top-4 right-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                                     <button
-                                                        onClick={() => navigate(`/training/edit/${item.id}`)}
+                                                        onClick={(e) => {
+                                                            e.stopPropagation(); // VERY IMPORTANT: Stops the card click event from firing!
+                                                            navigate(`/training/edit/${item.id}`);
+                                                        }}
                                                         className="text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-blue-100"
                                                     >
                                                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
@@ -317,7 +331,7 @@ const Training = () => {
                                                     </button>
                                                 </div>
                                             )}
-
+                                            
                                             {/** Card Header */}
                                             <div className="flex flex-col gap-1 mb-4 pr-16">
                                                 <div className="flex items-center gap-3">

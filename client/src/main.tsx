@@ -28,7 +28,7 @@ import Training from './pages/Training.tsx';
 import CreateMeeting from './features/training/components/CreateMeeting.tsx';
 import CreateTraining from './features/training/components/CreateTraining.tsx';
 import EditCourse from './features/training/components/EditCourse.tsx';
-
+import TrainingViewer from './features/training/components/TrainingViewer.tsx';
 
 
 
@@ -53,6 +53,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path='training/createMeeting' element={<CreateMeeting/>}/>
             <Route path='training/createTraining' element={<CreateTraining/>}/>
             <Route path='training/edit/:id' element={<EditCourse/>}/>
+            <Route path='training/view/:id' element={<TrainingViewer/>}/>
 
             <Route path='assessment' element={<Assessment/>}/>
             <Route path='certificates' element={<Certificates/>}/>

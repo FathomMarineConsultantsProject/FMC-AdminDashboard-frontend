@@ -124,4 +124,16 @@ export interface FetchCoursesResponse {
     courses: CourseSummary[];
 }
 
-// Update this interface in your types.ts
+export interface RawBackendContent {
+    id: string;
+    content_type: string;
+    content_title: string;
+    content_description?: string;
+    youtube_url?: string | null;
+    media_id?: string;
+    media?: Array<{ 
+        id: string;
+        file_url?: string;
+        file_path?: string;
+    }>;
+}

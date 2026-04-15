@@ -268,6 +268,7 @@ export const fetchAllCourses = async(): Promise<FetchCoursesResponse> => {
 export const fetchCourseById = async (courseId: string | number) => {
     try {
         const response = await api.get(`/api/courses/${courseId}`);
+        console.log("Course data: ", response);
         return response.data;
     } catch (error) {
         console.error("Error fetching course:", error);
