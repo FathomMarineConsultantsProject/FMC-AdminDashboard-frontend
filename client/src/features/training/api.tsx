@@ -335,3 +335,25 @@ export const fetchMediaSignedUrl = async(mediaFileId: string)=>{
         throw error;
     }
 }
+
+// POST -  Mark course as completed
+export const markCourseCompletionStatus = async(courseId: string)=>{
+    try {
+        const response = await api.post(`/api/courses/${courseId}/complete`);
+        return response.data;
+    } catch (error) {
+        console.error("Error making the course complete ", error);
+        throw error;
+    }
+}
+
+//GET - Check if course is complete
+export const getCourseCompletionStatus = async(courseId: string)=>{
+    try {
+        const response = await api.get(`/api/courses/${courseId}/completion-status`);
+        return response.data;
+    } catch (error) {
+        console.error("Error marking course complete: ", error);
+        throw error;
+    }
+}

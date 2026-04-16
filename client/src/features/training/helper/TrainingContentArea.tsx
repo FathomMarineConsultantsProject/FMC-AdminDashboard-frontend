@@ -132,13 +132,14 @@ const TrainingContentArea: React.FC<ContentAreaProps> = ({ activeContent }) => {
     return (
         <div className="flex-1 overflow-y-auto p-6 md:p-10 bg-slate-100">
             <div className="max-w-5xl mx-auto space-y-6">
+                {renderMedia()}
                 <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200">
                     <h1 className="text-2xl font-bold text-slate-800 mb-2">{displayTitle}</h1>
                     {activeContent.content_description && (
                         <p className="text-slate-600 leading-relaxed">{activeContent.content_description}</p>
                     )}
                 </div>
-                {renderMedia()}
+                
             </div>
         </div>
     );
