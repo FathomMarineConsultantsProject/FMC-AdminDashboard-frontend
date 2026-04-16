@@ -319,3 +319,19 @@ export const deleteCourse = async (courseId: string) => {
     if (!response.ok) throw new Error("Failed to delete the course");
     return response.json();
 };
+
+//Fetch the individual media file using presigned url
+export const fetchMediaSignedUrl = async(mediaFileId: string)=>{
+    
+    try {
+        const response = await api.get(`https://fmc-lms-backend.vercel.app/api/courses/media/${mediaFileId}/url`);
+        if(!response)
+        {
+            return null;
+        }
+        return response.data;
+    } catch (error) {
+        console.error("Error fetching the signed URL: ",error);
+        throw error;
+    }
+}

@@ -133,6 +133,7 @@ export interface RawBackendContent {
     media_id?: string;
     media?: Array<{ 
         id: string;
+        media_file_id?: string;
         file_url?: string;
         file_path?: string;
     }>;
