@@ -268,6 +268,7 @@ export const fetchAllCourses = async(): Promise<FetchCoursesResponse> => {
 export const fetchCourseById = async (courseId: string | number) => {
     try {
         const response = await api.get(`/api/courses/${courseId}`);
+        console.log("Course data: ", response);
         return response.data;
     } catch (error) {
         console.error("Error fetching course:", error);
@@ -318,3 +319,19 @@ export const deleteCourse = async (courseId: string) => {
     if (!response.ok) throw new Error("Failed to delete the course");
     return response.json();
 };
+
+//Fetch the individual media file using presigned url
+export const fetchMediaSignedUrl = async(mediaFileId: string)=>{
+    
+    try {
+        const response = await api.get(`https://fmc-lms-backend.vercel.app/api/courses/media/${mediaFileId}/url`);
+        if(!response)
+        {
+            return null;
+        }
+        return response.data;
+    } catch (error) {
+        console.error("Error fetching the signed URL: ",error);
+        throw error;
+    }
+}
