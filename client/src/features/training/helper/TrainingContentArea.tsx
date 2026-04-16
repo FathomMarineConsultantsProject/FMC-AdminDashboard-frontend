@@ -99,9 +99,9 @@ const TrainingContentArea: React.FC<ContentAreaProps> = ({ activeContent }) => {
                         
                         {signedUrl ? (
                             <div className="flex gap-4 mt-6">
-                                <a href={signedUrl} target="_blank" rel="noreferrer" className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition-colors shadow-sm">
+                                {/**<a href={signedUrl} target="_blank" rel="noreferrer" className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition-colors shadow-sm">
                                     👁️ Preview in New Tab
-                                </a>
+                                </a>*/}
                                 <a href={signedUrl} download className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-3 px-6 rounded-lg border border-slate-300 transition-colors">
                                     ⬇️ Download File
                                 </a>
