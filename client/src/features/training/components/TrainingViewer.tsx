@@ -1,5 +1,5 @@
-// src/features/training/pages/TrainingViewer.tsx
-import React, { useState, useEffect } from 'react';
+
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { fetchCourseById } from '../api';
 import TrainingSidebar from '../helper/TrainingSidebar';

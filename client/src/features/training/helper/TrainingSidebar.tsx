@@ -1,6 +1,6 @@
-// src/features/training/components/TrainingSidebar.tsx
+
 import React, { useMemo } from 'react';
-import { RawBackendContent } from '../types'; // Adjust import based on your types file
+import { RawBackendContent } from '../types'; 
 
 interface SidebarProps {
     courseTitle: string;
@@ -11,7 +11,7 @@ interface SidebarProps {
 }
 
 const TrainingSidebar: React.FC<SidebarProps> = ({ courseTitle, contentMode, contents, activeId, onSelectContent }) => {
-    // Group contents by Module (same logic as before)
+    // Group contents by Module 
     const groupedContents = useMemo(() => {
         return contents.reduce((acc, content) => {
             let moduleName = 'Training Media';
