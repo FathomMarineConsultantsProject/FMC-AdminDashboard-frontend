@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { toPng } from 'html-to-image'; 
-// Import your API function and the interface we created!
+
 import { getMyCertificates } from './api'; 
 import { MyCertificate } from './types';
 const UserCertificates = () => {
