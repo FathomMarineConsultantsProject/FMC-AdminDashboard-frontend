@@ -302,9 +302,9 @@ const Training = () => {
 
                                 {/** Card Grid */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                    {group.items.map((item) => (
+                                    {group.items.map((item,index) => (
                                         <div 
-                                            key={item.id} 
+                                            key={`${item.id}-${index}`} 
                                             onClick={() => {
                                                 // Only navigate if it's a Training or Course
                                                 if (item.type === "Training" || item.type === "Course") {
