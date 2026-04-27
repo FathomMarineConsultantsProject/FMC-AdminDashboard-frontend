@@ -74,7 +74,7 @@ const CertificateGenerator = () => {
                 style={{
                     width: '800px',
                     height: '1131px',
-                    backgroundImage: "url('/images/fmcCerti3.png')", 
+                    backgroundImage: "url('/images/fmcCerti2.png')", 
                     backgroundSize: '100% 100%',
                     backgroundPosition: 'center',
                     backgroundRepeat: 'no-repeat'
