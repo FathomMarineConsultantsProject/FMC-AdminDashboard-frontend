@@ -30,7 +30,7 @@ import CreateTraining from './features/training/components/CreateTraining.tsx';
 import EditCourse from './features/training/components/EditCourse.tsx';
 import TrainingViewer from './features/training/components/TrainingViewer.tsx';
 import IssueCertificate from './features/certificates/IssueCertificate.tsx';
-
+import CreateAssessment from './features/assessments/CreateAssessment.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -56,6 +56,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path='training/view/:id' element={<TrainingViewer/>}/>
 
             <Route path='assessment' element={<Assessment/>}/>
+            <Route path="/assessments/create" element={<CreateAssessment />} />
 
             <Route path='certificates' element={<Certificates/>}/>
             <Route path='certificates/issue' element={<IssueCertificate/>}/>
