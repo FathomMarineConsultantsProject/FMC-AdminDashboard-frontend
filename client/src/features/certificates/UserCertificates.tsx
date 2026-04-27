@@ -192,7 +192,7 @@ const UserCertificates = () => {
                 width: '800px',
                 height: '1131px',
                 backgroundColor: '#ffffff',
-                backgroundImage: "url('/images/fmcCerti4.png')", 
+                backgroundImage: "url('/images/fmcCerti3.png')", 
                 backgroundSize: '100% 100%',
                 backgroundPosition: 'center',
                 backgroundRepeat: 'no-repeat'
@@ -206,7 +206,7 @@ const UserCertificates = () => {
                     </div>
 
                     {/* Course Name */}
-                    <div className="absolute top-[170px] w-full text-center text-3xl font-bold uppercase" style={{ color: '#0f172a' }}>
+                    <div className="absolute top-[420px] w-full text-center text-3xl font-bold uppercase" style={{ color: '#0f172a' }}>
                         {selectedCert.certificate_name}
                     </div>
 
@@ -227,7 +227,7 @@ const UserCertificates = () => {
 
                     {/* Percentage/Score */}
                     <div className="absolute top-[340px] left-[320px] text-lg font-bold" style={{ color: '#0f172a' }}>
-                        {selectedCert.score ? `${selectedCert.score}%` : 'N/A'}
+                        {selectedCert.score}
                     </div>
 
                     {/* Completion Date */}
