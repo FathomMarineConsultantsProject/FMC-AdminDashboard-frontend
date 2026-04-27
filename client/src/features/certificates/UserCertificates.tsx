@@ -192,7 +192,7 @@ const UserCertificates = () => {
                 width: '800px',
                 height: '1131px',
                 backgroundColor: '#ffffff',
-                backgroundImage: "url('/images/fmcCerti3.png')", 
+                backgroundImage: "url('/images/fmcCerti2.png')", 
                 backgroundSize: '100% 100%',
                 backgroundPosition: 'center',
                 backgroundRepeat: 'no-repeat'
@@ -201,7 +201,7 @@ const UserCertificates = () => {
              {selectedCert && (
                  <>
                     {/* Unique Certificate UID */}
-                    <div className="absolute top-[40px] left-[230px] text-sm font-bold tracking-wider" style={{ color: '#1e293b' }}>
+                    <div className="absolute top-[47px] left-[230px] text-sm font-bold tracking-wider" style={{ color: '#1e293b' }}>
                         {selectedCert.certificate_uid}
                     </div>
 
@@ -211,17 +211,17 @@ const UserCertificates = () => {
                     </div>
 
                     {/* Main Candidate Name */}
-                    <div className="absolute top-[220px] left-[380px] text-xl font-bold uppercase" style={{ color: '#0f172a' }}>
+                    <div className="absolute top-[220px] left-[315px] text-xl font-bold uppercase" style={{ color: '#0f172a' }}>
                         {selectedCert.full_name_snapshot}
                     </div>
 
                     {/* Date of Birth (Hardcoded or add to API later) */}
-                    <div className="absolute top-[260px] left-[240px] text-lg font-bold" style={{ color: '#0f172a' }}>
+                    <div className="absolute top-[260px] left-[315px] text-lg font-bold" style={{ color: '#0f172a' }}>
                         12 / 05 / 1985
                     </div>
 
                     {/* Seafarer ID */}
-                    <div className="absolute top-[305px] left-[360px] text-lg font-bold" style={{ color: '#0f172a' }}>
+                    <div className="absolute top-[305px] left-[370px] text-lg font-bold" style={{ color: '#0f172a' }}>
                         {selectedCert.seafarer_id_snapshot || 'N/A'}
                     </div>
 
@@ -231,22 +231,22 @@ const UserCertificates = () => {
                     </div>
 
                     {/* Completion Date */}
-                    <div className="absolute top-[335px] left-[560px] text-lg font-bold" style={{ color: '#0f172a' }}>
+                    <div className="absolute top-[335px] left-[460px] text-lg font-bold" style={{ color: '#0f172a' }}>
                         {formatDate(selectedCert.completion_date)}
                     </div>
 
                     {/* Issue Date */}
-                    <div className="absolute top-[615px] left-[200px] text-base font-bold" style={{ color: '#0f172a' }}>
+                    <div className="absolute top-[615px] left-[240px] text-base font-bold" style={{ color: '#0f172a' }}>
                         {formatDate(selectedCert.issue_date)}
                     </div>
 
                     {/* Expiry Date */}
-                    <div className="absolute top-[615px] left-[620px] text-base font-bold" style={{ color: '#0f172a' }}>
+                    <div className="absolute top-[615px] left-[585px] text-base font-bold" style={{ color: '#0f172a' }}>
                         {formatDate(selectedCert.expiry_date)}
                     </div>
 
                     {/* Candidate Signature Name */}
-                    <div className="absolute top-[720px] left-[100px] text-lg font-bold uppercase" style={{ color: '#0f172a' }}>
+                    <div className="absolute top-[720px] left-[120px] text-lg font-bold uppercase" style={{ color: '#0f172a' }}>
                         {selectedCert.full_name_snapshot}
                     </div>
                  </>

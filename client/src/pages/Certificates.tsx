@@ -1,6 +1,6 @@
 import UserCertificates from '@/features/certificates/UserCertificates';
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+//import { useNavigate } from 'react-router-dom';
 import { getCertificateOptions, generateUserCertificate } from '../features/certificates/api'; 
 
 interface DropdownOption {
@@ -10,7 +10,7 @@ interface DropdownOption {
 }
 
 const Certificates = () => {
-  const navigate = useNavigate();
+ // const navigate = useNavigate();
 
   // --- Modal & Form State ---
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -97,6 +97,7 @@ const Certificates = () => {
           </button>
 
           {/* Issue Certificate Button */}
+          {/**
           <button 
             onClick={() => navigate('/certificates/issue')}
             className="px-6 py-2.5 bg-blue-600 text-white font-bold rounded-lg shadow-sm hover:bg-blue-500 transition-colors flex items-center gap-2"
@@ -106,6 +107,7 @@ const Certificates = () => {
             </svg>
             Issue Certificate
           </button>
+             */}
         </div>
       </div>
       
