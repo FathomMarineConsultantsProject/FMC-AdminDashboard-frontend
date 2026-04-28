@@ -14,6 +14,9 @@ const UserCertificates = () => {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [selectedCert, setSelectedCert] = useState<MyCertificate | null>(null);
 
+  const [certToDownload, setCertToDownload] = useState<MyCertificate | null>(null);
+  const [tempDob, setTempDob] = useState('');
+
   // Fetch real certificates on component mount
   useEffect(() => {
     const fetchCerts = async () => {
@@ -43,10 +46,19 @@ const UserCertificates = () => {
     return new Date(dateString).toLocaleDateString();
   };
 
-  const handleDownload = (cert: MyCertificate) => {
-    setDownloadingId(cert.certificate_id);
-    setSelectedCert(cert);
+  const initiateDownload = (cert: MyCertificate) => {
+    setCertToDownload(cert);
+    setTempDob(''); // Clear out any previous date
+  };
 
+
+  const confirmAndDownload = () => {
+    if (!certToDownload) return;
+
+    setDownloadingId(certToDownload.certificate_id);
+    setSelectedCert(certToDownload);
+
+    // Short delay to let the DOM update the DOB on the template
     setTimeout(async () => {
       if (certificateRef.current) {
         try {
@@ -56,7 +68,7 @@ const UserCertificates = () => {
 
           const link = document.createElement('a');
           link.href = dataUrl;
-          link.download = `${cert.certificate_name.replace(/ /g, '_')}_Certificate.png`;
+          link.download = `${certToDownload.certificate_name.replace(/ /g, '_')}_Certificate.png`;
           
           document.body.appendChild(link);
           link.click();
@@ -65,8 +77,10 @@ const UserCertificates = () => {
           console.error("Failed to generate certificate", error);
           alert("Error downloading certificate.");
         } finally {
+          // Reset everything so the modal closes and state is clean
           setDownloadingId(null);
           setSelectedCert(null);
+          setCertToDownload(null);
         }
       }
     }, 150); 
@@ -158,7 +172,7 @@ const UserCertificates = () => {
                     </td>
                     <td className="py-4 px-6 text-right">
                       <button 
-                        onClick={() => handleDownload(cert)}
+                        onClick={() => initiateDownload(cert)}
                         disabled={downloadingId === cert.certificate_id}
                         className="text-blue-600 hover:text-blue-800 font-medium text-sm transition-colors group-hover:opacity-100 focus:opacity-100 disabled:text-slate-400"
                       >
@@ -182,7 +196,35 @@ const UserCertificates = () => {
           </table>
         </div>
       </div>
-
+      {/* --- NEW: DOB INPUT MODAL --- */}
+      {certToDownload && !downloadingId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm overflow-hidden">
+            <div className="bg-slate-900 px-6 py-4 text-white flex justify-between items-center">
+              <h3 className="font-bold">Required Information</h3>
+              <button onClick={() => setCertToDownload(null)} className="text-slate-400 hover:text-white">✕</button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-2">Candidate's Date of Birth</label>
+                <input 
+                  type="date"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-blue-500"
+                  value={tempDob}
+                  onChange={(e) => setTempDob(e.target.value)}
+                />
+              </div>
+              <button 
+                onClick={confirmAndDownload}
+                disabled={!tempDob}
+                className="w-full py-2.5 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-500 disabled:opacity-50"
+              >
+                Confirm & Download
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* --- INVISIBLE CERTIFICATE TEMPLATE --- */}
       <div className="absolute left-[-9999px] top-[-9999px]">
           <div 
@@ -217,7 +259,7 @@ const UserCertificates = () => {
 
                     {/* Date of Birth (Hardcoded or add to API later) */}
                     <div className="absolute top-[260px] left-[315px] text-lg font-bold" style={{ color: '#0f172a' }}>
-                        12 / 05 / 1985
+                        {tempDob ? formatDate(tempDob) : 'N/A'}
                     </div>
 
                     {/* Seafarer ID */}
