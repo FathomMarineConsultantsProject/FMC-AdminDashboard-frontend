@@ -30,7 +30,7 @@ import CreateTraining from './features/training/components/CreateTraining.tsx';
 import EditCourse from './features/training/components/EditCourse.tsx';
 import TrainingViewer from './features/training/components/TrainingViewer.tsx';
 import IssueCertificate from './features/certificates/IssueCertificate.tsx';
-import CreateAssessment from './features/assessments/CreateAssessment.tsx';
+import CreateAssessment from './features/assessments/components/CreateAssessment.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
