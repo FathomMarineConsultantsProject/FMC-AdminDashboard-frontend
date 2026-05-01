@@ -43,3 +43,23 @@ export interface FormattedQuestion {
     }[];
 }
 
+export interface AssessmentSummary {
+    assessment_id: string; 
+    title: string;
+    description: string;
+    assessment_type: 'mcq_single' | 'mcq_multiple' | 'subjective';
+    category: string;
+    difficulty_level: string;
+    passing_percentage: string; 
+    duration_minutes: number;
+    total_marks: string;
+    is_published: boolean;
+    question_count: number;
+    created_at: string; 
+}
+
+export interface GetAllResponse {
+    success: boolean;
+    count: number;
+    data: AssessmentSummary[];
+}

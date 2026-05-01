@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createAssessment } from '../api';
+import { createAssessment, uploadAssessmentExcel } from '../api';
 import SingleChoice from './SingleChoice';
 import MultipleChoice from './MultipleChoice';
 import Subjective from './Subjective';
 import { CreateAssessmentPayload, FormattedQuestion, AssessmentQuestionPayload } from '../types';
-// --- 1. Strict TypeScript Interfaces ---
+
 export interface SingleChoiceQuestion {
     id: string;
     text: string;
@@ -30,7 +30,11 @@ export type AssessmentQuestion = SingleChoiceQuestion | MultipleChoiceQuestion |
 const CreateAssessment = () => {
     const navigate = useNavigate();
 
-    // --- State ---
+    // --- Creation Method State ---
+    const [creationMethod, setCreationMethod] = useState<'manual' | 'excel'>('manual');
+    const [excelFile, setExcelFile] = useState<File | null>(null);
+
+    // --- Meta Data State ---
     const [assessmentTitle, setAssessmentTitle] = useState('');
     const [assessmentDescription, setAssessmentDescription] = useState('');
 
@@ -42,7 +46,6 @@ const CreateAssessment = () => {
         instructions: 'Please answer carefully.'
     });
 
-    // Default load is Single Choice
     const [questions, setQuestions] = useState<AssessmentQuestion[]>([
         { id: crypto.randomUUID(), text: '', options: ['Option 1', 'Option 2'], correctOptionIndex: null }
     ]);
@@ -54,26 +57,20 @@ const CreateAssessment = () => {
     const handleTypeChange = (newType: string) => {
         setSettings({ ...settings, assessment_type: newType });
 
-        // Inject the exact correct shape of data depending on the chosen type!
         if (newType === 'mcq_single') {
-            setQuestions([{
-                id: crypto.randomUUID(), text: '', options: ['Option 1', 'Option 2'], correctOptionIndex: null
-            }]);
+            setQuestions([{ id: crypto.randomUUID(), text: '', options: ['Option 1', 'Option 2'], correctOptionIndex: null }]);
         }
         else if (newType === 'mcq_multiple') {
-            setQuestions([{
-                id: crypto.randomUUID(), text: '', options: ['Option 1', 'Option 2'], correctOptionsIndices: []
-            }]);
+            setQuestions([{ id: crypto.randomUUID(), text: '', options: ['Option 1', 'Option 2'], correctOptionsIndices: [] }]);
         }
         else if (newType === 'subjective') {
-            setQuestions([{
-                id: crypto.randomUUID(), text: ''
-            }]);
+            setQuestions([{ id: crypto.randomUUID(), text: '' }]);
         }
     };
 
     // --- THE MAGIC SUBMIT FUNCTION ---
     const handleSave = async () => {
+        // Validation now applies to BOTH manual and excel methods
         if (!assessmentTitle) return setMessage({ text: "Title is required.", type: "error" });
         if (settings.passing_percentage === '') return setMessage({ text: "Passing Percentage is required.", type: "error" });
 
@@ -81,72 +78,100 @@ const CreateAssessment = () => {
         setMessage(null);
 
         try {
-            let formattedQuestions: FormattedQuestion[] = [];
+            // ==========================================
+            // BRANCH 1: EXCEL UPLOAD (WITH META DATA)
+            // ==========================================
+            if (creationMethod === 'excel') {
+                if (!excelFile) throw new Error("Please select an Excel file to upload.");
 
-            // Formatting logic for SINGLE CHOICE
-            if (settings.assessment_type === 'mcq_single') {
-                const singleQuestions = questions as SingleChoiceQuestion[];
-                const hasMissingAnswers = singleQuestions.some(q => q.correctOptionIndex === null);
-                if (hasMissingAnswers) throw new Error("Please select a correct answer for every question.");
+                const formData = new FormData();
+                
+                // 1. Append all the Metadata from the UI
+                formData.append('title', assessmentTitle);
+                formData.append('description', assessmentDescription);
+                formData.append('assessment_type', settings.assessment_type);
+                formData.append('category', settings.category);
+                formData.append('difficulty_level', settings.difficulty_level);
+                formData.append('passing_percentage', String(settings.passing_percentage));
+                formData.append('instructions', settings.instructions);
+                formData.append('is_published', 'true');
+                formData.append('allow_multiple_attempts', 'true');
+                formData.append('max_attempts', '1');
+                formData.append('randomize_questions', 'false');
+                formData.append('show_result_immediately', String(settings.assessment_type !== 'subjective'));
 
-                formattedQuestions = singleQuestions.map((q, index) => ({
-                    question_text: q.text,
-                    question_type: 'mcq_single',
-                    marks: 1,
-                    question_order: index + 1,
-                    options: q.options.map((optText, optIndex) => ({
-                        option_text: optText,
-                        is_correct: q.correctOptionIndex === optIndex,
-                        option_order: optIndex + 1
-                    }))
-                }));
+                // 2. Append the actual file
+                formData.append('file', excelFile);
+
+                await uploadAssessmentExcel(formData);
+            } 
+            // ==========================================
+            // BRANCH 2: MANUAL CREATION
+            // ==========================================
+            else {
+                let formattedQuestions: FormattedQuestion[] = [];
+
+                if (settings.assessment_type === 'mcq_single') {
+                    const singleQuestions = questions as SingleChoiceQuestion[];
+                    const hasMissingAnswers = singleQuestions.some(q => q.correctOptionIndex === null);
+                    if (hasMissingAnswers) throw new Error("Please select a correct answer for every question.");
+
+                    formattedQuestions = singleQuestions.map((q, index) => ({
+                        question_text: q.text,
+                        question_type: 'mcq_single',
+                        marks: 1,
+                        question_order: index + 1,
+                        options: q.options.map((optText, optIndex) => ({
+                            option_text: optText,
+                            is_correct: q.correctOptionIndex === optIndex,
+                            option_order: optIndex + 1
+                        }))
+                    }));
+                }
+                else if (settings.assessment_type === 'mcq_multiple') {
+                    const multiQuestions = questions as MultipleChoiceQuestion[];
+                    const hasMissingAnswers = multiQuestions.some(q => q.correctOptionsIndices.length === 0);
+                    if (hasMissingAnswers) throw new Error("Please select at least one correct answer for every question.");
+
+                    formattedQuestions = multiQuestions.map((q, index) => ({
+                        question_text: q.text,
+                        question_type: 'mcq_multiple',
+                        marks: 2, 
+                        question_order: index + 1,
+                        options: q.options.map((optText, optIndex) => ({
+                            option_text: optText,
+                            is_correct: q.correctOptionsIndices.includes(optIndex),
+                            option_order: optIndex + 1
+                        }))
+                    }));
+                }
+                else if (settings.assessment_type === 'subjective') {
+                    const subjectiveQuestions = questions as SubjectiveQuestion[];
+                    formattedQuestions = subjectiveQuestions.map((q, index) => ({
+                        question_text: q.text,
+                        question_type: 'subjective',
+                        marks: 5, 
+                        question_order: index + 1
+                    }));
+                }
+
+                const payload: CreateAssessmentPayload = {
+                    title: assessmentTitle,
+                    description: assessmentDescription,
+                    ...settings,
+                    assessment_type: settings.assessment_type as 'mcq_single' | 'mcq_multiple' | 'subjective',
+                    passing_percentage: Number(settings.passing_percentage),
+                    is_published: true,
+                    allow_multiple_attempts: true,
+                    max_attempts: 1,
+                    randomize_questions: false,
+                    show_result_immediately: settings.assessment_type !== 'subjective',
+                    questions: formattedQuestions as AssessmentQuestionPayload[],
+                };
+
+                await createAssessment(payload);
             }
-            // Formatting logic for MULTIPLE CHOICE
-            else if (settings.assessment_type === 'mcq_multiple') {
-                const multiQuestions = questions as MultipleChoiceQuestion[];
-                const hasMissingAnswers = multiQuestions.some(q => q.correctOptionsIndices.length === 0);
-                if (hasMissingAnswers) throw new Error("Please select at least one correct answer for every question.");
 
-                formattedQuestions = multiQuestions.map((q, index) => ({
-                    question_text: q.text,
-                    question_type: 'mcq_multiple',
-                    marks: 2, // Arbitrary default for multi-choice
-                    question_order: index + 1,
-                    options: q.options.map((optText, optIndex) => ({
-                        option_text: optText,
-                        is_correct: q.correctOptionsIndices.includes(optIndex),
-                        option_order: optIndex + 1
-                    }))
-                }));
-            }
-            // Formatting logic for SUBJECTIVE
-            else if (settings.assessment_type === 'subjective') {
-                const subjectiveQuestions = questions as SubjectiveQuestion[];
-                formattedQuestions = subjectiveQuestions.map((q, index) => ({
-                    question_text: q.text,
-                    question_type: 'subjective',
-                    marks: 5, // Arbitrary default for written answers
-                    question_order: index + 1
-                    // NOTE: No options array included here!
-                }));
-            }
-
-            // Assemble the final payload
-            const payload: CreateAssessmentPayload = {
-                title: assessmentTitle,
-                description: assessmentDescription,
-                ...settings,
-                assessment_type: settings.assessment_type as 'mcq_single' | 'mcq_multiple' | 'subjective',
-                passing_percentage: Number(settings.passing_percentage),
-                is_published: true,
-                allow_multiple_attempts: true,
-                max_attempts: 1,
-                randomize_questions: false,
-                show_result_immediately: settings.assessment_type !== 'subjective',
-                questions: formattedQuestions as AssessmentQuestionPayload[],
-            };
-
-            await createAssessment(payload);
             setMessage({ text: "Success! Assessment created.", type: "success" });
             setTimeout(() => navigate(-1), 1500);
 
@@ -154,7 +179,6 @@ const CreateAssessment = () => {
             if (error instanceof Error) {
                 setMessage({ text: error.message, type: "error" });
             } else {
-
                 setMessage({ text: "Failed to save assessment.", type: "error" });
             }
         } finally {
@@ -181,7 +205,23 @@ const CreateAssessment = () => {
                 </div>
             )}
 
-            {/* Assessment Meta Data */}
+            {/* --- CREATION METHOD TOGGLE --- */}
+            <div className="w-full max-w-4xl mb-6 flex bg-slate-200/50 p-1 rounded-xl">
+                <button 
+                    onClick={() => setCreationMethod('manual')}
+                    className={`flex-1 py-3 text-sm font-bold rounded-lg transition-all ${creationMethod === 'manual' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                >
+                    ✍️ Create Manually
+                </button>
+                <button 
+                    onClick={() => setCreationMethod('excel')}
+                    className={`flex-1 py-3 text-sm font-bold rounded-lg transition-all ${creationMethod === 'excel' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                >
+                    📁 Upload via Excel
+                </button>
+            </div>
+
+            {/* --- ASSESSMENT META DATA (ALWAYS VISIBLE) --- */}
             <div className="w-full max-w-4xl bg-white rounded-xl shadow-sm border-t-8 border-t-blue-600 border-x border-b border-slate-200 p-8 mb-6">
                 <input
                     type="text" placeholder="Assessment Title"
@@ -226,19 +266,47 @@ const CreateAssessment = () => {
                 </div>
             </div>
 
-            {/* DYNAMIC QUESTIONNAIRE INJECTION */}
-            {settings.assessment_type === 'mcq_single' && (
+            {/* --- EXCEL UPLOAD ZONE --- */}
+            {creationMethod === 'excel' && (
+                <div className="w-full max-w-4xl bg-white rounded-xl shadow-sm border border-dashed border-slate-300 p-12 text-center flex flex-col items-center justify-center">
+                    <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mb-4">
+                        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-800 mb-2">Upload Excel Questionnaire</h3>
+                    <p className="text-slate-500 mb-6 max-w-md">Please upload an `.xlsx` or `.csv` file containing the assessment questions.</p>
+                    
+                    <label className="cursor-pointer bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold py-2.5 px-6 rounded-full transition-colors border border-blue-200">
+                        Select File
+                        <input 
+                            type="file" 
+                            accept=".xlsx, .xls, .csv" 
+                            className="hidden" 
+                            onChange={(e) => setExcelFile(e.target.files?.[0] || null)}
+                        />
+                    </label>
+
+                    {excelFile && (
+                        <div className="mt-6 px-4 py-3 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg flex items-center gap-3 font-medium">
+                            <span>✅</span>
+                            {excelFile.name}
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* --- MANUAL CREATION ZONE --- */}
+            {creationMethod === 'manual' && settings.assessment_type === 'mcq_single' && (
                 <SingleChoice questions={questions as SingleChoiceQuestion[]} setQuestions={setQuestions as React.Dispatch<React.SetStateAction<SingleChoiceQuestion[]>>} />
             )}
 
-            {settings.assessment_type === 'mcq_multiple' && (
+            {creationMethod === 'manual' && settings.assessment_type === 'mcq_multiple' && (
                 <MultipleChoice
                     questions={questions as MultipleChoiceQuestion[]}
                     setQuestions={setQuestions as React.Dispatch<React.SetStateAction<MultipleChoiceQuestion[]>>}
                 />
             )}
 
-            {settings.assessment_type === 'subjective' && (
+            {creationMethod === 'manual' && settings.assessment_type === 'subjective' && (
                 <Subjective
                     questions={questions as SubjectiveQuestion[]}
                     setQuestions={setQuestions as React.Dispatch<React.SetStateAction<SubjectiveQuestion[]>>}
