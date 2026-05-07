@@ -63,3 +63,58 @@ export interface GetAllResponse {
     count: number;
     data: AssessmentSummary[];
 }
+
+//Interface for editing
+export interface UpdateAssessmentSettingsPayload {
+    title?: string;
+    description?: string;
+    passing_percentage?: number;
+    duration_minutes?: number;
+    instructions?: string;
+    is_published?: boolean;
+    allow_multiple_attempts?: boolean;
+    max_attempts?: number;
+    assessment_type?: 'mcq_single' | 'mcq_multiple' | 'subjective';
+    category?: string;
+    difficulty_level?: string;
+    randomize_questions?: boolean;
+    show_result_immediately?: boolean;
+}
+
+
+
+export interface AssessmentOptionDetail {
+    option_id: string;
+    question_id: string;
+    option_text: string;
+    option_order: number;
+    is_correct: boolean;
+}
+
+export interface AssessmentQuestionDetail {
+    question_id: string;
+    assessment_id: string;
+    question_text: string;
+    question_type: string;
+    marks: string; 
+    question_order: number;
+    explanation: string;
+    is_required: boolean;
+    options: AssessmentOptionDetail[];
+}
+
+export interface AssessmentDetail extends AssessmentSummary {
+    instructions: string;
+    allow_multiple_attempts: boolean;
+    max_attempts: number;
+    randomize_questions: boolean;
+    show_result_immediately: boolean;
+    company_id?: string;
+    ship_id?: number;
+    questions: AssessmentQuestionDetail[];
+}
+
+export interface GetAssessmentByIdResponse {
+    success: boolean;
+    data: AssessmentDetail;
+}

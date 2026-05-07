@@ -132,9 +132,15 @@ const Assessment = () => {
                                 <div className="w-10 h-10 rounded bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
                                     {assessment.assessment_type === 'mcq_multiple' ? '✅' : assessment.assessment_type === 'mcq_single' ? '🔘' : '✍️'}
                                 </div>
-                                <span className={`px-2.5 py-1 text-xs font-bold rounded-full ${assessment.is_published ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
-                                    {assessment.is_published ? 'Published' : 'Draft'}
-                                </span>
+                                <button 
+                                        onClick={() => navigate(`/assessments/edit/${assessment.assessment_id}`)}
+                                        className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+                                        title="Edit Assessment"
+                                    >
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                        </svg>
+                                    </button>
                             </div>
 
                             {/* Title & Description */}
@@ -170,7 +176,7 @@ const Assessment = () => {
 
                             {/* Action Button */}
                             <button className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors">
-                                View Assessment
+                                Start Assessment
                             </button>
 
                         </div>
