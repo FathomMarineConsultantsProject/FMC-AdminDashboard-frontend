@@ -137,9 +137,9 @@ const EditQuestionAndOption: React.FC<EditQuestionAndOptionProps> = ({
         setQuestions(updatedQuestions);
     };
 
-    // --- 4. SAVE FUNCTIONALITY (The 2 Updates) ---
+    // --- 4. SAVE FUNCTIONALITY (The Option Updates) ---
 
-    // NEW: Update 3 -> Save ONLY the options for a specific question
+    
     const handleSaveSpecificOptions = async (qIndex: number, questionId: string) => {
         if (!questionId) return; // Failsafe
 
@@ -164,7 +164,7 @@ const EditQuestionAndOption: React.FC<EditQuestionAndOptionProps> = ({
         }
     };
 
-    // Update 2 -> Save ALL questions (Bulk update)
+    //  Save ALL questions (Bulk update)
     const handleSaveAllQuestions = async () => {
         const invalidQuestion = questions.find(q => !q.question_text.trim());
         if (invalidQuestion) {

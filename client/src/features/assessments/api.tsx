@@ -1,7 +1,7 @@
 import api from "../../config/axios";
 import axios from "axios";
 
-import { CreateAssessmentPayload, AssessmentSummary, GetAllResponse,AssessmentQuestionPayload, AssessmentOptionPayload, UpdateAssessmentSettingsPayload, AssessmentDetail, GetAssessmentByIdResponse} from "./types";
+import { CreateAssessmentPayload, AssessmentSummary, GetAllResponse,AssessmentQuestionPayload, AssessmentOptionPayload, UpdateAssessmentSettingsPayload, AssessmentDetail, GetAssessmentByIdResponse, AssessmentAttemptResult, GetUserResultsResponse} from "./types";
 
 export const createAssessment = async(payload:CreateAssessmentPayload)=>{
     try {
@@ -151,6 +151,20 @@ export const getAssessmentById = async(id:string):Promise<AssessmentDetail> =>{
     } catch (error) {
         if(axios.isAxiosError(error)) {
             console.error("Failed to fetch assessment details", error.response?.data || error.message);
+            throw error.response?.data || error;
+        }
+        throw error;
+    }
+}
+
+
+export const getResultByUser = async (): Promise<AssessmentAttemptResult[]> => {
+    try {
+        const response = await api.get<GetUserResultsResponse>('/assessments/results/me');
+        return response.data.data;
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            console.error("Failed to fetch user results", error.response?.data || error.message);
             throw error.response?.data || error;
         }
         throw error;

@@ -118,3 +118,34 @@ export interface GetAssessmentByIdResponse {
     success: boolean;
     data: AssessmentDetail;
 }
+
+export interface AssessmentAttemptResult {
+    attempt_id: string;
+    assessment_id: string;
+    user_id: number;
+    started_at: string;
+    submitted_at: string;
+    status: string;
+    score_obtained: string;
+    percentage: string;
+    is_passed: boolean | null; // Can be null if subjective review is pending
+    correct_answers_count: number;
+    total_questions: number;
+    subjective_pending_review: boolean;
+    reviewed_by: number | null;
+    reviewed_at: string | null;
+    attempt_number: number;
+    created_at: string;
+    updated_at: string;
+    title: string;
+    assessment_type: string;
+    difficulty_level: string;
+    passing_percentage: string;
+    total_marks: string;
+}
+
+export interface GetUserResultsResponse {
+    success: boolean;
+    count: number;
+    data: AssessmentAttemptResult[];
+}

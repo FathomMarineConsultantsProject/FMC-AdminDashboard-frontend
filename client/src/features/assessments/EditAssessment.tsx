@@ -46,7 +46,7 @@ const EditAssessment = () => {
                 })
                 setQuestions(data.questions);
             } catch (error) {
-                console.error(error); // FIXED: Used the error variable
+                console.error(error); 
                 setMessage({ text: "Failed to load assessment data.", type: "error" });
             } finally {
                 setIsLoading(false);
