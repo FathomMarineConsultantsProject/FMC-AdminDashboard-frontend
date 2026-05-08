@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getAllAssessment } from '@/features/assessments/api';
-import { AssessmentSummary } from '@/features/assessments/types';
-import AssessmentResults from '@/features/assessments/assessmentResults';
-import AssessmentAnalytics from '@/features/assessments/assessmentAnalytics';
-// 1. Perfectly matched to your Postman JSON
+import { getAllAssessment } from '../features/assessments/api';
+import { AssessmentSummary } from '../features/assessments/types';
+import AssessmentResults from '../features/assessments/AssessmentResults';
+import AssessmentAnalytics from '../features/assessments/AssessmentAnalytics';
+
+
 
 
 const Assessment = () => {
@@ -185,7 +186,7 @@ const Assessment = () => {
                                     </div>
 
                                     {/* Action Button */}
-                                    <button className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors">
+                                    <button className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors" onClick={()=>navigate(`/assessments/${assessment.assessment_id}/take`)}>
                                         Start Assessment
                                     </button>
 

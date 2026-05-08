@@ -149,3 +149,86 @@ export interface GetUserResultsResponse {
     count: number;
     data: AssessmentAttemptResult[];
 }
+
+export interface AssessmentAttempt {
+    attempt_id: string;
+    assessment_id: string;
+    user_id: number;
+    started_at: string;
+    submitted_at: string | null;
+    status: string; 
+    score_obtained: string;
+    percentage: string | null;
+    is_passed: boolean | null;
+    correct_answers_count: number;
+    total_questions: number;
+    subjective_pending_review: boolean;
+    reviewed_by: number | null;
+    reviewed_at: string | null;
+    attempt_number: number;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface StartAssessmentResponse {
+    success: boolean;
+    message: string;
+    data: AssessmentAttempt;
+}
+
+
+//Answer from the user
+export interface SubmitAnswerPayload {
+    question_id: string;
+    selected_option_ids?: string[];
+    selected_option_id?: string;
+    answer_text?: string;
+}
+//Assessment payload sent to backend
+export interface SubmitAssessmentPayload {
+    attempt_id: string;
+    answers: SubmitAnswerPayload[];
+}
+
+//the submit response from the backend
+export interface SubmitAssessmentResponse {
+    success: boolean;
+    message: string;
+    data: AssessmentAttempt;
+}
+
+export interface CandidateOption {
+    option_id: string;
+    option_text: string;
+    option_order: number;
+}
+
+// The question wrapper
+export interface CandidateQuestion {
+    question_id: string;
+    question_text: string;
+    question_type: 'mcq_single' | 'mcq_multiple' | 'subjective';
+    marks: string;
+    question_order: number;
+    is_required: boolean;
+    options: CandidateOption[]; // Will be an empty array [] for subjective
+}
+
+// The basic assessment info
+export interface CandidateAssessmentInfo {
+    assessment_id: string;
+    title: string;
+    assessment_type: 'mcq_single' | 'mcq_multiple' | 'subjective';
+    duration_minutes: number | null;
+    instructions: string;
+    randomize_questions: boolean;
+}
+
+// The full response wrapper
+export interface GetAssessmentQuestionsResponse {
+    success: boolean;
+    data: {
+        assessment: CandidateAssessmentInfo;
+        questions: CandidateQuestion[];
+    }
+}

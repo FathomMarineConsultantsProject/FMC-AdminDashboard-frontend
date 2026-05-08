@@ -1,7 +1,7 @@
 import api from "../../config/axios";
 import axios from "axios";
 
-import { CreateAssessmentPayload, AssessmentSummary, GetAllResponse,AssessmentQuestionPayload, AssessmentOptionPayload, UpdateAssessmentSettingsPayload, AssessmentDetail, GetAssessmentByIdResponse, AssessmentAttemptResult, GetUserResultsResponse} from "./types";
+import { CreateAssessmentPayload, AssessmentSummary, GetAllResponse,AssessmentQuestionPayload, AssessmentOptionPayload, UpdateAssessmentSettingsPayload, AssessmentDetail, GetAssessmentByIdResponse, AssessmentAttemptResult, GetUserResultsResponse, StartAssessmentResponse, SubmitAssessmentPayload, SubmitAssessmentResponse, GetAssessmentQuestionsResponse} from "./types";
 
 export const createAssessment = async(payload:CreateAssessmentPayload)=>{
     try {
@@ -165,6 +165,55 @@ export const getResultByUser = async (): Promise<AssessmentAttemptResult[]> => {
     } catch (error) {
         if (axios.isAxiosError(error)) {
             console.error("Failed to fetch user results", error.response?.data || error.message);
+            throw error.response?.data || error;
+        }
+        throw error;
+    }
+}
+
+
+// Start an assessment 
+export const startAssessment = async (assessmentId: string): Promise<StartAssessmentResponse> => {
+    try {
+        const response = await api.post<StartAssessmentResponse>(`/assessments/${assessmentId}/start`);
+        console.log("Assessment started successfully:", response.data.message);
+        return response.data;
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            console.error("Failed to start assessment", error.response?.data || error.message);
+            throw error.response?.data || error;
+        }
+        throw error;
+    }
+}
+
+//Submit the completed assessment
+export const submitAssessment = async(assessmentId: string, payload: SubmitAssessmentPayload): Promise<SubmitAssessmentResponse>=>{
+    try {
+        const response = await api.post<SubmitAssessmentResponse>(`/assessments/${assessmentId}/submit`, payload);
+        console.log("Assessment submitted successfully:", response.data.message);
+        return response.data;
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            console.error("Failed to submit assessment", error.response?.data || error.message);
+            throw error.response?.data || error;
+        }
+        throw error;
+    }
+}
+
+// Fetch the clean questions for a candidate to take the test
+export const getAssessmentQuestionsForCandidate = async (
+    assessmentId: string
+) => {
+    try {
+        const response = await api.get<GetAssessmentQuestionsResponse>(
+            `/assessments/${assessmentId}/questions`
+        );
+        return response.data.data; // Returns { assessment: {...}, questions: [...] }
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            console.error("Failed to fetch assessment questions", error.response?.data || error.message);
             throw error.response?.data || error;
         }
         throw error;
