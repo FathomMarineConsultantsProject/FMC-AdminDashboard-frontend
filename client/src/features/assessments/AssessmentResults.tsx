@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getResultByUser } from './api';
-
+import { RawAssessmentResult } from './types';
 export interface AssessmentResultItem {
   id: string;
   title: string;
@@ -20,7 +20,7 @@ const AssessmentResults = () => {
       setIsLoading(true);
       try {
         const data = await getResultByUser();
-        const formattedResults = data.map((item: any, index: number) => ({
+        const formattedResults = data.map((item: RawAssessmentResult, index: number) => ({
           id: item.id || String(index),
           title: item.title,
           type: item.assessment_type,

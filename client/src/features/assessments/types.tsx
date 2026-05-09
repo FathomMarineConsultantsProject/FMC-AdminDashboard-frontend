@@ -288,3 +288,12 @@ export interface AnalyticsResponse {
     success: boolean;
     data: AnalyticsData;
 }
+
+export interface RawAssessmentResult {
+    id?: string;
+    title: string;
+    assessment_type: string;
+    percentage: string | number;
+    is_passed: boolean | null;
+    updated_at: string | Date;
+}
