@@ -232,3 +232,59 @@ export interface GetAssessmentQuestionsResponse {
         questions: CandidateQuestion[];
     }
 }
+
+// --- Analytics Overview ---
+export interface AnalyticsOverview {
+    total_attempts: number;
+    total_users: number;
+    total_assessments: number;
+    average_percentage: string;
+    highest_percentage: string;
+    lowest_percentage: string;
+    passed_count: number;
+    failed_count: number;
+    pending_review_count: number;
+}
+
+// --- Assessment Breakdown ---
+export interface AssessmentBreakdown {
+    assessment_id: string;
+    title: string;
+    assessment_type: string;
+    category: string;
+    total_attempts: number;
+    unique_users: number;
+    average_percentage: string;
+    passed_count: number;
+    failed_count: number;
+    pending_review_count: number;
+}
+
+// --- User Breakdown ---
+export interface UserBreakdown {
+    user_id: number;
+    full_name: string;
+    email: string | null;
+    role_id: number;
+    company_id: number | null;
+    ship_id: number | null;
+    company_name: string | null;
+    ship_name: string | null;
+    total_attempts: number;
+    average_percentage: string;
+    passed_count: number;
+    failed_count: number;
+    pending_review_count: number;
+}
+
+// --- Full Analytics Response ---
+export interface AnalyticsData {
+    overview: AnalyticsOverview;
+    assessment_breakdown: AssessmentBreakdown[];
+    user_breakdown: UserBreakdown[];
+}
+
+export interface AnalyticsResponse {
+    success: boolean;
+    data: AnalyticsData;
+}

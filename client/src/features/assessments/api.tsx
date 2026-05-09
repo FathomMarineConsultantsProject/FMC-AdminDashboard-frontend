@@ -1,7 +1,7 @@
 import api from "../../config/axios";
 import axios from "axios";
 
-import { CreateAssessmentPayload, AssessmentSummary, GetAllResponse,AssessmentQuestionPayload, AssessmentOptionPayload, UpdateAssessmentSettingsPayload, AssessmentDetail, GetAssessmentByIdResponse, AssessmentAttemptResult, GetUserResultsResponse, StartAssessmentResponse, SubmitAssessmentPayload, SubmitAssessmentResponse, GetAssessmentQuestionsResponse} from "./types";
+import { CreateAssessmentPayload, AssessmentSummary, GetAllResponse,AssessmentQuestionPayload, AssessmentOptionPayload, UpdateAssessmentSettingsPayload, AssessmentDetail, GetAssessmentByIdResponse, AssessmentAttemptResult, GetUserResultsResponse, StartAssessmentResponse, SubmitAssessmentPayload, SubmitAssessmentResponse, GetAssessmentQuestionsResponse, AnalyticsData, AnalyticsResponse} from "./types";
 
 export const createAssessment = async(payload:CreateAssessmentPayload)=>{
     try {
@@ -217,5 +217,20 @@ export const getAssessmentQuestionsForCandidate = async (
             throw error.response?.data || error;
         }
         throw error;
+    }
+}
+
+export const getAssessmentsAnalytics= async():Promise<AnalyticsData>=>{
+    try {
+        const response = await api.get<AnalyticsResponse>('/assessments/analytics/users');
+        return response.data.data;
+    } catch (error:unknown) {
+        console.error("Failed to fetch analytics:", error);
+        if(error instanceof Error){
+            throw error;
+        } else if(typeof error ==='object' && error!==null && 'message' in error){
+            throw new Error(String((error as {message: string}).message));
+        }
+        throw new Error("An unknown error occurred while fetching analytics.");
     }
 }
