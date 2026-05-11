@@ -74,7 +74,7 @@ const CertificateGenerator = () => {
                 style={{
                     width: '800px',
                     height: '1131px',
-                    backgroundImage: "url('/images/fmcCerti4.png')", // Pointing to your specific image
+                    backgroundImage: "url('/images/fmcCerti2.png')", 
                     backgroundSize: '100% 100%',
                     backgroundPosition: 'center',
                     backgroundRepeat: 'no-repeat'
@@ -86,12 +86,12 @@ const CertificateGenerator = () => {
                 */}
                 
                 {/* Certificate No. */}
-                <div className="absolute top-[52px] left-[230px] text-sm font-bold text-slate-800 tracking-wider">
+                <div className="absolute top-[70px] left-[230px] text-sm font-bold text-slate-800 tracking-wider">
                     {certificateData.certNo}
                 </div>
 
                 {/* Candidate Name */}
-                <div className="absolute top-[230px] left-[380px] text-xl font-bold text-slate-900 uppercase">
+                <div className="absolute top-[450px] left-[380px] text-xl font-bold text-slate-900 uppercase">
                     {certificateData.name}
                 </div>
 
@@ -105,13 +105,9 @@ const CertificateGenerator = () => {
                     {certificateData.seafarerId}
                 </div>
 
-                {/* Percentage */}
-                <div className="absolute top-[363px] left-[390px] text-lg font-bold text-slate-900">
-                    {certificateData.percentage}%
-                </div>
-
+            
                 {/* Completion Date */}
-                <div className="absolute top-[363px] left-[650px] text-lg font-bold text-slate-900">
+                <div className="absolute top-[360px] left-[640px] text-lg font-bold text-slate-900">
                     {certificateData.completionDate}
                 </div>
 
