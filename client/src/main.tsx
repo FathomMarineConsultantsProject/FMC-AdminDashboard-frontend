@@ -70,7 +70,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path='certificates/issue' element={<IssueCertificate/>}/>
             
             <Route path='meetings' element={<Meetings/>}/>
-
+            
             {/* Management Routes */}
             <Route path='crew' element={<Crew/>}/>
             <Route path='crew/:id' element={<CrewLogs/>}/>
