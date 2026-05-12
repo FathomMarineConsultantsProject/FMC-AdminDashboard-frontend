@@ -33,6 +33,8 @@ import IssueCertificate from './features/certificates/IssueCertificate.tsx';
 import CreateAssessment from './features/assessments/components/CreateAssessment.tsx';
 import EditAssessment from './features/assessments/EditAssessment.tsx';
 import StartAssessment from './features/assessments/components/StartAssessment.tsx';
+import IncidentReporting from './pages/IncidentReporting.tsx';
+import ReportIncident from './features/incident/ReportIncident.tsx';
 
 
 
@@ -70,7 +72,9 @@ createRoot(document.getElementById('root')!).render(
             <Route path='certificates/issue' element={<IssueCertificate/>}/>
             
             <Route path='meetings' element={<Meetings/>}/>
-            
+
+            <Route path ='incidents' element={<IncidentReporting/>}/>
+            <Route path ='incidents/report' element={<ReportIncident/>}/>
             {/* Management Routes */}
             <Route path='crew' element={<Crew/>}/>
             <Route path='crew/:id' element={<CrewLogs/>}/>
