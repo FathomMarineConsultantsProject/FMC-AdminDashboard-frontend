@@ -2,19 +2,19 @@ import { getIncidents } from '@/features/incident/api';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IncidentList } from '@/features/incident/types';
-
+import { generateTrainingMailto } from '@/features/incident/mailTemplate';
 const IncidentReporting = () => {
     const [incidents, setIncidents] = useState<IncidentList[]>([]);
     const [loading, setLoading] = useState(true);
     const [message, setMessage] = useState<{ text: string, type: 'success' | 'error' } | null>(null);
-    
+
     // KPI calculation
     const totalIncidents = incidents.length;
     const convertedTraining = 2;
     const highPriority = incidents.filter(i => i.severity === 'High' || i.severity === "Critical").length;
-    
+
     const navigate = useNavigate();
-    
+
     useEffect(() => {
         const fetchIncident = async () => {
             setLoading(true);
@@ -65,10 +65,15 @@ const IncidentReporting = () => {
             </div>
         );
     }
+    //Handling mailing
+    const handleMailUs = (inc: IncidentList) => {
+    const mailtoLink = generateTrainingMailto(inc);
+    window.location.href = mailtoLink;
+};
 
     return (
         <div className="w-full font-sans text-slate-900 pb-12">
-            
+
             {/* Header */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
                 <div>
@@ -79,7 +84,7 @@ const IncidentReporting = () => {
                         </span>
                     </div>
                 </div>
-                <button 
+                <button
                     onClick={() => navigate('/incidents/report')}
                     className="px-4 py-2 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition-colors shadow-sm whitespace-nowrap"
                 >
@@ -103,7 +108,7 @@ const IncidentReporting = () => {
                         <span className="text-2xl font-black">{totalIncidents}</span>
                     </div>
                 </div>
-                
+
                 <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
                     <div className="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center text-xl">🎓</div>
                     <div className="flex flex-col">
@@ -135,7 +140,8 @@ const IncidentReporting = () => {
                                 <th className="px-6 py-4">Location</th>
                                 <th className="px-6 py-4">Severity</th>
                                 <th className="px-6 py-4">Status</th>
-                                <th className="px-6 py-4 text-right">Reported Date</th>
+                                <th className="px-6 py-4">Reported Date</th>
+                                <th className="px-6 py-4">Create Training</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -179,12 +185,25 @@ const IncidentReporting = () => {
                                         </td>
 
                                         {/* Date */}
-                                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm text-slate-500 font-medium">
+                                        <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-slate-500 font-medium">
                                             {new Date(inc.reportedAt).toLocaleDateString('en-US', {
                                                 year: 'numeric',
                                                 month: 'short',
                                                 day: 'numeric'
                                             })}
+                                        </td>
+
+                                        {/**Create Training button */}
+                                        <td className="px-6 py-4 whitespace-nowrap text-right">
+                                            <button
+                                                onClick={() => handleMailUs(inc)}
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 text-slate-600 text-xs font-bold rounded-lg hover:bg-slate-50 hover:text-blue-600 transition-colors shadow-sm"
+                                            >
+                                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                                </svg>
+                                                Mail Us
+                                            </button>
                                         </td>
                                     </tr>
                                 ))
@@ -193,7 +212,7 @@ const IncidentReporting = () => {
                     </table>
                 </div>
             </div>
-            
+
         </div>
     );
 };
