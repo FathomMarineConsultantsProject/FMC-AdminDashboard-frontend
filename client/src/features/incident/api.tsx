@@ -1,5 +1,5 @@
 import api from "@/config/axios";
-import { IncidentList, RawIncident } from "./types";
+import { IncidentFormData, IncidentList, RawIncident } from "./types";
 import axios from "axios";
 
 export const getIncidents = async():Promise<IncidentList[]>=>{
@@ -19,6 +19,80 @@ export const getIncidents = async():Promise<IncidentList[]>=>{
         if(axios.isAxiosError(error))
         {
             console.error("Failed to create assessment", error.response?.data || error.message);
+            throw error.response?.data || error;
+        }
+        console.error("Unexpected error:", error);
+        throw error;
+    }
+}
+
+export const fetchAllShips = async()=>{
+    try {
+        const response = await api.get('/ships/');
+        return response.data.rows || response.data || [];
+    } catch (error) {
+        if(error instanceof Error)
+        {
+            console.log("Fetch Error :",error.message);
+            throw error;
+        }
+        else
+        {
+            const unexpectedError = new Error("An unexpected error occurred");
+            console.error(unexpectedError.message);
+            throw unexpectedError;
+        }
+    }
+}
+
+export const fetchShipOptions = async (companyId?: string) =>{
+    try {
+        const response = await api.get('/ships/options',{
+            params: companyId ? {company_id: companyId}:{}
+        });
+        return response.data.rows || [];
+    } catch (error) {
+        if(error instanceof Error)
+        {
+            console.log("Fetch Error :",error.message);
+            throw error;
+        }
+        else
+        {
+            const unexpectedError = new Error("An unexpected error occurred");
+            console.error(unexpectedError.message);
+            throw unexpectedError;
+        }
+    }
+}
+
+export const postIncident = async(data: any) => { 
+    try {
+        const payload = {
+            ship_id: data.shipId,
+            visible_to_ship_only: true,
+            title: data.title,
+            description: data.description,
+            incident_type: data.type,
+            severity: data.severity,
+            priority: data.priority,
+            location_on_ship: data.location,
+            root_cause: data.rootCause,
+            immediate_action: data.immediateAction,
+            lesson_learned: data.lessonLearned,
+            corrective_action: data.correctiveActions,
+            preventive_action: data.preventiveActions,
+            status: "Reported",
+            occurred_at: data.dateOccured 
+                ? new Date(data.dateOccured).toISOString() 
+                : new Date().toISOString(),
+        }
+
+        const response = await api.post('/incidents', payload);
+        return response.data;
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            console.error("Failed to create incident", error.response?.data || error.message);
             throw error.response?.data || error;
         }
         console.error("Unexpected error:", error);

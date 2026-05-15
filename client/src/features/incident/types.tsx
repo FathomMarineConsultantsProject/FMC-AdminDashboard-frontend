@@ -18,3 +18,19 @@ export interface RawIncident {
     location_on_ship: string;
     reported_at: string;
 }
+
+export interface IncidentFormData {
+    title: string;
+    type: string;
+    severity: string;
+    priority: string;
+    location: string;
+    dateOccured: string;
+    description: string;
+    immediateAction: string;
+    rootCause: string;
+    lessonLearned: string;
+    correctiveActions: string;
+    preventiveActions: string;
+    shipId?: number;
+}
