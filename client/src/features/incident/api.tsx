@@ -1,5 +1,5 @@
 import api from "@/config/axios";
-import { IncidentFormData, IncidentList, RawIncident } from "./types";
+import { IncidentList, RawIncident } from "./types";
 import axios from "axios";
 
 export const getIncidents = async():Promise<IncidentList[]>=>{
