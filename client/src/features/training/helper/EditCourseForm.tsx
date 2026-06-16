@@ -150,36 +150,6 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
         setModules(updated);
     };
 
-    // --- INLINE MEDIA UPLOAD ---
-    const handleInlineUpload = async (mIdx: number, sIdx: number) => {
-        const slot = modules[mIdx].slots[sIdx];
-        const file = selectedFiles[`${mIdx}-${sIdx}`];
-        
-        if (!slot.id || !file) return; // Cannot upload inline if the slot hasn't been saved to DB yet
-
-        setUploadStatuses(prev => ({ ...prev, [`${mIdx}-${sIdx}`]: 'uploading' }));
-        
-        try {
-            await uploadCourseMedia(initialData.id, slot.id, [file]);
-            
-            setUploadStatuses(prev => ({ ...prev, [`${mIdx}-${sIdx}`]: 'success' }));
-            
-            // Clear the selected file and spoof a media_id so the UI shows "Server File Attached"
-            const updated = [...modules];
-            updated[mIdx].slots[sIdx].media_id = "newly_uploaded";
-            setModules(updated);
-            
-            const newFiles = { ...selectedFiles };
-            delete newFiles[`${mIdx}-${sIdx}`];
-            setSelectedFiles(newFiles);
-            
-            alert("✅ File uploaded successfully!");
-        } catch (error) {
-            console.error(error);
-            setUploadStatuses(prev => ({ ...prev, [`${mIdx}-${sIdx}`]: 'error' }));
-            alert("Error: Failed to upload file.");
-        }
-    };
 
     // --- LIVE API DELETION HANDLERS ---
     const removeModule = async (mIdx: number) => {
