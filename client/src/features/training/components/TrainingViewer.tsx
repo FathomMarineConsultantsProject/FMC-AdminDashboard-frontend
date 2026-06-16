@@ -128,20 +128,21 @@ const TrainingViewer = () => {
 
                 {/**Left Content display */}
                 <div className="flex-1 flex flex-col overflow-hidden bg-slate-50">
+                    {/* Media Viewer (Video, PDF, etc.) */}
+                    <div className="flex-1 overflow-y-auto relative min-h-0">
+                        <TrainingContentArea activeContent={activeContent} />
+                    </div>
                     {/* Course Description Banner */}
                     {course.description && (
-                        <div className="bg-white border-b border-slate-200 px-8 py-5 shrink-0 shadow-sm z-10">
+                        <div className="bg-white border-t border-slate-200 px-8 py-5 shrink-0 shadow-sm z-10 max-h-64 overflow-y-auto">
                             <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Course Overview</h2>
-                            <p className="text-slate-700 text-sm leading-relaxed max-w-4xl">
+                            <p className="text-slate-700 text-sm leading-relaxed max-w-4xl whitespace-pre-wrap">
                                 {course.description}
                             </p>
                         </div>
                     )}
                     
-                    {/* Media Viewer (Video, PDF, etc.) */}
-                    <div className="flex-1 overflow-y-auto relative">
-                        <TrainingContentArea activeContent={activeContent} />
-                    </div>
+                    
                 </div>
                 {/* RIGHT: SIDEBAR NAVIGATION */}
                 <div className="w-80 lg:w-[400px] shrink-0 bg-white border-l border-slate-200 shadow-2xl z-10 overflow-hidden flex flex-col">

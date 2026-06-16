@@ -479,17 +479,6 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
                                                         className="flex-1 w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer border border-slate-300 rounded-lg p-1 bg-slate-50"
                                                     />
                                                     
-                                                    {/* INLINE UPLOAD BUTTON - Only show if slot is saved in DB and a file is selected */}
-                                                    {!isNew && hasPendingFile && (
-                                                        <button 
-                                                            type="button"
-                                                            onClick={() => handleInlineUpload(mIdx, sIdx)}
-                                                            disabled={uploadStatus === 'uploading'}
-                                                            className="bg-blue-600 text-white font-bold py-2 px-5 rounded-lg hover:bg-blue-700 disabled:opacity-50 text-sm shadow-sm transition-colors w-full sm:w-auto whitespace-nowrap"
-                                                        >
-                                                            {uploadStatus === 'uploading' ? '⏳ Uploading...' : '⬆️ Upload Now'}
-                                                        </button>
-                                                    )}
                                                 </div>
                                                 
                                                 {/* WARNING FOR NEW SLOTS */}
