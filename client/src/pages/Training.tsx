@@ -35,12 +35,20 @@ interface GroupedData {
     items: DisplayItem[];
 }
 
+// Helper to consistently format department names across the dropdown and groups
+const formatDeptName = (dept?: string | null) => {
+    let rawDept = dept ? String(dept).trim().toLowerCase() : "general";
+    rawDept = rawDept.charAt(0).toUpperCase() + rawDept.slice(1);
+    return rawDept.includes("department") ? rawDept : `${rawDept} Department`;
+};
+
 const Training = () => {
     const navigate = useNavigate();
 
     // --- STATE ---
     const [activeTabs, setActiveTabs] = useState<string>("All Items");
     const [meetingFilter, setMeetingFilter] = useState<MeetingFilterType>('all');
+    const [selectedDepartment, setSelectedDepartment] = useState<string>("All");
 
     // API Data States
     const [apiMeetings, setApiMeetings] = useState<ApiMeeting[]>([]);
@@ -93,37 +101,38 @@ const Training = () => {
 
             setIsLoading(true);
             try {
-                // 1. Fetch MEETINGS if we are on the Meetings or All Items tab
+                let currentMeetingTotal = 0;
+                let currentMeetingsArray: ApiMeeting[] = [];
+                let currentCoursesArray: CourseSummary[] = [];
+
+                // 1. Fetch MEETINGS
                 if (activeTabs === "Meetings" || activeTabs === "All Items") {
                     const mRes = await fetchUserMeetingsHistory(currentUserId, {
                         type: meetingFilter,
-                        page: currentPage,
-                        limit: PAGE_LIMIT
+                        page: activeTabs === "Meetings" ? currentPage : 1, 
+                        limit: activeTabs === "Meetings" ? PAGE_LIMIT : 1000 // Fetch all for mixed tab to allow frontend pagination
                     });
-                    setApiMeetings(mRes.items || mRes || []);
-
-                    if (activeTabs === "Meetings") {
-                        setTotalItems(mRes.total || 0);
-                    }
+                    currentMeetingsArray = mRes.items || mRes || [];
+                    currentMeetingTotal = mRes.total || currentMeetingsArray.length;
+                    setApiMeetings(currentMeetingsArray);
                 }
 
-                // 2. Fetch COURSES/TRAINING if we are on those tabs or All Items
+                // 2. Fetch COURSES
                 if (activeTabs === "Training" || activeTabs === "Courses" || activeTabs === "All Items") {
                     const cRes = await fetchAllCourses();
-                    const coursesArray = cRes.courses || [];
-                    setApiCoursesData(coursesArray);
+                    currentCoursesArray = cRes.courses || [];
+                    setApiCoursesData(currentCoursesArray);
+                }
 
-                    // Update pagination based on exactly what tab we are looking at
-                    if (activeTabs === "Training") {
-                        const trainingCount = coursesArray.filter(c => c.content_mode === 'single_training').length;
-                        setTotalItems(trainingCount);
-                    } else if (activeTabs === "Courses") {
-                        const courseCount = coursesArray.filter(c => c.content_mode === 'course').length;
-                        setTotalItems(courseCount);
-                    } else if (activeTabs === "All Items") {
-                        // Add course count to the existing meeting count
-                        setTotalItems(prev => prev + coursesArray.length);
-                    }
+                // 3. SET TOTAL ITEMS SAFELY (No compounding `prev`)
+                if (activeTabs === "Meetings") {
+                    setTotalItems(currentMeetingTotal);
+                } else if (activeTabs === "Training") {
+                    setTotalItems(currentCoursesArray.filter(c => c.content_mode === 'single_training').length);
+                } else if (activeTabs === "Courses") {
+                    setTotalItems(currentCoursesArray.filter(c => c.content_mode === 'course').length);
+                } else if (activeTabs === "All Items") {
+                    setTotalItems(currentMeetingTotal + currentCoursesArray.length);
                 }
 
             } catch (error) {
@@ -136,20 +145,19 @@ const Training = () => {
         loadData();
     }, [activeTabs, meetingFilter, currentUserId, currentPage]);
 
-
+    // Reset pagination to page 1 whenever a filter changes
     useEffect(() => {
         setCurrentPage(1);
-    }, [activeTabs, meetingFilter]);
+    }, [activeTabs, meetingFilter, selectedDepartment]);
 
-
-    // --- MEMO: Process, Format & Merge Data ---
-    const displayData = useMemo(() => {
+    // --- MEMO: Process, Format, Filter & Merge Data ---
+    const { displayData, availableDepartments } = useMemo(() => {
         const formattedMeetings: DisplayItem[] = (apiMeetings || []).map(m => ({
             id: m.id || m.meeting_id || Math.random().toString(),
             type: "Meeting",
             title: m.title || "Untitled Meeting",
             series: m.course_title || "General Meeting",
-            department: m.department || "General",
+            department: formatDeptName(m.department), 
             description: m.description || "",
             scheduled_at: m.scheduled_at
         }));
@@ -161,7 +169,7 @@ const Training = () => {
                 type: "Training",
                 title: t.title,
                 series: t.predefined_course_title || "Standalone Training",
-                department: t.department,
+                department: formatDeptName(t.department),
                 description: t.description,
                 status: t.status
             }));
@@ -173,7 +181,7 @@ const Training = () => {
                 type: "Course",
                 title: c.title,
                 series: c.predefined_course_title || "Standalone Course",
-                department: c.department,
+                department: formatDeptName(c.department),
                 description: c.description,
                 status: c.status
             }));
@@ -197,32 +205,55 @@ const Training = () => {
                 combinedItems = formattedMeetings;
         }
 
-        const grouped = combinedItems.reduce<Record<string, DisplayItem[]>>((acc, item) => {
-            let rawDept = item.department ? String(item.department).trim().toLowerCase() : "general";
-            rawDept = rawDept.charAt(0).toUpperCase() + rawDept.slice(1);
-            const deptName = rawDept.includes("department") ? rawDept : `${rawDept} Department`;
+        // 1. EXTRACT UNIQUE DEPARTMENTS for the dropdown
+        const uniqueDepts = new Set<string>();
+        combinedItems.forEach(item => uniqueDepts.add(item.department));
+        const departmentsList = ["All", ...Array.from(uniqueDepts).sort()];
 
-            if (!acc[deptName]) acc[deptName] = [];
-            acc[deptName].push(item);
+        // 2. APPLY DEPARTMENT FILTER
+        let filteredItems = combinedItems;
+        if (selectedDepartment !== "All") {
+            filteredItems = combinedItems.filter(item => item.department === selectedDepartment);
+        }
+
+        // 3. APPLY PAGINATION SLICE (Only for frontend-paginated tabs)
+        let paginatedItems = filteredItems;
+        if (activeTabs !== "Meetings") {
+            const startIndex = (currentPage - 1) * PAGE_LIMIT;
+            const endIndex = startIndex + PAGE_LIMIT;
+            paginatedItems = filteredItems.slice(startIndex, endIndex);
+        }
+
+        // 4. APPLY GROUPING
+        const grouped = paginatedItems.reduce<Record<string, DisplayItem[]>>((acc, item) => {
+            if (!acc[item.department]) acc[item.department] = [];
+            acc[item.department].push(item);
             return acc;
         }, {});
 
-        return Object.keys(grouped).map(dept => ({
+        const finalDisplayData = Object.keys(grouped).map(dept => ({
             departmentName: dept,
             items: grouped[dept]
         })).filter(group => group.items.length > 0) as GroupedData[];
 
-    }, [activeTabs, apiMeetings, apiCoursesData]);
+        return { displayData: finalDisplayData, availableDepartments: departmentsList };
 
-    const totalPages = Math.ceil(totalItems / PAGE_LIMIT);
-    const startItemIndex = ((currentPage - 1) * PAGE_LIMIT) + 1;
-    const endItemIndex = Math.min(currentPage * PAGE_LIMIT, totalItems);
+    }, [activeTabs, apiMeetings, apiCoursesData, selectedDepartment, currentPage]);
+
+    // Recalculate true total items if a department is selected (so pagination pages shrink)
+    const actualTotalItems = selectedDepartment !== "All" && activeTabs !== "Meetings" 
+        ? displayData.reduce((sum, group) => sum + group.items.length, 0) // Approximation for frontend filtering
+        : totalItems;
+
+    const totalPages = Math.ceil(actualTotalItems / PAGE_LIMIT);
+    const startItemIndex = actualTotalItems === 0 ? 0 : ((currentPage - 1) * PAGE_LIMIT) + 1;
+    const endItemIndex = Math.min(currentPage * PAGE_LIMIT, actualTotalItems);
 
     return (
         <div className="min-h-screen bg-slate-50 p-6 md:p-8">
             <div className="max-w-7xl mx-auto space-y-6">
 
-                {/** Header Section (RESTORED TO ORIGINAL) */}
+                {/** Header Section */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
                         Training management
@@ -241,26 +272,46 @@ const Training = () => {
                     </div>
                 </div>
 
-                {/** Main Filters */}
-                <div className="flex flex-wrap gap-3 pt-2">
-                    {filters.map((tab) => (
-                        <button
-                            key={tab.name}
-                            onClick={() => {
-                                setActiveTabs(tab.name);
-                                if (tab.name !== "Meetings") setMeetingFilter('all');
-                            }}
-                            className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 border ${activeTabs === tab.name
-                                    ? "bg-blue-600 text-white border-blue-600 shadow-md"
-                                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-sm"
-                                }`}
+                {/** Main Filters & Department Dropdown */}
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-2">
+                    
+                    {/* Left side: Tabs */}
+                    <div className="flex flex-wrap gap-3">
+                        {filters.map((tab) => (
+                            <button
+                                key={tab.name}
+                                onClick={() => {
+                                    setActiveTabs(tab.name);
+                                    if (tab.name !== "Meetings") setMeetingFilter('all');
+                                    setSelectedDepartment("All");
+                                }}
+                                className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 border ${activeTabs === tab.name
+                                        ? "bg-blue-600 text-white border-blue-600 shadow-md"
+                                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-sm"
+                                    }`}
+                            >
+                                <span className={activeTabs === tab.name ? "opacity-100" : "opacity-70 text-base"}>
+                                    {tab.icon}
+                                </span>
+                                {tab.name}
+                            </button>
+                        ))}
+                    </div>
+
+                    {/* Right side: Department Select Dropdown */}
+                    <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm">
+                        <span className="text-sm font-semibold text-slate-500">Filter:</span>
+                        <select
+                            value={selectedDepartment}
+                            onChange={(e) => setSelectedDepartment(e.target.value)}
+                            className="bg-transparent text-sm font-bold text-slate-700 outline-none cursor-pointer py-1"
                         >
-                            <span className={activeTabs === tab.name ? "opacity-100" : "opacity-70 text-base"}>
-                                {tab.icon}
-                            </span>
-                            {tab.name}
-                        </button>
-                    ))}
+                            {availableDepartments.map(dept => (
+                                <option key={dept} value={dept}>{dept}</option>
+                            ))}
+                        </select>
+                    </div>
+
                 </div>
 
                 {/** MEETING SUB-FILTERS */}
@@ -302,11 +353,10 @@ const Training = () => {
 
                                 {/** Card Grid */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                    {group.items.map((item,index) => (
+                                    {group.items.map((item, index) => (
                                         <div 
                                             key={`${item.id}-${index}`} 
                                             onClick={() => {
-                                                // Only navigate if it's a Training or Course
                                                 if (item.type === "Training" || item.type === "Course") {
                                                     navigate(`/training/view/${item.id}`);
                                                 }
@@ -321,7 +371,7 @@ const Training = () => {
                                                 <div className="absolute top-4 right-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                                     <button
                                                         onClick={(e) => {
-                                                            e.stopPropagation(); // VERY IMPORTANT: Stops the card click event from firing!
+                                                            e.stopPropagation();
                                                             navigate(`/training/edit/${item.id}`);
                                                         }}
                                                         className="text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-blue-100"
@@ -376,12 +426,12 @@ const Training = () => {
                         ))}
 
                         {/** Pagination Footer UI */}
-                        {totalItems > PAGE_LIMIT && (
+                        {actualTotalItems > PAGE_LIMIT && (
                             <div className="flex flex-col sm:flex-row items-center justify-between px-6 py-4 border-t border-slate-200 bg-white rounded-xl shadow-sm gap-4 mt-8">
                                 <div className="text-sm text-slate-600 text-center sm:text-left">
                                     Showing <span className="font-bold text-slate-900">{startItemIndex}</span> to{' '}
                                     <span className="font-bold text-slate-900">{endItemIndex}</span> of{' '}
-                                    <span className="font-bold text-slate-900">{totalItems}</span> results
+                                    <span className="font-bold text-slate-900">{actualTotalItems}</span> results
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <button
@@ -413,7 +463,8 @@ const Training = () => {
                         <span className="text-4xl opacity-50">📂</span>
                         <h3 className="text-lg font-semibold text-slate-700 mt-4">
                             No {activeTabs === "Meetings" && meetingFilter !== 'all' ? `${meetingFilter} ` : ""}
-                            {activeTabs === "All Items" ? "Data" : activeTabs} Found
+                            {activeTabs === "All Items" ? "Data" : activeTabs} Found 
+                            {selectedDepartment !== "All" && ` in ${selectedDepartment}`}
                         </h3>
                         <p className="text-sm text-slate-500 mt-1">Try selecting a different filter or create a new item.</p>
                     </div>
