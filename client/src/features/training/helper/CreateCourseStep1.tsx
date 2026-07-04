@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { createTrainingOutline } from '../api'; 
 import { CreatedContent } from '../types';
 
-const departmentList = ["All Departments", "Navigation", "Deck", "Engine", "Galley", "Shore"];
+const departmentList = ["All Departments", "Navigation", "Deck", "Engine", "Galley", "Shore","Safety", "Environment", "Human", "Cyber Security"];
 
 interface UIFileSlot {
     contentType: 'video_file' | 'ppt' | 'image' | 'document' | 'youtube';
