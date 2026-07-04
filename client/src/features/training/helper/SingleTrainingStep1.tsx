@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { createTrainingOutline } from '../api';
 import { CoursePayload } from '../types';
 
-const departmentList = [ "All Departments","Navigation", "Deck", "Safety", "Engine", "Galley", "Shore", "Safety", "Environment", "Human", "Cyber Security"];
+const departmentList = [ "All Departments","Navigation", "Deck", "Engine", "Galley", "Shore", "Safety", "Environment", "Human", "Cyber Security"];
 
 interface Props {
     onSuccess: (courseId: string, contentId: string, title: string, description: string, contentType: string) => void;
