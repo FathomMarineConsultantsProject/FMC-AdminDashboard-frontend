@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { updateCourseOutline, deleteCourseContent, deleteCourseMedia, uploadCourseMedia } from '../api'; 
 import { CoursePayload } from '../types';
 
-const departmentList = ["All Departments", "Navigation", "Deck", "Engine", "Galley", "Shore","Safety", "Environment", "Human", "Cyber Security"];
+const departmentList = ["All Departments", "Navigation", "Deck", "Engine", "Galley", "Shore","Safety", "Environment", "Human", "Cyber Security", "General Induction", "Catering Galley", "Cargo"];
 
 interface RawBackendContent {
     id: string;
