@@ -151,7 +151,8 @@ const Training = () => {
     }, [activeTabs, meetingFilter, selectedDepartment]);
 
     // --- MEMO: Process, Format, Filter & Merge Data ---
-    const { displayData, availableDepartments } = useMemo(() => {
+    // THE FIX: Destructure totalFilteredItems here
+    const { displayData, availableDepartments, totalFilteredItems } = useMemo(() => {
         const formattedMeetings: DisplayItem[] = (apiMeetings || []).map(m => ({
             id: m.id || m.meeting_id || Math.random().toString(),
             type: "Meeting",
@@ -216,6 +217,9 @@ const Training = () => {
             filteredItems = combinedItems.filter(item => item.department === selectedDepartment);
         }
 
+        // THE FIX: Capture the true total length BEFORE we slice it down to 10!
+        const trueFilteredCount = filteredItems.length;
+
         // 3. APPLY PAGINATION SLICE (Only for frontend-paginated tabs)
         let paginatedItems = filteredItems;
         if (activeTabs !== "Meetings") {
@@ -236,14 +240,19 @@ const Training = () => {
             items: grouped[dept]
         })).filter(group => group.items.length > 0) as GroupedData[];
 
-        return { displayData: finalDisplayData, availableDepartments: departmentsList };
+        // THE FIX: Return totalFilteredItems so the pagination footer knows about it
+        return { 
+            displayData: finalDisplayData, 
+            availableDepartments: departmentsList,
+            totalFilteredItems: trueFilteredCount
+        };
 
     }, [activeTabs, apiMeetings, apiCoursesData, selectedDepartment, currentPage]);
 
-    // Recalculate true total items if a department is selected (so pagination pages shrink)
-    const actualTotalItems = selectedDepartment !== "All" && activeTabs !== "Meetings" 
-        ? displayData.reduce((sum, group) => sum + group.items.length, 0) // Approximation for frontend filtering
-        : totalItems;
+    // THE FIX: Use the totalFilteredItems if doing frontend pagination or if a department is selected
+    const actualTotalItems = activeTabs === "Meetings" && selectedDepartment === "All"
+        ? totalItems 
+        : totalFilteredItems;
 
     const totalPages = Math.ceil(actualTotalItems / PAGE_LIMIT);
     const startItemIndex = actualTotalItems === 0 ? 0 : ((currentPage - 1) * PAGE_LIMIT) + 1;
