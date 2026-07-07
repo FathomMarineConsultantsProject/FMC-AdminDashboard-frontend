@@ -1,15 +1,15 @@
 // src/features/training/components/CreateCourseStep1.tsx
 import React, { useState } from 'react';
-import { createTrainingOutline } from '../api'; 
+import { createTrainingOutline } from '../api';
 import { CreatedContent } from '../types';
 
-const departmentList = ["All Departments", "Navigation", "Deck", "Engine", "Galley", "Shore","Safety", "Environment", "Human", "Cyber Security", "General Induction", "Catering Galley", "Cargo"];
+const departmentList = ["All Departments", "Navigation", "Deck", "Engine", "Galley", "Shore", "Safety", "Environment", "Human", "Cyber Security", "General Induction", "Catering Galley", "Cargo"];
 
 interface UIFileSlot {
     contentType: 'video_file' | 'ppt' | 'image' | 'document' | 'youtube';
     slotTitle: string;        // Added slotTitle
     slotDescription: string;  // Added slotDescription
-    url?: string; 
+    url?: string;
 }
 
 interface UIModule {
@@ -23,27 +23,29 @@ interface Props {
 
 const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [courseData, setCourseData] = useState({ title: '', description: '', department: '', predefinedCourseTitle: '' });
-    
+    const [courseData, setCourseData] = useState({ title: '', description: '', department: '', customDepartment:'', predefinedCourseTitle: '' });
+
     // Initialize with new empty title/description fields
     const [modules, setModules] = useState<UIModule[]>([
         { moduleTitle: '', slots: [{ contentType: 'video_file', slotTitle: '', slotDescription: '', url: '' }] }
     ]);
 
+    const isCustomDepartment = courseData.department === 'Other';
+
     const addModule = () => {
         setModules([...modules, { moduleTitle: '', slots: [{ contentType: 'video_file', slotTitle: '', slotDescription: '', url: '' }] }]);
     };
-    
+
     const removeModule = (modIdx: number) => {
         setModules(modules.filter((_, i) => i !== modIdx));
     };
-    
+
     const addSlotToModule = (modIdx: number) => {
         const updated = [...modules];
         updated[modIdx].slots.push({ contentType: 'video_file', slotTitle: '', slotDescription: '', url: '' });
         setModules(updated);
     };
-    
+
     const removeSlotFromModule = (modIdx: number, slotIdx: number) => {
         const updated = [...modules];
         updated[modIdx].slots = updated[modIdx].slots.filter((_, i) => i !== slotIdx);
@@ -58,43 +60,48 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
 
     const handleCreateOutline = async (e: React.FormEvent) => {
         e.preventDefault();
+        if(isCustomDepartment && !courseData.customDepartment.trim())
+        {
+            alert("Please enter a custom department name.");
+            return;
+        }
         setIsSubmitting(true);
 
         try {
             let sortCounter = 1;
-            
+
             // Flatten modules and apply the "[Module Name] - [Slot Title]" formatting
-            const flatContents = modules.flatMap(mod => 
+            const flatContents = modules.flatMap(mod =>
                 mod.slots.map(slot => {
                     const isUrl = slot.contentType === 'youtube';
                     return {
-                        content_title: `[${mod.moduleTitle}] - ${slot.slotTitle}`, // Formatted Title
-                        content_description: slot.slotDescription,                 // Specific Description
+                        content_title: `[${mod.moduleTitle}] - ${slot.slotTitle}`, 
+                        content_description: slot.slotDescription,               
                         content_type: slot.contentType,
                         sort_order: sortCounter++,
                         ...(isUrl && { youtube_url: slot.url || undefined })
                     };
                 })
             );
-
+            const finalDepartment = isCustomDepartment ? courseData.customDepartment : courseData.department;
             const payload = {
                 title: courseData.title,
                 description: courseData.description,
-                department: courseData.department,
+                department: finalDepartment,
                 predefined_course_title: courseData.predefinedCourseTitle || null,
                 content_mode: 'course',
-                contents: flatContents 
+                contents: flatContents
             };
-            
+
             const res = await createTrainingOutline(payload);
             const createdCourseId = res?.course?.id;
             const createdContents = res?.course?.contents || res?.data?.course?.contents || [];
 
             if (createdContents.length > 0) {
-                onSuccess(createdContents); 
+                onSuccess(createdContents);
             } else if (createdCourseId) {
                 alert("Course framework created, but there was an issue loading the upload screen. Please add the files from the dashboard.");
-                window.location.href = '/training'; 
+                window.location.href = '/training';
             } else {
                 throw new Error("Backend failed to return a valid course ID.");
             }
@@ -111,28 +118,40 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
             {/* 1. COURSE DETAILS */}
             <div className="p-6 border border-slate-200 rounded-xl bg-white space-y-4 shadow-sm">
                 <h2 className="font-bold text-lg border-b pb-2 text-slate-800">Course Information</h2>
-                
+
                 <div>
                     <label className="text-sm font-bold text-slate-700">Course Title</label>
-                    <input className="border border-slate-300 p-2.5 w-full rounded-lg mt-1 outline-none focus:ring-2 focus:ring-blue-500" value={courseData.title} onChange={e => setCourseData({...courseData, title: e.target.value})} required />
+                    <input className="border border-slate-300 p-2.5 w-full rounded-lg mt-1 outline-none focus:ring-2 focus:ring-blue-500" value={courseData.title} onChange={e => setCourseData({ ...courseData, title: e.target.value })} required />
                 </div>
-                
+
                 <div>
                     <label className="text-sm font-bold text-slate-700">Course Description</label>
-                    <textarea className="border border-slate-300 p-2.5 w-full rounded-lg mt-1 outline-none focus:ring-2 focus:ring-blue-500" value={courseData.description} onChange={e => setCourseData({...courseData, description: e.target.value})} rows={3} required />
+                    <textarea className="border border-slate-300 p-2.5 w-full rounded-lg mt-1 outline-none focus:ring-2 focus:ring-blue-500" value={courseData.description} onChange={e => setCourseData({ ...courseData, description: e.target.value })} rows={3} required />
                 </div>
-                
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label className="text-sm font-bold text-slate-700">Department</label>
-                        <select className="border border-slate-300 p-2.5 w-full rounded-lg mt-1 bg-white outline-none focus:ring-2 focus:ring-blue-500" value={courseData.department} onChange={e => setCourseData({...courseData, department: e.target.value})} required>
+                        <select className="border border-slate-300 p-2.5 w-full rounded-lg mt-1 bg-white outline-none focus:ring-2 focus:ring-blue-500" value={courseData.department} onChange={e => setCourseData({ ...courseData, department: e.target.value })} required>
                             <option value="">Select Department</option>
                             {departmentList.map(d => <option key={d} value={d}>{d}</option>)}
+                            <option value='Other'>Other (Specify)</option>
                         </select>
+
+                        {isCustomDepartment && (
+                            <input
+                                type='text'
+                                placeholder="Enter custom department..."
+                                className="w-full border border-slate-300 p-2.5 rounded-lg mt-2 outline-none focus:ring-2 focus:ring-blue-500 animate-in fade-in slide-in-from-top-1"
+                                value={courseData.customDepartment}
+                                onChange={e=>setCourseData({...courseData, customDepartment:e.target.value})}
+                                required={isCustomDepartment}
+                            />
+                        )}
                     </div>
                     <div>
                         <label className="text-sm font-bold text-slate-700">Series (Optional)</label>
-                        <select className="border border-slate-300 p-2.5 w-full rounded-lg mt-1 bg-white outline-none focus:ring-2 focus:ring-blue-500" value={courseData.predefinedCourseTitle} onChange={e => setCourseData({...courseData, predefinedCourseTitle: e.target.value})}>
+                        <select className="border border-slate-300 p-2.5 w-full rounded-lg mt-1 bg-white outline-none focus:ring-2 focus:ring-blue-500" value={courseData.predefinedCourseTitle} onChange={e => setCourseData({ ...courseData, predefinedCourseTitle: e.target.value })}>
                             <option value="">Standalone (No Series)</option>
                             <option value="Ship Board Operation Series">Ship Board Operation Series</option>
                             <option value="Dual Fuel Training">Dual Fuel Training</option>
@@ -149,7 +168,7 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
             <div className="space-y-6">
                 {modules.map((mod, modIdx) => (
                     <div key={modIdx} className="p-6 border-2 border-slate-200 rounded-2xl bg-slate-50 space-y-5 relative shadow-sm">
-                        
+
                         <div className="flex justify-between items-center border-b border-slate-200 pb-3">
                             <h3 className="font-bold text-slate-800 text-xl">Module {modIdx + 1}</h3>
                             {modules.length > 1 && (
@@ -168,10 +187,10 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
 
                         <div className="space-y-4 pt-2">
                             <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Media Files in this Module</h4>
-                            
+
                             {mod.slots.map((slot, slotIdx) => (
                                 <div key={slotIdx} className="bg-white p-5 rounded-xl border border-slate-200 relative flex flex-col gap-4 shadow-sm">
-                                    
+
                                     <div className="flex justify-between items-center border-b border-slate-100 pb-2">
                                         <span className="bg-blue-100 text-blue-700 font-bold px-3 py-1 rounded-md text-xs uppercase tracking-wider">
                                             File {slotIdx + 1}
@@ -182,7 +201,7 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
                                             </button>
                                         )}
                                     </div>
-                                    
+
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
                                             <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">File Title</label>
@@ -211,9 +230,9 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
                                             <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">YouTube Link / URL</label>
                                             <div className="relative mt-1">
                                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔗</span>
-                                                <input 
-                                                    type="url" 
-                                                    placeholder="https://youtube.com/watch?v=..." 
+                                                <input
+                                                    type="url"
+                                                    placeholder="https://youtube.com/watch?v=..."
                                                     className="w-full border border-slate-300 p-2.5 pl-10 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
                                                     value={slot.url || ''}
                                                     onChange={e => handleSlotChange(modIdx, slotIdx, 'url', e.target.value)}
@@ -224,7 +243,7 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
                                     )}
                                 </div>
                             ))}
-                            
+
                             <button type="button" onClick={() => addSlotToModule(modIdx)} className="w-full py-3 border-2 border-dashed border-blue-300 text-blue-600 font-bold rounded-xl hover:bg-blue-50 transition-colors mt-2 text-sm">
                                 + Add another file to {mod.moduleTitle || `Module ${modIdx + 1}`}
                             </button>

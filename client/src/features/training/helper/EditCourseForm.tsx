@@ -47,14 +47,15 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const isSingleTraining = initialData.content_mode === 'single_training';
-
+    const isCustomInitially = initialData.department && !departmentList.includes(initialData.department);
     const [courseData, setCourseData] = useState({
         title: initialData.title || '',
         description: initialData.description || '',
-        department: initialData.department || '',
+        department: isCustomInitially ? 'Other' : (initialData.department || ''),
+        customDepartment: isCustomInitially? initialData.department:'',
         predefinedCourseTitle: initialData.predefined_course_title || ''
     });
-
+    const isCustomDepartment = courseData.department === 'Other';
     // Track newly selected files for upload
     const [selectedFiles, setSelectedFiles] = useState<Record<string, File | null>>({});
     // Track individual inline upload statuses
@@ -248,11 +249,12 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
                     }
                 });
             });
+            const finalDepartment = isCustomDepartment ? courseData.customDepartment : courseData.department;
 
             const payload: CoursePayload = {
                 title: courseData.title,
                 description: courseData.description,
-                department: courseData.department,
+                department: finalDepartment,
                 predefined_course_title: courseData.predefinedCourseTitle || null,
                 content_mode: initialData.content_mode,
                 contents: flatContentsForPayload
@@ -310,6 +312,7 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
                         <select className="border border-slate-300 p-2.5 w-full rounded-lg bg-white outline-none focus:ring-2 focus:ring-blue-500" value={courseData.department} onChange={e => setCourseData({...courseData, department: e.target.value})} required>
                             <option value="">Select Department</option>
                             {departmentList.map(d => <option key={d} value={d}>{d}</option>)}
+                            <option value="Other">Other (Specify)</option>
                         </select>
                     </div>
                     <div>
@@ -323,6 +326,16 @@ const EditCourseForm: React.FC<Props> = ({ initialData }) => {
                             <option value="Environmental Protection Series">Environmental Protection Series</option>
                             <option value="ISMS Series">ISMS Series</option>
                         </select>
+                        {isCustomDepartment && (
+                            <input 
+                                type="text"
+                                placeholder="Enter custom department..."
+                                className="w-full border border-slate-300 p-2.5 rounded-lg mt-2 outline-none focus:ring-2 focus:ring-blue-500 animate-in fade-in slide-in-from-top-1"
+                                value={courseData.customDepartment}
+                                onChange={e => setCourseData({...courseData, customDepartment: e.target.value})}
+                                required={isCustomDepartment}
+                            />
+                        )}
                     </div>
                 </div>
             </div>

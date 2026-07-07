@@ -49,7 +49,7 @@ const Training = () => {
     const [activeTabs, setActiveTabs] = useState<string>("All Items");
     const [meetingFilter, setMeetingFilter] = useState<MeetingFilterType>('all');
     const [selectedDepartment, setSelectedDepartment] = useState<string>("All");
-
+    const [searchQuery,setSearchQuery] = useState<string>("");
     // API Data States
     const [apiMeetings, setApiMeetings] = useState<ApiMeeting[]>([]);
     const [apiCoursesData, setApiCoursesData] = useState<CourseSummary[]>([]);
@@ -94,7 +94,7 @@ const Training = () => {
         { label: "Past", value: "past" }
     ];
 
-    // --- EFFECT: Fetch Real Data ---
+    //  Fetch Real Data
     useEffect(() => {
         const loadData = async () => {
             if (!currentUserId) return;
@@ -105,7 +105,7 @@ const Training = () => {
                 let currentMeetingsArray: ApiMeeting[] = [];
                 let currentCoursesArray: CourseSummary[] = [];
 
-                // 1. Fetch MEETINGS
+                // Fetch MEETINGS
                 if (activeTabs === "Meetings" || activeTabs === "All Items") {
                     const mRes = await fetchUserMeetingsHistory(currentUserId, {
                         type: meetingFilter,
@@ -117,14 +117,14 @@ const Training = () => {
                     setApiMeetings(currentMeetingsArray);
                 }
 
-                // 2. Fetch COURSES
+                // Fetch COURSES
                 if (activeTabs === "Training" || activeTabs === "Courses" || activeTabs === "All Items") {
                     const cRes = await fetchAllCourses();
                     currentCoursesArray = cRes.courses || [];
                     setApiCoursesData(currentCoursesArray);
                 }
 
-                // 3. SET TOTAL ITEMS SAFELY (No compounding `prev`)
+                // SET TOTAL ITEMS SAFELY (No compounding `prev`)
                 if (activeTabs === "Meetings") {
                     setTotalItems(currentMeetingTotal);
                 } else if (activeTabs === "Training") {
@@ -150,8 +150,7 @@ const Training = () => {
         setCurrentPage(1);
     }, [activeTabs, meetingFilter, selectedDepartment]);
 
-    // --- MEMO: Process, Format, Filter & Merge Data ---
-    // THE FIX: Destructure totalFilteredItems here
+    // MEMO: Process, Format, Filter & Merge Data
     const { displayData, availableDepartments, totalFilteredItems } = useMemo(() => {
         const formattedMeetings: DisplayItem[] = (apiMeetings || []).map(m => ({
             id: m.id || m.meeting_id || Math.random().toString(),
@@ -205,22 +204,30 @@ const Training = () => {
             default:
                 combinedItems = formattedMeetings;
         }
-
-        // 1. EXTRACT UNIQUE DEPARTMENTS for the dropdown
+        //Apply search filter
+        let searchedItems = combinedItems;
+        if(searchQuery.trim()!=="")
+        {
+            const lowerQuery = searchQuery.toLowerCase();
+            searchedItems = combinedItems.filter(item=>
+            (item.title && item.title.toLocaleLowerCase().includes(lowerQuery))
+            )
+        }
+        // EXTRACT UNIQUE DEPARTMENTS for the dropdown
         const uniqueDepts = new Set<string>();
-        combinedItems.forEach(item => uniqueDepts.add(item.department));
+        searchedItems.forEach(item => uniqueDepts.add(item.department));
         const departmentsList = ["All", ...Array.from(uniqueDepts).sort()];
 
-        // 2. APPLY DEPARTMENT FILTER
-        let filteredItems = combinedItems;
+        //  APPLY DEPARTMENT FILTER
+        let filteredItems = searchedItems;
         if (selectedDepartment !== "All") {
-            filteredItems = combinedItems.filter(item => item.department === selectedDepartment);
+            filteredItems = searchedItems.filter(item => item.department === selectedDepartment);
         }
 
-        // THE FIX: Capture the true total length BEFORE we slice it down to 10!
+        // Capture the true total length BEFORE we slice it down to 10!
         const trueFilteredCount = filteredItems.length;
 
-        // 3. APPLY PAGINATION SLICE (Only for frontend-paginated tabs)
+        // APPLY PAGINATION SLICE (Only for frontend-paginated tabs)
         let paginatedItems = filteredItems;
         if (activeTabs !== "Meetings") {
             const startIndex = (currentPage - 1) * PAGE_LIMIT;
@@ -228,7 +235,7 @@ const Training = () => {
             paginatedItems = filteredItems.slice(startIndex, endIndex);
         }
 
-        // 4. APPLY GROUPING
+        //  APPLY GROUPING
         const grouped = paginatedItems.reduce<Record<string, DisplayItem[]>>((acc, item) => {
             if (!acc[item.department]) acc[item.department] = [];
             acc[item.department].push(item);
@@ -240,17 +247,17 @@ const Training = () => {
             items: grouped[dept]
         })).filter(group => group.items.length > 0) as GroupedData[];
 
-        // THE FIX: Return totalFilteredItems so the pagination footer knows about it
+        //  Return totalFilteredItems so the pagination footer knows about it
         return { 
             displayData: finalDisplayData, 
             availableDepartments: departmentsList,
             totalFilteredItems: trueFilteredCount
         };
 
-    }, [activeTabs, apiMeetings, apiCoursesData, selectedDepartment, currentPage]);
+    }, [activeTabs, apiMeetings, apiCoursesData, selectedDepartment, currentPage, searchQuery]);
 
-    // THE FIX: Use the totalFilteredItems if doing frontend pagination or if a department is selected
-    const actualTotalItems = activeTabs === "Meetings" && selectedDepartment === "All"
+    //  Use the accurately calculated filtered items if performing ANY frontend filtering
+    const actualTotalItems = (activeTabs === "Meetings" && selectedDepartment === "All" && searchQuery === "")
         ? totalItems 
         : totalFilteredItems;
 
@@ -307,18 +314,39 @@ const Training = () => {
                         ))}
                     </div>
 
-                    {/* Right side: Department Select Dropdown */}
-                    <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm">
-                        <span className="text-sm font-semibold text-slate-500">Filter:</span>
-                        <select
-                            value={selectedDepartment}
-                            onChange={(e) => setSelectedDepartment(e.target.value)}
-                            className="bg-transparent text-sm font-bold text-slate-700 outline-none cursor-pointer py-1"
-                        >
-                            {availableDepartments.map(dept => (
-                                <option key={dept} value={dept}>{dept}</option>
-                            ))}
-                        </select>
+                    {/* Right side*/}
+                    <div className='flex flex-col sm:flex-row items-center gap-3 w-full xl:w-auto'>
+                        {/**Search bar */}
+                        <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm w-full sm:w-64">
+                            <svg className="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                            <input
+                                type="text"
+                                placeholder="Search training..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="bg-transparent text-sm font-medium text-slate-700 outline-none w-full placeholder:text-slate-400 placeholder:font-normal py-1"
+                            />
+                            {searchQuery && (
+                                <button onClick={() => setSearchQuery("")} className="text-slate-400 hover:text-slate-600 shrink-0">
+                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                                </button>
+                            )}
+                        </div>
+                        {/**Department select dropdown */}
+                        <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm">
+                            <span className="text-sm font-semibold text-slate-500">Filter:</span>
+                            <select
+                                value={selectedDepartment}
+                                onChange={(e) => setSelectedDepartment(e.target.value)}
+                                className="bg-transparent text-sm font-bold text-slate-700 outline-none cursor-pointer py-1"
+                            >
+                                {availableDepartments.map(dept => (
+                                    <option key={dept} value={dept}>{dept}</option>
+                                ))}
+                            </select>
+                        </div>
                     </div>
 
                 </div>
@@ -354,7 +382,7 @@ const Training = () => {
                                 {/** Department Header */}
                                 <div className="flex items-center gap-3 border-b border-slate-200 pb-2">
                                     <span className="text-2xl">🧭</span>
-                                    <h2 className="text-xl font-bold text-slate-900">{group.departmentName}</h2>
+                                    <h2 className="text-xl font-bold text-slate-900">{group.departmentName.replace(/department/i,'').trim()}</h2>
                                     <span className="text-sm font-medium text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
                                         ({group.items.length} items)
                                     </span>

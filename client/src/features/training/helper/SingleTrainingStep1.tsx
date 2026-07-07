@@ -16,6 +16,7 @@ const SingleTrainingStep1: React.FC<Props> = ({ onSuccess }) => {
         title: '', 
         description: '', 
         department: '', 
+        customDepartment:'',
         predefinedCourseTitle: '', 
         
         // Specific Media/File Details
@@ -26,6 +27,7 @@ const SingleTrainingStep1: React.FC<Props> = ({ onSuccess }) => {
     });
 
     const isYoutube = formData.contentType === 'youtube';
+    const isCustomDepartment = formData.department === 'Other';
 
     const handlePostDescription = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -35,13 +37,19 @@ const SingleTrainingStep1: React.FC<Props> = ({ onSuccess }) => {
             return;
         }
 
+        if(isCustomDepartment && !formData.customDepartment.trim())
+        {
+            alert("Please enter a custom department name");
+            return;
+        }
         setIsPosting(true);
         
         try {
+            const finalDepartment = isCustomDepartment ? formData.customDepartment: formData.department;
             const payload: CoursePayload = {
                 title: formData.title, 
                 description: formData.description, 
-                department: formData.department,
+                department: finalDepartment,
                 predefined_course_title: formData.predefinedCourseTitle || null, 
                 content_mode: "single_training",
                 contents: [{
@@ -104,7 +112,19 @@ const SingleTrainingStep1: React.FC<Props> = ({ onSuccess }) => {
                         <select className="w-full border border-slate-300 p-2.5 rounded-lg mt-1 bg-white outline-none focus:ring-2 focus:ring-blue-500" value={formData.department} onChange={e => setFormData({...formData, department: e.target.value})} required>
                             <option value="">Select Department</option>
                             {departmentList.map(d => <option key={d} value={d}>{d}</option>)}
+                            <option value="Other">Other (Specify)</option>
                         </select>
+                        {/**Conditionally render the text input if "Other" is selcted */}
+                        {isCustomDepartment && (
+                            <input
+                                type='text'
+                                placeholder='Enter custom department'
+                                className="w-full border border-slate-300 p-2.5 rounded-lg mt-2 outline-none focus:ring-2 focus:ring-blue-500 animate-in fade-in slide-in-from-top-1"
+                                value={formData.customDepartment}
+                                onChange={e => setFormData({...formData, customDepartment: e.target.value})}
+                                required={isCustomDepartment}
+                            />
+                        )}
                     </div>
                     <div>
                         <label className="text-sm font-bold text-slate-700">Series (Optional)</label>
