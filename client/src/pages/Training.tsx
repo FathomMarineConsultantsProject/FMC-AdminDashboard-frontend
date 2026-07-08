@@ -6,6 +6,13 @@ import {
 } from '../features/training/api';
 import { CourseSummary } from '../features/training/types';
 
+
+// --- Helper to decode backend HTML ---
+const decodeHTML = (html: string) => {
+    const txt = document.createElement("textarea");
+    txt.innerHTML = html;
+    return txt.value;
+};
 // --- TYPES & INTERFACES ---
 type MeetingFilterType = 'all' | 'upcoming' | 'past';
 
@@ -49,7 +56,7 @@ const Training = () => {
     const [activeTabs, setActiveTabs] = useState<string>("All Items");
     const [meetingFilter, setMeetingFilter] = useState<MeetingFilterType>('all');
     const [selectedDepartment, setSelectedDepartment] = useState<string>("All");
-    const [searchQuery,setSearchQuery] = useState<string>("");
+    const [searchQuery, setSearchQuery] = useState<string>("");
     // API Data States
     const [apiMeetings, setApiMeetings] = useState<ApiMeeting[]>([]);
     const [apiCoursesData, setApiCoursesData] = useState<CourseSummary[]>([]);
@@ -109,7 +116,7 @@ const Training = () => {
                 if (activeTabs === "Meetings" || activeTabs === "All Items") {
                     const mRes = await fetchUserMeetingsHistory(currentUserId, {
                         type: meetingFilter,
-                        page: activeTabs === "Meetings" ? currentPage : 1, 
+                        page: activeTabs === "Meetings" ? currentPage : 1,
                         limit: activeTabs === "Meetings" ? PAGE_LIMIT : 1000 // Fetch all for mixed tab to allow frontend pagination
                     });
                     currentMeetingsArray = mRes.items || mRes || [];
@@ -157,7 +164,7 @@ const Training = () => {
             type: "Meeting",
             title: m.title || "Untitled Meeting",
             series: m.course_title || "General Meeting",
-            department: formatDeptName(m.department), 
+            department: formatDeptName(m.department),
             description: m.description || "",
             scheduled_at: m.scheduled_at
         }));
@@ -206,11 +213,10 @@ const Training = () => {
         }
         //Apply search filter
         let searchedItems = combinedItems;
-        if(searchQuery.trim()!=="")
-        {
+        if (searchQuery.trim() !== "") {
             const lowerQuery = searchQuery.toLowerCase();
-            searchedItems = combinedItems.filter(item=>
-            (item.title && item.title.toLocaleLowerCase().includes(lowerQuery))
+            searchedItems = combinedItems.filter(item =>
+                (item.title && item.title.toLocaleLowerCase().includes(lowerQuery))
             )
         }
         // EXTRACT UNIQUE DEPARTMENTS for the dropdown
@@ -248,8 +254,8 @@ const Training = () => {
         })).filter(group => group.items.length > 0) as GroupedData[];
 
         //  Return totalFilteredItems so the pagination footer knows about it
-        return { 
-            displayData: finalDisplayData, 
+        return {
+            displayData: finalDisplayData,
             availableDepartments: departmentsList,
             totalFilteredItems: trueFilteredCount
         };
@@ -258,7 +264,7 @@ const Training = () => {
 
     //  Use the accurately calculated filtered items if performing ANY frontend filtering
     const actualTotalItems = (activeTabs === "Meetings" && selectedDepartment === "All" && searchQuery === "")
-        ? totalItems 
+        ? totalItems
         : totalFilteredItems;
 
     const totalPages = Math.ceil(actualTotalItems / PAGE_LIMIT);
@@ -290,7 +296,7 @@ const Training = () => {
 
                 {/** Main Filters & Department Dropdown */}
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-2">
-                    
+
                     {/* Left side: Tabs */}
                     <div className="flex flex-wrap gap-3">
                         {filters.map((tab) => (
@@ -302,8 +308,8 @@ const Training = () => {
                                     setSelectedDepartment("All");
                                 }}
                                 className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 border ${activeTabs === tab.name
-                                        ? "bg-blue-600 text-white border-blue-600 shadow-md"
-                                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-sm"
+                                    ? "bg-blue-600 text-white border-blue-600 shadow-md"
+                                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-sm"
                                     }`}
                             >
                                 <span className={activeTabs === tab.name ? "opacity-100" : "opacity-70 text-base"}>
@@ -359,8 +365,8 @@ const Training = () => {
                                 key={sub.value}
                                 onClick={() => setMeetingFilter(sub.value)}
                                 className={`px-4 py-1.5 text-sm font-semibold rounded-md transition-all ${meetingFilter === sub.value
-                                        ? "bg-slate-100 text-slate-900 shadow-sm"
-                                        : "text-slate-500 hover:text-slate-700 hover:bg-slate-50"
+                                    ? "bg-slate-100 text-slate-900 shadow-sm"
+                                    : "text-slate-500 hover:text-slate-700 hover:bg-slate-50"
                                     }`}
                             >
                                 {sub.label}
@@ -382,7 +388,7 @@ const Training = () => {
                                 {/** Department Header */}
                                 <div className="flex items-center gap-3 border-b border-slate-200 pb-2">
                                     <span className="text-2xl">🧭</span>
-                                    <h2 className="text-xl font-bold text-slate-900">{group.departmentName.replace(/department/i,'').trim()}</h2>
+                                    <h2 className="text-xl font-bold text-slate-900">{group.departmentName.replace(/department/i, '').trim()}</h2>
                                     <span className="text-sm font-medium text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
                                         ({group.items.length} items)
                                     </span>
@@ -391,16 +397,15 @@ const Training = () => {
                                 {/** Card Grid */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                     {group.items.map((item, index) => (
-                                        <div 
-                                            key={`${item.id}-${index}`} 
+                                        <div
+                                            key={`${item.id}-${index}`}
                                             onClick={() => {
                                                 if (item.type === "Training" || item.type === "Course") {
                                                     navigate(`/training/view/${item.id}`);
                                                 }
                                             }}
-                                            className={`bg-white rounded-xl p-5 shadow-sm border border-slate-200 hover:shadow-md transition-shadow relative group ${
-                                                item.type === "Training" || item.type === "Course" ? "cursor-pointer hover:border-blue-300" : ""
-                                            }`}
+                                            className={`bg-white rounded-xl p-5 shadow-sm border border-slate-200 hover:shadow-md transition-shadow relative group ${item.type === "Training" || item.type === "Course" ? "cursor-pointer hover:border-blue-300" : ""
+                                                }`}
                                         >
 
                                             {/** Optional Action Buttons (EDIT) **/}
@@ -418,7 +423,7 @@ const Training = () => {
                                                     </button>
                                                 </div>
                                             )}
-                                            
+
                                             {/** Card Header */}
                                             <div className="flex flex-col gap-1 mb-4 pr-16">
                                                 <div className="flex items-center gap-3">
@@ -451,9 +456,10 @@ const Training = () => {
                                                     )}
                                                 </div>
                                                 {item.description && (
-                                                    <p className="text-sm text-slate-600 line-clamp-2 mt-2">
-                                                        {item.description}
-                                                    </p>
+                                                    <div
+                                                        className="text-sm text-slate-600 line-clamp-2 mt-2 [&>p]:inline [&>ul]:inline [&>li]:inline [&_strong]:font-bold [&_em]:italic [&_u]:underline"
+                                                        dangerouslySetInnerHTML={{ __html: decodeHTML(item.description) }}
+                                                    />
                                                 )}
                                             </div>
                                         </div>
@@ -500,7 +506,7 @@ const Training = () => {
                         <span className="text-4xl opacity-50">📂</span>
                         <h3 className="text-lg font-semibold text-slate-700 mt-4">
                             No {activeTabs === "Meetings" && meetingFilter !== 'all' ? `${meetingFilter} ` : ""}
-                            {activeTabs === "All Items" ? "Data" : activeTabs} Found 
+                            {activeTabs === "All Items" ? "Data" : activeTabs} Found
                             {selectedDepartment !== "All" && ` in ${selectedDepartment}`}
                         </h3>
                         <p className="text-sm text-slate-500 mt-1">Try selecting a different filter or create a new item.</p>

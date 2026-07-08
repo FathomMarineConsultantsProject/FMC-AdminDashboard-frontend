@@ -139,14 +139,14 @@ const TrainingViewer = () => {
                     </div>
                     {/* Course Description Banner */}
                     {course.description && (
-                        <div className="bg-white border-t border-slate-200 px-8 py-5 shrink-0 shadow-sm z-10 max-h-64 overflow-y-auto">
-                            <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Course Overview</h2>
-                            <div 
-                                className="text-slate-700 text-sm leading-relaxed max-w-4xl [&>p]:mb-2 [&>ul]:list-disc [&>ul]:pl-6 [&>ul]:mb-2 [&>ol]:list-decimal [&>ol]:pl-6 [&>ol]:mb-2 [&_strong]:font-bold [&_em]:italic [&_u]:underline"
-                                dangerouslySetInnerHTML={{ __html: decodeHTML(course.description) }}
-                            />
-                        </div>
-                    )}
+    <div className="bg-white border-t border-slate-200 px-8 py-5 shrink-0 shadow-sm z-10 max-h-64 overflow-y-auto overflow-x-hidden">
+        <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Course Overview</h2>
+        <div 
+            className="text-slate-700 text-sm leading-relaxed w-full max-w-none break-words whitespace-normal [&>p]:mb-2 [&>p]:break-words [&>ul]:list-disc [&>ul]:pl-6 [&>ul]:mb-2 [&>ol]:list-decimal [&>ol]:pl-6 [&>ol]:mb-2 [&_strong]:font-bold [&_em]:italic [&_u]:underline"
+            dangerouslySetInnerHTML={{ __html: decodeHTML(course.description) }}
+        />
+    </div>
+)}
                     
                     
                 </div>
