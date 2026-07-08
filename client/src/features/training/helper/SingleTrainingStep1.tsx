@@ -2,13 +2,35 @@
 import React, { useState } from 'react';
 import { createTrainingOutline } from '../api';
 import { CoursePayload } from '../types';
+import ReactQuill from 'react-quill-new';
+import 'react-quill-new/dist/quill.snow.css';
 
 const departmentList = [ "All Departments","Navigation", "Deck", "Safety", "Engine", "Galley", "Shore", "Safety", "Environment", "Human", "Cyber Security", "General Induction", "Catering Galley", "Cargo"];
 
 interface Props {
     onSuccess: (courseId: string, contentId: string, title: string, description: string, contentType: string) => void;
 }
+const quillModules = {
+    toolbar: [
+        // 1. Headers & Fonts
+        [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+        [{ 'font': [] }],
+        [{ 'size': ['small', false, 'large', 'huge'] }],
 
+        // 2. Text Styling
+        ['bold', 'italic', 'underline', 'strike'],        
+        [{ 'color': [] }, { 'background': [] }],          
+        [{ 'script': 'sub'}, { 'script': 'super' }],      
+
+        // 3. Paragraph Formatting
+        [{ 'align': [] }],
+        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+        [{ 'indent': '-1'}, { 'indent': '+1' }],          
+
+        // 4. Clear Formatting
+        ['clean']                                         
+    ]
+};
 const SingleTrainingStep1: React.FC<Props> = ({ onSuccess }) => {
     const [isPosting, setIsPosting] = useState(false);
     const [formData, setFormData] = useState({
@@ -102,9 +124,15 @@ const SingleTrainingStep1: React.FC<Props> = ({ onSuccess }) => {
                 </div>
                 
                 <div>
-                    <label className="text-sm font-bold text-slate-700">Training Description</label>
-                    <textarea className="w-full border border-slate-300 p-2.5 rounded-lg mt-1 outline-none focus:ring-2 focus:ring-blue-500" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} rows={3} required />
-                </div>
+    <label className="block text-sm font-semibold text-slate-700 mb-1">Overall Description</label>
+    <ReactQuill 
+        theme="snow"
+        modules={quillModules}
+        value={formData.description} 
+        onChange={(content) => setFormData({...formData, description: content})} 
+        className="bg-white rounded-lg mt-1"
+    />
+</div>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>

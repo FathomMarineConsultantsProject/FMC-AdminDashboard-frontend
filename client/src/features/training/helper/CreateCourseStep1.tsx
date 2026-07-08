@@ -2,6 +2,8 @@
 import React, { useState } from 'react';
 import { createTrainingOutline } from '../api';
 import { CreatedContent } from '../types';
+import ReactQuill from 'react-quill-new';
+import 'react-quill-new/dist/quill.snow.css';
 
 const departmentList = ["All Departments", "Navigation", "Deck", "Engine", "Galley", "Shore", "Safety", "Environment", "Human", "Cyber Security", "General Induction", "Catering Galley", "Cargo"];
 
@@ -20,6 +22,27 @@ interface UIModule {
 interface Props {
     onSuccess: (contents: CreatedContent[]) => void;
 }
+const quillModules = {
+    toolbar: [
+        // 1. Headers & Fonts
+        [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+        [{ 'font': [] }],
+        [{ 'size': ['small', false, 'large', 'huge'] }],
+
+        // 2. Text Styling
+        ['bold', 'italic', 'underline', 'strike'],        
+        [{ 'color': [] }, { 'background': [] }],          
+        [{ 'script': 'sub'}, { 'script': 'super' }],      
+
+        // 3. Paragraph Formatting
+        [{ 'align': [] }],
+        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+        [{ 'indent': '-1'}, { 'indent': '+1' }],          
+
+        // 4. Clear Formatting
+        ['clean']                                         
+    ]
+};
 
 const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -125,9 +148,15 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
                 </div>
 
                 <div>
-                    <label className="text-sm font-bold text-slate-700">Course Description</label>
-                    <textarea className="border border-slate-300 p-2.5 w-full rounded-lg mt-1 outline-none focus:ring-2 focus:ring-blue-500" value={courseData.description} onChange={e => setCourseData({ ...courseData, description: e.target.value })} rows={3} required />
-                </div>
+    <label className="block text-sm font-semibold text-slate-700 mb-1">Overall Description</label>
+    <ReactQuill 
+        theme="snow"
+        modules={quillModules}
+        value={courseData.description} 
+        onChange={(content) => setCourseData({...courseData, description: content})} 
+        className="bg-white rounded-lg mt-1"
+    />
+</div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
