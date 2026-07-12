@@ -5,7 +5,7 @@ import {
     fetchAllCourses
 } from '../features/training/api';
 import { CourseSummary } from '../features/training/types';
-
+import { SHIP_TYPES, SHIP_RANKS } from '../features/training/constants';
 
 // --- Helper to decode backend HTML ---
 const decodeHTML = (html: string) => {
@@ -13,6 +13,7 @@ const decodeHTML = (html: string) => {
     txt.innerHTML = html;
     return txt.value;
 };
+
 // --- TYPES & INTERFACES ---
 type MeetingFilterType = 'all' | 'upcoming' | 'past';
 
@@ -35,6 +36,9 @@ interface DisplayItem {
     description: string;
     scheduled_at?: string | null;
     status?: string;
+    // NEW: Add ranks and ship_types to the DisplayItem interface
+    ranks?: string[];
+    ship_types?: string[];
 }
 
 interface GroupedData {
@@ -55,8 +59,13 @@ const Training = () => {
     // --- STATE ---
     const [activeTabs, setActiveTabs] = useState<string>("All Items");
     const [meetingFilter, setMeetingFilter] = useState<MeetingFilterType>('all');
+    
+    // NEW: Added Rank and Ship Type states alongside Department
     const [selectedDepartment, setSelectedDepartment] = useState<string>("All");
+    const [selectedRank, setSelectedRank] = useState<string>("All");
+    const [selectedShipType, setSelectedShipType] = useState<string>("All");
     const [searchQuery, setSearchQuery] = useState<string>("");
+    
     // API Data States
     const [apiMeetings, setApiMeetings] = useState<ApiMeeting[]>([]);
     const [apiCoursesData, setApiCoursesData] = useState<CourseSummary[]>([]);
@@ -101,7 +110,7 @@ const Training = () => {
         { label: "Past", value: "past" }
     ];
 
-    //  Fetch Real Data
+    // Fetch Real Data
     useEffect(() => {
         const loadData = async () => {
             if (!currentUserId) return;
@@ -131,7 +140,7 @@ const Training = () => {
                     setApiCoursesData(currentCoursesArray);
                 }
 
-                // SET TOTAL ITEMS SAFELY (No compounding `prev`)
+                // SET TOTAL ITEMS SAFELY
                 if (activeTabs === "Meetings") {
                     setTotalItems(currentMeetingTotal);
                 } else if (activeTabs === "Training") {
@@ -152,13 +161,13 @@ const Training = () => {
         loadData();
     }, [activeTabs, meetingFilter, currentUserId, currentPage]);
 
-    // Reset pagination to page 1 whenever a filter changes
+    // NEW: Reset pagination to page 1 whenever ANY filter changes
     useEffect(() => {
         setCurrentPage(1);
-    }, [activeTabs, meetingFilter, selectedDepartment]);
+    }, [activeTabs, meetingFilter, selectedDepartment, selectedRank, selectedShipType, searchQuery]);
 
     // MEMO: Process, Format, Filter & Merge Data
-    const { displayData, availableDepartments, totalFilteredItems } = useMemo(() => {
+    const { displayData, availableDepartments, availableRanks, availableShipTypes, totalFilteredItems } = useMemo(() => {
         const formattedMeetings: DisplayItem[] = (apiMeetings || []).map(m => ({
             id: m.id || m.meeting_id || Math.random().toString(),
             type: "Meeting",
@@ -178,7 +187,10 @@ const Training = () => {
                 series: t.predefined_course_title || "Standalone Training",
                 department: formatDeptName(t.department),
                 description: t.description,
-                status: t.status
+                status: t.status,
+                // NEW: Map ranks and ship types
+                ranks: t .ranks || [],
+                ship_types: t.ship_types || []
             }));
 
         const formattedCourses: DisplayItem[] = apiCoursesData
@@ -190,7 +202,10 @@ const Training = () => {
                 series: c.predefined_course_title || "Standalone Course",
                 department: formatDeptName(c.department),
                 description: c.description,
-                status: c.status
+                status: c.status,
+                // NEW: Map ranks and ship types
+                ranks: c.ranks || [],
+                ship_types: c.ship_types || []
             }));
 
         let combinedItems: DisplayItem[] = [];
@@ -211,7 +226,8 @@ const Training = () => {
             default:
                 combinedItems = formattedMeetings;
         }
-        //Apply search filter
+        
+        // Apply search filter
         let searchedItems = combinedItems;
         if (searchQuery.trim() !== "") {
             const lowerQuery = searchQuery.toLowerCase();
@@ -219,18 +235,36 @@ const Training = () => {
                 (item.title && item.title.toLocaleLowerCase().includes(lowerQuery))
             )
         }
-        // EXTRACT UNIQUE DEPARTMENTS for the dropdown
+        
+        // EXTRACT UNIQUE DEPARTMENTS (Keep this dynamic since departments might change)
         const uniqueDepts = new Set<string>();
-        searchedItems.forEach(item => uniqueDepts.add(item.department));
+        searchedItems.forEach(item => {
+            uniqueDepts.add(item.department);
+        });
         const departmentsList = ["All", ...Array.from(uniqueDepts).sort()];
 
-        //  APPLY DEPARTMENT FILTER
+        // USE MASTER CONSTANTS FOR RANKS AND SHIPS
+        const ranksList = ["All", ...SHIP_RANKS];
+        const shipsList = ["All", ...SHIP_TYPES];
+        // --- NEW: APPLY CUMULATIVE FILTERS ---
         let filteredItems = searchedItems;
+        
+        // 1. Department Filter
         if (selectedDepartment !== "All") {
-            filteredItems = searchedItems.filter(item => item.department === selectedDepartment);
+            filteredItems = filteredItems.filter(item => item.department === selectedDepartment);
+        }
+        
+        // 2. Rank Filter
+        if (selectedRank !== "All") {
+            filteredItems = filteredItems.filter(item => item.ranks && item.ranks.includes(selectedRank));
         }
 
-        // Capture the true total length BEFORE we slice it down to 10!
+        // 3. Ship Type Filter
+        if (selectedShipType !== "All") {
+            filteredItems = filteredItems.filter(item => item.ship_types && item.ship_types.includes(selectedShipType));
+        }
+
+        // Capture the true total length BEFORE we slice it down for pagination
         const trueFilteredCount = filteredItems.length;
 
         // APPLY PAGINATION SLICE (Only for frontend-paginated tabs)
@@ -241,7 +275,7 @@ const Training = () => {
             paginatedItems = filteredItems.slice(startIndex, endIndex);
         }
 
-        //  APPLY GROUPING
+        // APPLY GROUPING
         const grouped = paginatedItems.reduce<Record<string, DisplayItem[]>>((acc, item) => {
             if (!acc[item.department]) acc[item.department] = [];
             acc[item.department].push(item);
@@ -253,17 +287,19 @@ const Training = () => {
             items: grouped[dept]
         })).filter(group => group.items.length > 0) as GroupedData[];
 
-        //  Return totalFilteredItems so the pagination footer knows about it
         return {
             displayData: finalDisplayData,
             availableDepartments: departmentsList,
+            availableRanks: ranksList,           // NEW
+            availableShipTypes: shipsList,       // NEW
             totalFilteredItems: trueFilteredCount
         };
 
-    }, [activeTabs, apiMeetings, apiCoursesData, selectedDepartment, currentPage, searchQuery]);
+    // NEW: Added selectedRank and selectedShipType to dependencies
+    }, [activeTabs, apiMeetings, apiCoursesData, selectedDepartment, selectedRank, selectedShipType, currentPage, searchQuery]);
 
-    //  Use the accurately calculated filtered items if performing ANY frontend filtering
-    const actualTotalItems = (activeTabs === "Meetings" && selectedDepartment === "All" && searchQuery === "")
+    // NEW: Update actualTotalItems to consider the new filters
+    const actualTotalItems = (activeTabs === "Meetings" && selectedDepartment === "All" && selectedRank === "All" && selectedShipType === "All" && searchQuery === "")
         ? totalItems
         : totalFilteredItems;
 
@@ -294,7 +330,7 @@ const Training = () => {
                     </div>
                 </div>
 
-                {/** Main Filters & Department Dropdown */}
+                {/** Main Filters & Dropdowns */}
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-2">
 
                     {/* Left side: Tabs */}
@@ -305,7 +341,10 @@ const Training = () => {
                                 onClick={() => {
                                     setActiveTabs(tab.name);
                                     if (tab.name !== "Meetings") setMeetingFilter('all');
+                                    // Reset all filters when switching tabs
                                     setSelectedDepartment("All");
+                                    setSelectedRank("All");
+                                    setSelectedShipType("All");
                                 }}
                                 className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 border ${activeTabs === tab.name
                                     ? "bg-blue-600 text-white border-blue-600 shadow-md"
@@ -320,9 +359,9 @@ const Training = () => {
                         ))}
                     </div>
 
-                    {/* Right side*/}
-                    <div className='flex flex-col sm:flex-row items-center gap-3 w-full xl:w-auto'>
-                        {/**Search bar */}
+                    {/* Right side: Search and Filters */}
+                    <div className='flex flex-col sm:flex-row flex-wrap items-center gap-3 w-full xl:w-auto'>
+                        {/** Search bar */}
                         <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm w-full sm:w-64">
                             <svg className="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -340,9 +379,10 @@ const Training = () => {
                                 </button>
                             )}
                         </div>
-                        {/**Department select dropdown */}
-                        <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm">
-                            <span className="text-sm font-semibold text-slate-500">Filter:</span>
+
+                        {/** --- NEW: Department Dropdown --- */}
+                        <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm shrink-0">
+                            <span className="text-sm font-semibold text-slate-500">Dept:</span>
                             <select
                                 value={selectedDepartment}
                                 onChange={(e) => setSelectedDepartment(e.target.value)}
@@ -350,6 +390,34 @@ const Training = () => {
                             >
                                 {availableDepartments.map(dept => (
                                     <option key={dept} value={dept}>{dept}</option>
+                                ))}
+                            </select>
+                        </div>
+
+                        {/** --- NEW: Rank Dropdown --- */}
+                        <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm shrink-0">
+                            <span className="text-sm font-semibold text-slate-500">Rank:</span>
+                            <select
+                                value={selectedRank}
+                                onChange={(e) => setSelectedRank(e.target.value)}
+                                className="bg-transparent text-sm font-bold text-slate-700 outline-none cursor-pointer py-1 max-w-[120px] truncate"
+                            >
+                                {availableRanks.map(rank => (
+                                    <option key={rank} value={rank}>{rank}</option>
+                                ))}
+                            </select>
+                        </div>
+
+                        {/** --- NEW: Ship Type Dropdown --- */}
+                        <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm shrink-0">
+                            <span className="text-sm font-semibold text-slate-500">Ship:</span>
+                            <select
+                                value={selectedShipType}
+                                onChange={(e) => setSelectedShipType(e.target.value)}
+                                className="bg-transparent text-sm font-bold text-slate-700 outline-none cursor-pointer py-1 max-w-[120px] truncate"
+                            >
+                                {availableShipTypes.map(ship => (
+                                    <option key={ship} value={ship}>{ship}</option>
                                 ))}
                             </select>
                         </div>
@@ -407,7 +475,6 @@ const Training = () => {
                                             className={`bg-white rounded-xl p-5 shadow-sm border border-slate-200 hover:shadow-md transition-shadow relative group ${item.type === "Training" || item.type === "Course" ? "cursor-pointer hover:border-blue-300" : ""
                                                 }`}
                                         >
-
                                             {/** Optional Action Buttons (EDIT) **/}
                                             {(item.type === "Training" || item.type === "Course") && (
                                                 <div className="absolute top-4 right-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -447,7 +514,20 @@ const Training = () => {
                                                     <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477-4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
                                                     <span>{item.series}</span>
                                                 </div>
-                                                <div className="text-sm text-slate-600 flex justify-between">
+                                                
+                                                {/* --- NEW: Rendering the Badges for Ranks & Ships (Optional, but nice!) --- */}
+                                                {(item.ranks && item.ranks.length > 0) && (
+                                                    <div className="flex items-center gap-1 overflow-hidden mt-1">
+                                                        <span className="text-xs text-slate-400 shrink-0">Ranks:</span>
+                                                        <div className="flex gap-1 overflow-x-auto no-scrollbar">
+                                                            {item.ranks.map(r => (
+                                                                <span key={r} className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded whitespace-nowrap">{r}</span>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                <div className="text-sm text-slate-600 flex justify-between pt-1">
                                                     <span><span>🧭 </span>{item.department}</span>
                                                     {item.status && (
                                                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${item.status === 'published' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
@@ -455,6 +535,7 @@ const Training = () => {
                                                         </span>
                                                     )}
                                                 </div>
+                                                
                                                 {item.description && (
                                                     <div
                                                         className="text-sm text-slate-600 line-clamp-2 mt-2 [&>p]:inline [&>ul]:inline [&>li]:inline [&_strong]:font-bold [&_em]:italic [&_u]:underline"

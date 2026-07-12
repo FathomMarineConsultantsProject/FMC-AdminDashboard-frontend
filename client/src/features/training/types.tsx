@@ -116,6 +116,8 @@ export interface CourseSummary {
     created_at: string;
     updated_at: string;
     contents_count: number;
+    ranks?: string[];
+    ship_types?: string[];
 }
 
 // This represents the full JSON response from the backend

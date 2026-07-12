@@ -194,7 +194,7 @@ const IncidentReporting = () => {
                                         </td>
 
                                         {/**Create Training button */}
-                                        <td className="px-6 py-4 whitespace-nowrap text-right">
+                                        <td className="px-6 py-4 whitespace-nowrap text-left">
                                             <button
                                                 onClick={() => handleMailUs(inc)}
                                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 text-slate-600 text-xs font-bold rounded-lg hover:bg-slate-50 hover:text-blue-600 transition-colors shadow-sm"
