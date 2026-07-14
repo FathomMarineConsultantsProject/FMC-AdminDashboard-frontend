@@ -17,7 +17,7 @@ const ReportIncident = () => {
         type: '',
         severity: '',
         priority: '',
-        shipId: '', 
+        shipId: undefined, 
         location: '',
         dateOccured: '',
         description: '',

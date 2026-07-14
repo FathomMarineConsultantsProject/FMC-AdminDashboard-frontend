@@ -35,5 +35,5 @@ export interface IncidentFormData {
     lessonLearned: string;
     correctiveActions: string;
     preventiveActions: string;
-    shipId?: number;
+    shipId?: number | string;
 }
