@@ -1,8 +1,18 @@
-import { getIncidents } from '@/features/incident/api';
+import { getIncidents } from '../features/incident/api';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IncidentList } from '@/features/incident/types';
-import { generateTrainingMailto } from '@/features/incident/mailTemplate';
+//import { generateTrainingMailto } from '@/features/incident/mailTemplate';
+import { TrainingRequestCell } from '@/features/incident/component/TrainingRequestCellProps';
+
+type IncidentWithTraining = IncidentList & {
+    incident_id?: string;
+    training_requested?: boolean;
+    training_request_type?: string[];
+};
+
+//const TRAINING_OPTIONS = ['2D', '3D', 'Immersive'];
+
 const IncidentReporting = () => {
     const [incidents, setIncidents] = useState<IncidentList[]>([]);
     const [loading, setLoading] = useState(true);
@@ -15,24 +25,27 @@ const IncidentReporting = () => {
 
     const navigate = useNavigate();
 
-    useEffect(() => {
-        const fetchIncident = async () => {
-            setLoading(true);
-            try {
-                const response = await getIncidents();
-                setIncidents(response);
-            } catch (error) {
-                if (error instanceof Error) {
-                    setMessage({ text: error.message, type: "error" });
-                } else {
-                    setMessage({ text: "Failed to load incident", type: "error" });
-                }
-            } finally {
-                setLoading(false);
+
+    const fetchIncident = async () => {
+        setLoading(true);
+        try {
+            const response = await getIncidents();
+            setIncidents(response);
+        } catch (error) {
+            if (error instanceof Error) {
+                setMessage({ text: error.message, type: "error" });
+            } else {
+                setMessage({ text: "Failed to load incident", type: "error" });
             }
-        };
+        } finally {
+            setLoading(false);
+        }
+    };
+    useEffect(() => {
         fetchIncident();
     }, []);
+
+
 
     // Helper functions for styling badges
     const getSeverityColor = (severity: string) => {
@@ -66,10 +79,10 @@ const IncidentReporting = () => {
         );
     }
     //Handling mailing
-    const handleMailUs = (inc: IncidentList) => {
-    const mailtoLink = generateTrainingMailto(inc);
-    window.location.href = mailtoLink;
-};
+    // const handleMailUs = (inc: IncidentList) => {
+    //     const mailtoLink = generateTrainingMailto(inc);
+    //     window.location.href = mailtoLink;
+    // };
 
     return (
         <div className="w-full font-sans text-slate-900 pb-12">
@@ -141,19 +154,24 @@ const IncidentReporting = () => {
                                 <th className="px-6 py-4">Severity</th>
                                 <th className="px-6 py-4">Status</th>
                                 <th className="px-6 py-4">Reported Date</th>
-                                <th className="px-6 py-4">Create Training</th>
+                                <th className="px-6 py-4">Request Training</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {incidents.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className="px-6 py-8 text-center text-slate-500 font-medium">
+                                    <td colSpan={6} className="px-6 py-8 text-center text-slate-500 font-medium">
                                         No incidents reported yet.
                                     </td>
                                 </tr>
                             ) : (
-                                incidents.map((inc, index) => (
-                                    <tr key={index} className="hover:bg-slate-50 transition-colors">
+                                incidents.map((inc, index) => {
+                                    const typedInc = inc as IncidentWithTraining;
+                                    const id = typedInc.incident_id || String(index);
+
+                                    
+                                    return(
+                                        <tr key={id} className="hover:bg-slate-50 transition-colors">
                                         {/* Incident details (Title, Desc, Type) */}
                                         <td className="px-6 py-4">
                                             <div className="font-bold text-slate-900 mb-1">{inc.title}</div>
@@ -193,7 +211,7 @@ const IncidentReporting = () => {
                                             })}
                                         </td>
 
-                                        {/**Create Training button */}
+                                        {/* *Create Training button
                                         <td className="px-6 py-4 whitespace-nowrap text-left">
                                             <button
                                                 onClick={() => handleMailUs(inc)}
@@ -204,9 +222,19 @@ const IncidentReporting = () => {
                                                 </svg>
                                                 Mail Us
                                             </button>
+                                        </td> */}
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                                <TrainingRequestCell 
+                                                    incidentId={id} 
+                                                    isRequested={!!typedInc.training_requested} 
+                                                    requestedTypes={typedInc.training_request_type || []}
+                                                    onSuccessRefresh={fetchIncident} 
+                                                />
                                         </td>
-                                    </tr>
-                                ))
+                                    </tr> 
+                                    )
+                                    
+                            })
                             )}
                         </tbody>
                     </table>

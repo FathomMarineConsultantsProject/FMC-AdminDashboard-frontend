@@ -10,6 +10,7 @@ export interface IncidentList {
 }
 
 export interface RawIncident {
+    incident_id: string;
     title: string;
     description: string;
     incident_type: string;
@@ -17,6 +18,8 @@ export interface RawIncident {
     status: string;
     location_on_ship: string;
     reported_at: string;
+    training_requested?: boolean;
+    training_request_type?: string[];
 }
 
 export interface IncidentFormData {

@@ -1,12 +1,12 @@
 // src/features/training/pages/CreateTraining.tsx
 import  { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import SingleTrainingForm from './SingleTrainingForm';
+//import SingleTrainingForm from './SingleTrainingForm';
 import CreateCourseForm from './CreateCourseForm';
 
 const CreateTraining = () => {
     const navigate = useNavigate();
-    const [activeTab, setActiveTab] = useState<'single' | 'course'>('single');
+    const [activeTab, setActiveTab] = useState<'single' | 'course'>('course');
 
     return (
         <div className="min-h-screen bg-slate-50 p-6 md:p-8">
@@ -29,7 +29,7 @@ const CreateTraining = () => {
                     
                     {/* Tabs */}
                     <div className="flex border-b border-slate-200 px-6 pt-2">
-                        <button
+                        {/* <button
                             onClick={() => setActiveTab('single')}
                             className={`px-4 py-3 text-sm font-semibold transition-colors border-b-2 ${
                                 activeTab === 'single' 
@@ -38,7 +38,7 @@ const CreateTraining = () => {
                             }`}
                         >
                             Single Training
-                        </button>
+                        </button> */}
                         <button
                             onClick={() => setActiveTab('course')}
                             className={`px-4 py-3 text-sm font-semibold transition-colors border-b-2 ${
@@ -53,7 +53,8 @@ const CreateTraining = () => {
 
                     <div className="p-6 md:p-8">
                         {/* Conditionally render the forms based on the active tab */}
-                        {activeTab === 'single' ? <SingleTrainingForm /> : <CreateCourseForm />}
+                        {/* {activeTab === 'single' ? <SingleTrainingForm /> : <CreateCourseForm />} */}
+                        <CreateCourseForm />
                     </div>
                 </div>
             </div>

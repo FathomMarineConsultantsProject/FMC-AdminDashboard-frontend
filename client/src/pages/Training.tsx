@@ -100,7 +100,7 @@ const Training = () => {
     const filters = [
         { name: "All Items", icon: "📚" },
         { name: "Meetings", icon: "📅" },
-        { name: "Training", icon: "🎯" },
+        // { name: "Training", icon: "🎯" },
         { name: "Courses", icon: "📖" }
     ];
 
@@ -368,7 +368,7 @@ const Training = () => {
                             </svg>
                             <input
                                 type="text"
-                                placeholder="Search training..."
+                                placeholder="Search Courses / training..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="bg-transparent text-sm font-medium text-slate-700 outline-none w-full placeholder:text-slate-400 placeholder:font-normal py-1"

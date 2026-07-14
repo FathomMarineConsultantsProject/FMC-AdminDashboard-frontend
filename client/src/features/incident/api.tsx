@@ -1,18 +1,21 @@
 import api from "@/config/axios";
-import { IncidentList, RawIncident } from "./types";
+import { IncidentFormData, IncidentList, RawIncident } from "./types";
 import axios from "axios";
 
 export const getIncidents = async():Promise<IncidentList[]>=>{
     try {
         const response = await api.get<RawIncident[]>('/incidents');
         const formattedIncidents: IncidentList[] = response.data.map((item:RawIncident)=>({
+            incident_id: item.incident_id,
             title: item.title,
             description: item.description,
             incidentType: item.incident_type,
             severity: item.severity,
             status: item.status,
             location: item.location_on_ship,
-            reportedAt: item.reported_at
+            reportedAt: item.reported_at,
+            training_requested: item.training_requested,
+            training_request_type: item.training_request_type
         }));
         return formattedIncidents;
     } catch (error) {
@@ -66,7 +69,7 @@ export const fetchShipOptions = async (companyId?: string) =>{
     }
 }
 
-export const postIncident = async(data: any) => { 
+export const postIncident = async(data: IncidentFormData) => { 
     try {
         const payload = {
             ship_id: data.shipId,
@@ -93,6 +96,23 @@ export const postIncident = async(data: any) => {
     } catch (error) {
         if (axios.isAxiosError(error)) {
             console.error("Failed to create incident", error.response?.data || error.message);
+            throw error.response?.data || error;
+        }
+        console.error("Unexpected error:", error);
+        throw error;
+    }
+}
+
+//api to request for training from incident
+export const requestIncidentTraining = async (incidentId: string, trainingTypes: string[]) => {
+    try {
+        const response = await api.post(`/incidents/${incidentId}/request-training`, {
+            training_type: trainingTypes
+        });
+        return response.data;
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            console.error("Failed to request training", error.response?.data || error.message);
             throw error.response?.data || error;
         }
         console.error("Unexpected error:", error);
