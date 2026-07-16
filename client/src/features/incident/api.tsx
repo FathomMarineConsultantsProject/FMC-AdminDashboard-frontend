@@ -119,3 +119,17 @@ export const requestIncidentTraining = async (incidentId: string, trainingTypes:
         throw error;
     }
 }
+
+export const deleteIncident = async(incidentId:string)=>{
+    try {
+        const response = await api.delete(`/incidents/${incidentId}`);
+        return response.data;
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            console.error("Failed to delete incident", error.response?.data || error.message);
+            throw error.response?.data || error;
+        }
+        console.error("Unexpected error:", error);
+        throw error;
+    }
+}

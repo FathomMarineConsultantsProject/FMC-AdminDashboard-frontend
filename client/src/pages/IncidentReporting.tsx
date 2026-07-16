@@ -2,6 +2,7 @@ import { getIncidents } from '../features/incident/api';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IncidentList } from '@/features/incident/types';
+import { deleteIncident } from '../features/incident/api';
 //import { generateTrainingMailto } from '@/features/incident/mailTemplate';
 import { TrainingRequestCell } from '@/features/incident/component/TrainingRequestCellProps';
 
@@ -18,6 +19,7 @@ const IncidentReporting = () => {
     const [loading, setLoading] = useState(true);
     const [message, setMessage] = useState<{ text: string, type: 'success' | 'error' } | null>(null);
 
+    const isSuperAdmin = localStorage.getItem('role') === 'super_admin';
     // KPI calculation
     const totalIncidents = incidents.length;
     const convertedTraining = 2;
@@ -45,6 +47,20 @@ const IncidentReporting = () => {
         fetchIncident();
     }, []);
 
+    //Delete handler
+    const handleDelete = async(incidentId: string) =>{
+        const confirmDelete = window.confirm("Are you sure you want to delete this incident? This action cannot be undone");
+
+        if(!confirmDelete) return;
+        try {
+            await deleteIncident(incidentId);
+            //setMessage({text:"Incident deleted successfully!", type: 'success'});
+            fetchIncident();
+        } catch (error) {
+            console.error(error);
+            setMessage({text:"Failed to delete the incident", type:'error'})
+        }
+    };
 
 
     // Helper functions for styling badges
@@ -155,6 +171,7 @@ const IncidentReporting = () => {
                                 <th className="px-6 py-4">Status</th>
                                 <th className="px-6 py-4">Reported Date</th>
                                 <th className="px-6 py-4">Request Training</th>
+                                {isSuperAdmin && <th className="px-6 py-4 text-center">Actions</th>}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -231,9 +248,22 @@ const IncidentReporting = () => {
                                                     onSuccessRefresh={fetchIncident} 
                                                 />
                                         </td>
+                                        {/**delete option only for superadmin*/}
+                                        {isSuperAdmin && (
+                                                <td className="px-6 py-4 whitespace-nowrap text-center">
+                                                    <button 
+                                                        onClick={() => handleDelete(id)}
+                                                        className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                                                        title="Delete Incident"
+                                                    >
+                                                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                        </svg>
+                                                    </button>
+                                                </td>
+                                            )}
                                     </tr> 
-                                    )
-                                    
+                                    )                                    
                             })
                             )}
                         </tbody>

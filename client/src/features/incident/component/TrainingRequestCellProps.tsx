@@ -45,7 +45,27 @@ export const TrainingRequestCell = ({
         }
     };
 
-    // STATE 1: ALREADY REQUESTED (With explicit indicator!)
+    const getBadgeStyle = (type: string, isSelected: boolean) => {
+        if (!isSelected) {
+            // Unselected state: gray text, but hovers into their specific color!
+            switch (type) {
+                case '2D': return 'text-slate-500 hover:bg-red-50 hover:text-red-600 border-transparent';
+                case '3D': return 'text-slate-500 hover:bg-amber-50 hover:text-amber-600 border-transparent';
+                case 'Immersive': return 'text-slate-500 hover:bg-emerald-50 hover:text-emerald-600 border-transparent';
+                default: return 'text-slate-500 hover:bg-slate-100 border-transparent';
+            }
+        }
+        
+        // Selected / Requested state: Very light background with colored text and border
+        switch (type) {
+            case '2D': return 'bg-red-50 text-red-700 border-red-200 shadow-sm';
+            case '3D': return 'bg-amber-50 text-amber-700 border-amber-200 shadow-sm'; 
+            case 'Immersive': return 'bg-emerald-50 text-emerald-700 border-emerald-200 shadow-sm';
+            default: return 'bg-blue-50 text-blue-700 border-blue-200 shadow-sm';
+        }
+    };
+
+    // ALREADY REQUESTED
     if (isRequested) {
         return (
             <div className="flex flex-col gap-1.5 min-w-[150px]">
@@ -57,7 +77,10 @@ export const TrainingRequestCell = ({
                 </div>
                 <div className="flex gap-1.5 flex-wrap">
                     {requestedTypes.map(type => (
-                        <span key={type} className="px-2 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 text-[11px] uppercase tracking-wider font-bold rounded">
+                        <span 
+                            key={type} 
+                            className={`px-2 py-0.5 border text-[11px] uppercase tracking-wider font-bold rounded ${getBadgeStyle(type, true)}`}
+                        >
                             {type}
                         </span>
                     ))}
@@ -66,7 +89,7 @@ export const TrainingRequestCell = ({
         );
     }
 
-    // STATE 2: EDIT MODE
+    // EDIT MODE
     if (isEditing) {
         return (
             <div className="flex flex-col gap-1">
@@ -78,11 +101,7 @@ export const TrainingRequestCell = ({
                                 <button
                                     key={opt}
                                     onClick={() => handleToggleType(opt)}
-                                    className={`px-2 py-1 text-[11px] uppercase tracking-wider font-bold rounded transition-colors ${
-                                        isSelected 
-                                        ? 'bg-blue-600 text-white shadow-sm' 
-                                        : 'text-slate-500 hover:text-slate-800 hover:bg-slate-200'
-                                    }`}
+                                    className={`px-2 py-1 border text-[11px] uppercase tracking-wider font-bold rounded transition-colors ${getBadgeStyle(opt, isSelected)}`}
                                 >
                                     {opt}
                                 </button>
@@ -98,7 +117,7 @@ export const TrainingRequestCell = ({
                         title="Submit Request"
                     >
                         {isSubmitting ? (
-                           <div className="w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+                            <div className="w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
                         ) : (
                             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
@@ -123,7 +142,7 @@ export const TrainingRequestCell = ({
         );
     }
 
-    // STATE 3: DEFAULT BUTTON
+    // DEFAULT BUTTON
     return (
         <button
             onClick={() => setIsEditing(true)}

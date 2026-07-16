@@ -16,7 +16,7 @@ const decodeHTML = (html: string) => {
 
 // --- TYPES & INTERFACES ---
 type MeetingFilterType = 'all' | 'upcoming' | 'past';
-
+type ViewMode = 'grid' | 'list';
 interface ApiMeeting {
     id?: string | number;
     meeting_id?: string | number;
@@ -59,6 +59,7 @@ const Training = () => {
     // --- STATE ---
     const [activeTabs, setActiveTabs] = useState<string>("All Items");
     const [meetingFilter, setMeetingFilter] = useState<MeetingFilterType>('all');
+    const [viewMode, setViewMode] = useState<ViewMode>('grid');
     
     // NEW: Added Rank and Ship Type states alongside Department
     const [selectedDepartment, setSelectedDepartment] = useState<string>("All");
@@ -161,7 +162,7 @@ const Training = () => {
         loadData();
     }, [activeTabs, meetingFilter, currentUserId, currentPage]);
 
-    // NEW: Reset pagination to page 1 whenever ANY filter changes
+    //  Reset pagination to page 1 whenever ANY filter changes
     useEffect(() => {
         setCurrentPage(1);
     }, [activeTabs, meetingFilter, selectedDepartment, selectedRank, selectedShipType, searchQuery]);
@@ -246,20 +247,20 @@ const Training = () => {
         // USE MASTER CONSTANTS FOR RANKS AND SHIPS
         const ranksList = ["All", ...SHIP_RANKS];
         const shipsList = ["All", ...SHIP_TYPES];
-        // --- NEW: APPLY CUMULATIVE FILTERS ---
+        // --- APPLY CUMULATIVE FILTERS ---
         let filteredItems = searchedItems;
         
-        // 1. Department Filter
+        //  Department Filter
         if (selectedDepartment !== "All") {
             filteredItems = filteredItems.filter(item => item.department === selectedDepartment);
         }
         
-        // 2. Rank Filter
+        //  Rank Filter
         if (selectedRank !== "All") {
             filteredItems = filteredItems.filter(item => item.ranks && item.ranks.includes(selectedRank));
         }
 
-        // 3. Ship Type Filter
+        //  Ship Type Filter
         if (selectedShipType !== "All") {
             filteredItems = filteredItems.filter(item => item.ship_types && item.ship_types.includes(selectedShipType));
         }
@@ -290,15 +291,15 @@ const Training = () => {
         return {
             displayData: finalDisplayData,
             availableDepartments: departmentsList,
-            availableRanks: ranksList,           // NEW
-            availableShipTypes: shipsList,       // NEW
+            availableRanks: ranksList,           
+            availableShipTypes: shipsList,      
             totalFilteredItems: trueFilteredCount
         };
 
-    // NEW: Added selectedRank and selectedShipType to dependencies
+    //  Added selectedRank and selectedShipType to dependencies
     }, [activeTabs, apiMeetings, apiCoursesData, selectedDepartment, selectedRank, selectedShipType, currentPage, searchQuery]);
 
-    // NEW: Update actualTotalItems to consider the new filters
+    //  Update actualTotalItems to consider the new filters
     const actualTotalItems = (activeTabs === "Meetings" && selectedDepartment === "All" && selectedRank === "All" && selectedShipType === "All" && searchQuery === "")
         ? totalItems
         : totalFilteredItems;
@@ -361,6 +362,7 @@ const Training = () => {
 
                     {/* Right side: Search and Filters */}
                     <div className='flex flex-col sm:flex-row flex-wrap items-center gap-3 w-full xl:w-auto'>
+                        
                         {/** Search bar */}
                         <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm w-full sm:w-64">
                             <svg className="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -380,7 +382,7 @@ const Training = () => {
                             )}
                         </div>
 
-                        {/** --- NEW: Department Dropdown --- */}
+                        {/** --- Department Dropdown --- */}
                         <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm shrink-0">
                             <span className="text-sm font-semibold text-slate-500">Dept:</span>
                             <select
@@ -394,7 +396,7 @@ const Training = () => {
                             </select>
                         </div>
 
-                        {/** --- NEW: Rank Dropdown --- */}
+                        {/** ---Rank Dropdown --- */}
                         <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm shrink-0">
                             <span className="text-sm font-semibold text-slate-500">Rank:</span>
                             <select
@@ -408,7 +410,7 @@ const Training = () => {
                             </select>
                         </div>
 
-                        {/** --- NEW: Ship Type Dropdown --- */}
+                        {/** --- Ship Type Dropdown --- */}
                         <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm shrink-0">
                             <span className="text-sm font-semibold text-slate-500">Ship:</span>
                             <select
@@ -420,6 +422,24 @@ const Training = () => {
                                     <option key={ship} value={ship}>{ship}</option>
                                 ))}
                             </select>
+                        </div>
+
+                        {/* --- Grid/List View Toggle --- */}
+                        <div className="flex items-center bg-white p-1 rounded-lg border border-slate-200 shadow-sm shrink-0">
+                            <button 
+                                onClick={() => setViewMode('grid')}
+                                className={`p-1.5 rounded transition-colors ${viewMode === 'grid' ? 'bg-blue-50 text-blue-600' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-50'}`}
+                                title="Grid View"
+                            >
+                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+                            </button>
+                            <button 
+                                onClick={() => setViewMode('list')}
+                                className={`p-1.5 rounded transition-colors ${viewMode === 'list' ? 'bg-blue-50 text-blue-600' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-50'}`}
+                                title="List View"
+                            >
+                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+                            </button>
                         </div>
                     </div>
 
@@ -462,21 +482,24 @@ const Training = () => {
                                     </span>
                                 </div>
 
-                                {/** Card Grid */}
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                {/** --- DYNAMIC CARD CONTAINER (GRID OR LIST) --- */}
+                                <div className={viewMode === 'grid' ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" : "flex flex-col gap-4"}>
                                     {group.items.map((item, index) => (
                                         <div
                                             key={`${item.id}-${index}`}
                                             onClick={() => {
-                                                if (item.type === "Training" || item.type === "Course") {
+                                                if (item.type === "Course") {
                                                     navigate(`/training/view/${item.id}`);
                                                 }
                                             }}
-                                            className={`bg-white rounded-xl p-5 shadow-sm border border-slate-200 hover:shadow-md transition-shadow relative group ${item.type === "Training" || item.type === "Course" ? "cursor-pointer hover:border-blue-300" : ""
-                                                }`}
+                                            // --- DYNAMIC CARD CLASSES ---
+                                            className={`bg-white rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow relative group 
+                                                ${item.type === "Course" ? "cursor-pointer hover:border-blue-300" : ""}
+                                                ${viewMode === 'grid' ? "p-5" : "p-4 sm:p-5 flex flex-col md:flex-row md:items-start gap-4 md:gap-6"}
+                                            `}
                                         >
-                                            {/** Optional Action Buttons (EDIT) **/}
-                                            {(item.type === "Training" || item.type === "Course") && (
+                                            {/** Action Buttons (EDIT) **/}
+                                            {item.type === "Course" && (
                                                 <div className="absolute top-4 right-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                                     <button
                                                         onClick={(e) => {
@@ -491,31 +514,30 @@ const Training = () => {
                                                 </div>
                                             )}
 
-                                            {/** Card Header */}
-                                            <div className="flex flex-col gap-1 mb-4 pr-16">
+                                            {/** Card Header (Title & Date) */}
+                                            <div className={`flex flex-col gap-1 ${viewMode === 'list' ? "md:w-1/3 shrink-0" : "mb-4 pr-16"}`}>
                                                 <div className="flex items-center gap-3">
                                                     <span className="text-2xl">
-                                                        {item.type === "Meeting" ? "📅" : item.type === "Course" ? "📖" : "🎯"}
+                                                        {item.type === "Meeting" ? "📅" : "📖"}
                                                     </span>
                                                     <h3 className="text-lg font-bold text-slate-900 truncate" title={item.title}>
                                                         {item.title}
                                                     </h3>
                                                 </div>
                                                 {item.type === "Meeting" && item.scheduled_at && (
-                                                    <div className="text-xs font-semibold text-slate-500 ml-9">
+                                                    <div className={`text-xs font-semibold text-slate-500 ml-9 ${viewMode === 'list' ? 'mt-1' : ''}`}>
                                                         {new Date(item.scheduled_at).toLocaleString()}
                                                     </div>
                                                 )}
                                             </div>
 
                                             {/** Card Details */}
-                                            <div className="space-y-3">
-                                                <div className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 cursor-pointer font-medium">
+                                            <div className={`space-y-3 ${viewMode === 'list' ? "md:w-2/3 md:pl-6 md:border-l md:border-slate-100 pr-12" : ""}`}>
+                                                <div className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 font-medium">
                                                     <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477-4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
                                                     <span>{item.series}</span>
                                                 </div>
                                                 
-                                                {/* --- NEW: Rendering the Badges for Ranks & Ships (Optional, but nice!) --- */}
                                                 {(item.ranks && item.ranks.length > 0) && (
                                                     <div className="flex items-center gap-1 overflow-hidden mt-1">
                                                         <span className="text-xs text-slate-400 shrink-0">Ranks:</span>
