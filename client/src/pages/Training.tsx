@@ -119,7 +119,7 @@ const Training = () => {
         try {
             // Now strictly only handles Course deletions
             if (itemToDelete.type === "Course") {
-                await deleteCourse(itemToDelete.id);
+                await deleteCourse(String(itemToDelete.id));
             }
             
             // Increment refreshKey to trigger the useEffect and reload the data
@@ -197,7 +197,7 @@ const Training = () => {
         };
 
         loadData();
-    }, [activeTabs, meetingFilter, currentUserId, currentPage]);
+    }, [activeTabs, meetingFilter, currentUserId, currentPage, refreshKey]);
 
     //  Reset pagination to page 1 whenever ANY filter changes
     useEffect(() => {
