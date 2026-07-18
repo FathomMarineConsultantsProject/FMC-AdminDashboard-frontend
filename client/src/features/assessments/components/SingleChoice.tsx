@@ -71,14 +71,14 @@ const SingleChoice: React.FC<Props> = ({ questions, setQuestions }) => {
     };
 
     return (
-        <div className="w-full max-w-4xl space-y-6">
-            <div className="mb-2 text-blue-600 font-bold uppercase tracking-wider text-sm">
+        <div className="w-full max-w-3xl mx-auto space-y-4 font-sans text-gray-800">
+            <div className="px-1 text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">
                 Questionnaire (Single Choice)
             </div>
             
             {questions.map((q, index) => (
-                <div key={q.id} className="bg-white rounded-xl shadow-sm border border-slate-200 p-8 relative group">
-                    
+                <div key={q.id} className="bg-white rounded-lg shadow-sm border border-gray-200 relative group flex flex-col p-6 sm:p-8">
+                    <div className="absolute top-0 left-0 bottom-0 w-1.5 bg-blue-500 rounded-l-lg opacity-0 group-hover:opacity-100 transition-opacity"></div>
                     {/* Question Text Input */}
                     <div className="mb-6">
                         <input 
@@ -86,13 +86,13 @@ const SingleChoice: React.FC<Props> = ({ questions, setQuestions }) => {
                             placeholder={`Question ${index + 1}`} 
                             value={q.text} 
                             onChange={(e) => updateQuestionText(q.id, e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors text-lg font-medium"
+                            className="w-full bg-gray-50/70 text-gray-900 text-base sm:text-lg border-b border-gray-400 focus:border-b-2 focus:border-blue-600 focus:outline-none transition-all rounded-t-md px-4 py-3 font-medium"
                         />
                     </div>
 
                     {/* Options List */}
                     <div className="space-y-3 pl-2">
-                        <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
+                        <div className="text-xs font-semibold text-gray-400 tracking-wide mb-3 pl-1">
                             Select the correct answer
                         </div>
 
@@ -107,7 +107,7 @@ const SingleChoice: React.FC<Props> = ({ questions, setQuestions }) => {
                                         name={`correct-answer-${q.id}`} 
                                         checked={isCorrect}
                                         onChange={() => setQuestions(questions.map(question => question.id === q.id ? { ...question, correctOptionIndex: optIndex } : question))}
-                                        className="w-5 h-5 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                                        className="w-5 h-5 text-blue-600 border-gray-300 focus:ring-blue-500 cursor-pointer flex-shrink-0"
                                     />
                                     
                                     {/* The Option Text Input */}
@@ -115,14 +115,14 @@ const SingleChoice: React.FC<Props> = ({ questions, setQuestions }) => {
                                         type="text" 
                                         value={opt} 
                                         onChange={(e) => updateOption(q.id, optIndex, e.target.value)}
-                                        className="flex-1 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-blue-600 focus:outline-none py-1 transition-colors text-slate-700"
+                                        className="flex-1 text-sm sm:text-base text-gray-700 bg-transparent py-1 border-b border-transparent hover:border-gray-300 focus:border-b-2 focus:border-blue-600 focus:outline-none transition-colors"
                                     />
                                     
                                     {/* Delete Option Button (Only show if there are more than 2 options) */}
                                     {q.options.length > 2 && (
                                         <button 
                                             onClick={() => removeOption(q.id, optIndex)} 
-                                            className="text-slate-400 hover:text-red-500 transition-colors p-1"
+                                            className="text-gray-400 hover:text-gray-700 p-2 rounded-full hover:bg-gray-100 flex-shrink-0 transition-colors"
                                             title="Remove Option"
                                         >
                                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -135,20 +135,24 @@ const SingleChoice: React.FC<Props> = ({ questions, setQuestions }) => {
                         })}
                         
                         {/* Add Option Button */}
-                        <button 
-                            onClick={() => addOption(q.id)} 
-                            className="text-slate-500 hover:text-blue-600 font-medium py-1 transition-colors text-sm mt-2 ml-10 flex items-center gap-1"
-                        >
-                            + Add another option
-                        </button>
+                        <div className="flex items-center gap-3 mt-3 py-1">
+                            {/* Dummy radio circle to align text properly */}
+                            <div className="w-5 h-5 rounded-full border-2 border-gray-300 flex-shrink-0"></div>
+                            <button 
+                                onClick={() => addOption(q.id)} 
+                                className="text-sm sm:text-base text-gray-500 hover:border-b hover:border-gray-400 py-0.5 transition-all outline-none"
+                            >
+                                Add option
+                            </button>
+                        </div>
                     </div>
 
                     {/* Delete Question Button */}
-                    <div className="mt-8 pt-4 border-t border-slate-100 flex justify-end">
+                    <div className="mt-8 pt-4 border-t border-gray-200 flex justify-end">
                         <button 
                             onClick={() => removeQuestion(q.id)} 
                             disabled={questions.length === 1} 
-                            className="text-slate-400 hover:text-red-500 disabled:opacity-30 disabled:hover:text-slate-400 transition-colors"
+                            className="text-gray-500 hover:bg-gray-100 p-2 rounded-full disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
                             title="Delete Question"
                         >
                             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -160,15 +164,17 @@ const SingleChoice: React.FC<Props> = ({ questions, setQuestions }) => {
             ))}
 
             {/* Add New Question Button */}
-            <button 
-                onClick={addQuestion} 
-                className="flex items-center gap-2 bg-white border border-slate-300 text-slate-700 px-6 py-3 rounded-full font-bold shadow-sm hover:bg-slate-50 hover:text-blue-600 transition-all"
-            >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                </svg>
-                Add Question
-            </button>
+            <div className="flex justify-center pt-4">
+                <button 
+                    onClick={addQuestion} 
+                    className="flex items-center justify-center p-3 bg-white border border-gray-200 text-gray-600 rounded-full shadow-sm hover:bg-gray-50 hover:text-blue-600 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    title="Add Question"
+                >
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
+                </button>
+            </div>
         </div>
     );
 };

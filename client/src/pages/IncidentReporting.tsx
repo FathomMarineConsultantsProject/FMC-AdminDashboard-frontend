@@ -5,7 +5,7 @@ import { IncidentList } from '@/features/incident/types';
 import { deleteIncident } from '../features/incident/api';
 //import { generateTrainingMailto } from '@/features/incident/mailTemplate';
 import { TrainingRequestCell } from '@/features/incident/component/TrainingRequestCellProps';
-
+import { ConfirmDeleteModal } from "../components/layout/ConfirmDeleteModal"
 type IncidentWithTraining = IncidentList & {
     incident_id?: string;
     training_requested?: boolean;
@@ -18,6 +18,11 @@ const IncidentReporting = () => {
     const [incidents, setIncidents] = useState<IncidentList[]>([]);
     const [loading, setLoading] = useState(true);
     const [message, setMessage] = useState<{ text: string, type: 'success' | 'error' } | null>(null);
+
+    // --- MODAL STATE ---
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+    const [incidentToDelete, setIncidentToDelete] = useState<string | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const isSuperAdmin = localStorage.getItem('role') === 'super_admin';
     // KPI calculation
@@ -48,20 +53,45 @@ const IncidentReporting = () => {
     }, []);
 
     //Delete handler
-    const handleDelete = async(incidentId: string) =>{
-        const confirmDelete = window.confirm("Are you sure you want to delete this incident? This action cannot be undone");
+    // const handleDelete = async(incidentId: string) =>{
+    //     const confirmDelete = window.confirm("Are you sure you want to delete this incident? This action cannot be undone");
 
-        if(!confirmDelete) return;
+    //     if(!confirmDelete) return;
+    //     try {
+    //         await deleteIncident(incidentId);
+    //         //setMessage({text:"Incident deleted successfully!", type: 'success'});
+    //         fetchIncident();
+    //     } catch (error) {
+    //         console.error(error);
+    //         setMessage({text:"Failed to delete the incident", type:'error'})
+    //     }
+    // };
+    //Opens modal for deletion
+    const promptDelete = (incidentId:string)=>{
+        setIncidentToDelete(incidentId);
+        setIsDeleteModalOpen(true);
+    }
+    //  Actually executes the deletion when the user confirms in the modal
+    const executeDelete = async () => {
+        if (!incidentToDelete) return;
+
+        setIsDeleting(true);
         try {
-            await deleteIncident(incidentId);
-            //setMessage({text:"Incident deleted successfully!", type: 'success'});
+            await deleteIncident(incidentToDelete);
+            setMessage({ text: "Incident deleted successfully!", type: 'success' });
             fetchIncident();
+            
+            // Auto-clear success message after 3 seconds
+            setTimeout(() => setMessage(null), 3000);
         } catch (error) {
             console.error(error);
-            setMessage({text:"Failed to delete the incident", type:'error'})
+            setMessage({ text: "Failed to delete the incident", type: 'error' });
+        } finally {
+            setIsDeleting(false);
+            setIsDeleteModalOpen(false);
+            setIncidentToDelete(null);
         }
     };
-
 
     // Helper functions for styling badges
     const getSeverityColor = (severity: string) => {
@@ -252,7 +282,7 @@ const IncidentReporting = () => {
                                         {isSuperAdmin && (
                                                 <td className="px-6 py-4 whitespace-nowrap text-center">
                                                     <button 
-                                                        onClick={() => handleDelete(id)}
+                                                        onClick={() => promptDelete(id)}
                                                         className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
                                                         title="Delete Incident"
                                                     >
@@ -270,7 +300,13 @@ const IncidentReporting = () => {
                     </table>
                 </div>
             </div>
-
+            <ConfirmDeleteModal 
+                isOpen={isDeleteModalOpen}
+                onClose={() => setIsDeleteModalOpen(false)}
+                onConfirm={executeDelete}
+                itemName="Incident"
+                isDeleting={isDeleting}
+            />
         </div>
     );
 };

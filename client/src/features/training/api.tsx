@@ -2,8 +2,6 @@ import api from "../../config/axios";
 import axios from "axios";
 import { CreateMeetingPayload, SingleTrainingData, CourseData, CourseModule, MeetingFilterParams, MeetingHistoryResponse, CoursePayload, FetchCoursesResponse } from "./types";
 
-
-
 //create Meeting
 export const createMeeting = async(payload:CreateMeetingPayload) =>{
     try {

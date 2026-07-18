@@ -2,11 +2,12 @@ import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     fetchUserMeetingsHistory,
-    fetchAllCourses
+    fetchAllCourses,
+    deleteCourse,
 } from '../features/training/api';
 import { CourseSummary } from '../features/training/types';
 import { SHIP_TYPES, SHIP_RANKS } from '../features/training/constants';
-
+import { ConfirmDeleteModal } from '@/components/layout/ConfirmDeleteModal';
 // --- Helper to decode backend HTML ---
 const decodeHTML = (html: string) => {
     const txt = document.createElement("textarea");
@@ -36,7 +37,6 @@ interface DisplayItem {
     description: string;
     scheduled_at?: string | null;
     status?: string;
-    // NEW: Add ranks and ship_types to the DisplayItem interface
     ranks?: string[];
     ship_types?: string[];
 }
@@ -56,6 +56,7 @@ const formatDeptName = (dept?: string | null) => {
 const Training = () => {
     const navigate = useNavigate();
 
+    const isSuperAdmin = localStorage.getItem('role')==='super_admin';
     // --- STATE ---
     const [activeTabs, setActiveTabs] = useState<string>("All Items");
     const [meetingFilter, setMeetingFilter] = useState<MeetingFilterType>('all');
@@ -71,6 +72,15 @@ const Training = () => {
     const [apiMeetings, setApiMeetings] = useState<ApiMeeting[]>([]);
     const [apiCoursesData, setApiCoursesData] = useState<CourseSummary[]>([]);
     const [isLoading, setIsLoading] = useState<boolean>(false);
+
+    //Delete modal state
+    const [isDeleteModalOpen,setIsDeleteModalOpen] = useState(false);
+    const [itemToDelete, setItemToDelete] = useState<{id:string | number, type:string, title:string} | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+
+
+    // This state helps us forcefully re-fetch data after a successful deletion
+    const [refreshKey, setRefreshKey] = useState<number>(0);
 
     // Pagination states
     const [currentPage, setCurrentPage] = useState<number>(1);
@@ -96,6 +106,33 @@ const Training = () => {
             return null;
         }
     }, []);
+    // --- DELETE HANDLERS ---
+    const promptDelete = (id: string | number, type: string, title: string, e: React.MouseEvent) => {
+        e.stopPropagation(); // Prevents the card's onClick from triggering
+        setItemToDelete({ id, type, title });
+        setIsDeleteModalOpen(true);
+    };
+
+    const executeDelete = async () => {
+        if (!itemToDelete) return;
+        setIsDeleting(true);
+        try {
+            // Now strictly only handles Course deletions
+            if (itemToDelete.type === "Course") {
+                await deleteCourse(itemToDelete.id);
+            }
+            
+            // Increment refreshKey to trigger the useEffect and reload the data
+            setRefreshKey(prev => prev + 1);
+        } catch (error) {
+            console.error(`Failed to delete ${itemToDelete.type}:`, error);
+            alert(`Failed to delete the ${itemToDelete.type.toLowerCase()}.`);
+        } finally {
+            setIsDeleting(false);
+            setIsDeleteModalOpen(false);
+            setItemToDelete(null);
+        }
+    };
 
     // --- FILTERS CONFIG ---
     const filters = [
@@ -189,7 +226,6 @@ const Training = () => {
                 department: formatDeptName(t.department),
                 description: t.description,
                 status: t.status,
-                // NEW: Map ranks and ship types
                 ranks: t .ranks || [],
                 ship_types: t.ship_types || []
             }));
@@ -204,7 +240,6 @@ const Training = () => {
                 department: formatDeptName(c.department),
                 description: c.description,
                 status: c.status,
-                // NEW: Map ranks and ship types
                 ranks: c.ranks || [],
                 ship_types: c.ship_types || []
             }));
@@ -498,21 +533,36 @@ const Training = () => {
                                                 ${viewMode === 'grid' ? "p-5" : "p-4 sm:p-5 flex flex-col md:flex-row md:items-start gap-4 md:gap-6"}
                                             `}
                                         >
-                                            {/** Action Buttons (EDIT) **/}
-                                            {item.type === "Course" && (
-                                                <div className="absolute top-4 right-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            {/** Action Buttons (EDIT & DELETE) **/}
+                                            <div className="absolute top-4 right-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                
+                                                {/* Edit Button (Courses Only) */}
+                                                {item.type === "Course" && (
                                                     <button
                                                         onClick={(e) => {
                                                             e.stopPropagation();
                                                             navigate(`/training/edit/${item.id}`);
                                                         }}
-                                                        className="text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-blue-100"
+                                                        className="text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-blue-100 transition-colors"
                                                     >
                                                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                                                         Edit
                                                     </button>
-                                                </div>
-                                            )}
+                                                )}
+
+                                                {/* Delete Button (Courses Only, Super Admin Only) */}
+                                                {isSuperAdmin && item.type === "Course" && (
+                                                    <button
+                                                        onClick={(e) => promptDelete(item.id, item.type, item.title, e)}
+                                                        className="text-xs font-semibold text-red-600 bg-red-50 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-red-100 transition-colors"
+                                                        title={`Delete ${item.type}`}
+                                                    >
+                                                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                                        Delete
+                                                    </button>
+                                                )}
+
+                                            </div>
 
                                             {/** Card Header (Title & Date) */}
                                             <div className={`flex flex-col gap-1 ${viewMode === 'list' ? "md:w-1/3 shrink-0" : "mb-4 pr-16"}`}>
@@ -616,6 +666,14 @@ const Training = () => {
                     </div>
                 )}
             </div>
+            {/* --- Render the Delete Modal --- */}
+            <ConfirmDeleteModal 
+                isOpen={isDeleteModalOpen}
+                onClose={() => setIsDeleteModalOpen(false)}
+                onConfirm={executeDelete}
+                itemName={itemToDelete ? `${itemToDelete.type.toLowerCase()} "${itemToDelete.title}"` : "this item"}
+                isDeleting={isDeleting}
+            />
         </div>
     );
 }

@@ -69,7 +69,7 @@ const MultipleChoice: React.FC<Props> = ({ questions, setQuestions }) => {
         }));
     };
 
-    // NEW: Toggles a checkbox on or off
+    // Toggles a checkbox on or off
     const toggleCorrectOption = (questionId: string, optionIndex: number) => {
         setQuestions(questions.map(q => {
             if (q.id === questionId) {
@@ -84,73 +84,102 @@ const MultipleChoice: React.FC<Props> = ({ questions, setQuestions }) => {
     };
 
     return (
-        <div className="w-full max-w-4xl space-y-6">
-            <div className="mb-2 text-blue-600 font-bold uppercase tracking-wider text-sm">
+        <div className="w-full max-w-3xl mx-auto space-y-4 font-sans text-gray-800">
+            <div className="px-1 text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">
                 Questionnaire (Multiple Choice)
             </div>
             
             {questions.map((q, index) => (
-                <div key={q.id} className="bg-white rounded-xl shadow-sm border border-slate-200 p-8 relative group">
-                    
+                <div key={q.id} className="bg-white rounded-lg shadow-sm border border-gray-200 relative group flex flex-col p-6 sm:p-8">
+                    <div className="absolute top-0 left-0 bottom-0 w-1.5 bg-blue-500 rounded-l-lg opacity-0 group-hover:opacity-100 transition-opacity"></div>
                     {/* Question Text Input */}
                     <div className="mb-6">
                         <input 
                             type="text" placeholder={`Question ${index + 1}`} 
                             value={q.text} onChange={(e) => updateQuestionText(q.id, e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors text-lg font-medium"
+                            className="w-full bg-gray-50/70 text-gray-900 text-base sm:text-lg border-b border-gray-400 focus:border-b-2 focus:border-blue-600 focus:outline-none transition-all rounded-t-md px-4 py-3 font-medium"
                         />
                     </div>
 
                     {/* Options List */}
                     <div className="space-y-3 pl-2">
-                        <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
+                        <div className="text-xs font-semibold text-gray-400 tracking-wide mb-3 pl-1">
                             Select all correct answers
                         </div>
 
                         {q.options.map((opt, optIndex) => {
                             const isCorrect = q.correctOptionsIndices.includes(optIndex);
                             return (
-                                <div key={optIndex} className={`flex items-center gap-3 p-2 rounded-lg transition-colors ${isCorrect ? 'bg-emerald-50' : 'hover:bg-slate-50'}`}>
+                                <div key={optIndex} className= "flex items-center gap-3 py-1.5 group/option">
                                     
                                     {/* The Checkbox for Multiple Choice */}
                                     <input 
                                         type="checkbox" 
                                         checked={isCorrect}
                                         onChange={() => toggleCorrectOption(q.id, optIndex)}
-                                        className="w-5 h-5 text-emerald-600 rounded focus:ring-emerald-500 cursor-pointer"
+                                        className="w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500 cursor-pointer flex-shrink-0"
                                     />
                                     
                                     <input 
                                         type="text" value={opt} onChange={(e) => updateOption(q.id, optIndex, e.target.value)}
-                                        className="flex-1 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-blue-600 focus:outline-none py-1 transition-colors text-slate-700"
+                                        className="flex-1 text-sm sm:text-base text-gray-700 bg-transparent py-1 border-b border-transparent hover:border-gray-300 focus:border-b-2 focus:border-blue-600 focus:outline-none transition-colors"
                                     />
                                     
                                     {q.options.length > 2 && (
-                                        <button onClick={() => removeOption(q.id, optIndex)} className="text-slate-400 hover:text-red-500 transition-colors p-1" title="Remove Option">
-                                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                                        <button 
+                                            onClick={() => removeOption(q.id, optIndex)} 
+                                            className="text-gray-400 hover:text-gray-700 p-2 rounded-full hover:bg-gray-100 flex-shrink-0 transition-colors"
+                                            title="Remove Option"
+                                        >
+                                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                            </svg>
                                         </button>
                                     )}
                                 </div>
                             );
                         })}
-                        
-                        <button onClick={() => addOption(q.id)} className="text-slate-500 hover:text-blue-600 font-medium py-1 transition-colors text-sm mt-2 ml-10 flex items-center gap-1">
-                            + Add another option
-                        </button>
+                        {/**Add option button */}
+                        <div className="flex items-center gap-3 mt-3 py-1">
+                            {/* checkbox square to align text properly */}
+                            <div className="w-5 h-5 rounded-[3px] border-2 border-gray-300 flex-shrink-0"></div>
+                            <button 
+                                onClick={() => addOption(q.id)} 
+                                className="text-sm sm:text-base text-gray-500 hover:border-b hover:border-gray-400 py-0.5 transition-all outline-none"
+                            >
+                                Add option
+                            </button>
+                        </div>
                     </div>
-
-                    <div className="mt-8 pt-4 border-t border-slate-100 flex justify-end">
-                        <button onClick={() => removeQuestion(q.id)} disabled={questions.length === 1} className="text-slate-400 hover:text-red-500 disabled:opacity-30 transition-colors">
-                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                        
+                    {/* Footer / Delete Question Button */}
+                    <div className="mt-8 pt-4 border-t border-gray-200 flex justify-end">
+                        <button 
+                            onClick={() => removeQuestion(q.id)} 
+                            disabled={questions.length === 1} 
+                            className="text-gray-500 hover:bg-gray-100 p-2 rounded-full disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                            title="Delete Question"
+                        >
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
                         </button>
                     </div>
                 </div>
             ))}
 
-            <button onClick={addQuestion} className="flex items-center gap-2 bg-white border border-slate-300 text-slate-700 px-6 py-3 rounded-full font-bold shadow-sm hover:bg-slate-50 hover:text-blue-600 transition-all">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-                Add Question
-            </button>
+            {/* Floating-style Add Question Button */}
+            <div className="flex justify-center pt-4">
+                <button 
+                    onClick={addQuestion} 
+                    className="flex items-center justify-center p-3 bg-white border border-gray-200 text-gray-600 rounded-full shadow-sm hover:bg-gray-50 hover:text-blue-600 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    title="Add Question"
+                >
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
+                </button>
+            </div>
         </div>
     );
 };
