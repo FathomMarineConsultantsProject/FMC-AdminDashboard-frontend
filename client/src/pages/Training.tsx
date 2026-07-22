@@ -8,6 +8,8 @@ import {
 import { CourseSummary } from '../features/training/types';
 import { SHIP_TYPES, SHIP_RANKS } from '../features/training/constants';
 import { ConfirmDeleteModal } from '@/components/layout/ConfirmDeleteModal';
+import { ManageRanksModal } from '@/features/training/helper/ManageRanksModal';
+
 // --- Helper to decode backend HTML ---
 const decodeHTML = (html: string) => {
     const txt = document.createElement("textarea");
@@ -62,7 +64,7 @@ const Training = () => {
     const [meetingFilter, setMeetingFilter] = useState<MeetingFilterType>('all');
     const [viewMode, setViewMode] = useState<ViewMode>('grid');
     
-    // NEW: Added Rank and Ship Type states alongside Department
+    // Added Rank and Ship Type states alongside Department
     const [selectedDepartment, setSelectedDepartment] = useState<string>("All");
     const [selectedRank, setSelectedRank] = useState<string>("All");
     const [selectedShipType, setSelectedShipType] = useState<string>("All");
@@ -82,10 +84,15 @@ const Training = () => {
     // This state helps us forcefully re-fetch data after a successful deletion
     const [refreshKey, setRefreshKey] = useState<number>(0);
 
+    //rank management modal state
+    const [isRankModalOpen, setIsRankModalOpen] = useState(false);
+    const [itemToUpdateRanks, setItemToUpdateRanks] = useState<{id: string | number, currentRanks: string[], title:string} | null>(null);
+
+    //const [refreshKey, setRefreshKey] = useState<number>(0);
     // Pagination states
     const [currentPage, setCurrentPage] = useState<number>(1);
     const [totalItems, setTotalItems] = useState<number>(0);
-    const PAGE_LIMIT = 10;
+    const PAGE_LIMIT = 25;
 
     const currentUserId = useMemo(() => {
         try {
@@ -134,6 +141,12 @@ const Training = () => {
         }
     };
 
+    //add edit rank button
+    const openRankManager = (id:string | number, title: string, currentRanks:string[], e:React.MouseEvent)=>{
+        e.stopPropagation();
+        setItemToUpdateRanks({id, title,currentRanks});
+        setIsRankModalOpen(true);
+    }
     // --- FILTERS CONFIG ---
     const filters = [
         { name: "All Items", icon: "📚" },
@@ -279,7 +292,7 @@ const Training = () => {
         });
         const departmentsList = ["All", ...Array.from(uniqueDepts).sort()];
 
-        // USE MASTER CONSTANTS FOR RANKS AND SHIPS
+        // MASTER CONSTANTS FOR RANKS AND SHIPS
         const ranksList = ["All", ...SHIP_RANKS];
         const shipsList = ["All", ...SHIP_TYPES];
         // --- APPLY CUMULATIVE FILTERS ---
@@ -510,8 +523,8 @@ const Training = () => {
                             <div key={groupIdx} className="space-y-4 pt-4">
                                 {/** Department Header */}
                                 <div className="flex items-center gap-3 border-b border-slate-200 pb-2">
-                                    <span className="text-2xl">🧭</span>
-                                    <h2 className="text-xl font-bold text-slate-900">{group.departmentName.replace(/department/i, '').trim()}</h2>
+                                    
+                                    <h2 className="text-xl font-bold text-slate-900">{group.departmentName.replace(/departments?/i, '').trim()}</h2>
                                     <span className="text-sm font-medium text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
                                         ({group.items.length} items)
                                     </span>
@@ -546,7 +559,6 @@ const Training = () => {
                                                         className="text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-blue-100 transition-colors"
                                                     >
                                                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
-                                                        Edit
                                                     </button>
                                                 )}
 
@@ -558,8 +570,26 @@ const Training = () => {
                                                         title={`Delete ${item.type}`}
                                                     >
                                                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                                        Delete
+                                                        
                                                     </button>
+                                                )}
+                                                {/**Rank add button */}
+                                                {(item.type==="Course") && (
+                                                    <div className="flex items-center gap-1 overflow-hidden mt-1">
+                                                        <span className="text-xs text-slate-400 shrink-0">Ranks:</span>
+                                                        <div className="flex gap-1 overflow-x-auto no-scrollbar items-center flex-1">
+                                                            {/**{item.ranks && item.ranks.map(r => (
+                                                                <span key={r} className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded whitespace-nowrap">{r}</span>
+                                                            ))}*/}
+                                                            <button 
+                                                                onClick={(e) => openRankManager(item.id, item.title, item.ranks || [], e)}
+                                                                className="ml-1 text-[10px] bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200 px-1.5 py-0.5 rounded font-semibold transition-colors flex items-center shrink-0 shadow-sm"
+                                                                title="Manage Ranks"
+                                                            >
+                                                                + Add
+                                                            </button>
+                                                        </div>
+                                                    </div>
                                                 )}
 
                                             </div>
@@ -568,7 +598,7 @@ const Training = () => {
                                             <div className={`flex flex-col gap-1 ${viewMode === 'list' ? "md:w-1/3 shrink-0" : "mb-4 pr-16"}`}>
                                                 <div className="flex items-center gap-3">
                                                     <span className="text-2xl">
-                                                        {item.type === "Meeting" ? "📅" : "📖"}
+                                                        {/**{item.type === "Meeting" ? "📅" : "📖"}*/}
                                                     </span>
                                                     <h3 className="text-lg font-bold text-slate-900 truncate" title={item.title}>
                                                         {item.title}
@@ -600,12 +630,12 @@ const Training = () => {
                                                 )}
 
                                                 <div className="text-sm text-slate-600 flex justify-between pt-1">
-                                                    <span><span>🧭 </span>{item.department}</span>
-                                                    {item.status && (
+                                                    <span>{item.department}</span>
+                                                    {/**{item.status && (
                                                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${item.status === 'published' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
                                                             {item.status}
                                                         </span>
-                                                    )}
+                                                    )}*/}
                                                 </div>
                                                 
                                                 {item.description && (
@@ -674,6 +704,15 @@ const Training = () => {
                 itemName={itemToDelete ? `${itemToDelete.type.toLowerCase()} "${itemToDelete.title}"` : "this item"}
                 isDeleting={isDeleting}
             />
+
+            <ManageRanksModal 
+                isOpen={isRankModalOpen}
+                onClose={() => setIsRankModalOpen(false)}
+                courseId={itemToUpdateRanks?.id}
+                courseTitle={itemToUpdateRanks?.title}
+                initialRanks={itemToUpdateRanks?.currentRanks || []}
+                onSuccess={() => setRefreshKey(prev => prev + 1)} // Refresh list on success
+            /> 
         </div>
     );
 }

@@ -1,77 +1,6 @@
-export const SHIP_TYPES: string[] = [
-    "Bulk Carrier",
-    "Oil Tanker",
-    "Product Tanker",
-    "Chemical Tanker",
-    "LNG Carrier",
-    "LPG Carrier",
-    "Container Ship",
-    "General Cargo Ship",
-    "Ro-Ro Vessel",
-    "PCTC / Car Carrier",
-    "Passenger Ship",
-    "Cruise Ship",
-    "Offshore Support Vessel",
-    "Anchor Handling Tug Supply Vessel",
-    "Platform Supply Vessel",
-    "Tug Boat",
-    "Dredger",
-    "Fishing Vessel",
-    "Research Vessel",
-    "Naval Vessel",
-    "Heavy Lift Vessel",
-    "Multipurpose Vessel",
-    "Livestock Carrier",
-    "Cement Carrier",
-    "Reefer Vessel",
-    "Bunker Tanker",
-    "Cable Laying Vessel",
-    "Pipe Laying Vessel"
-];
 
-// export const SHIP_RANKS: string[] = [
-//     // Deck Department (Officers & Cadets)
-//     "Master",
-//     "Chief Officer",
-//     "Second Officer",
-//     "Third Officer",
-//     "Deck Cadet",
-    
-//     // Engine Department (Officers & Cadets)
-//     "Chief Engineer",
-//     "Second Engineer",
-//     "Third Engineer",
-//     "Fourth Engineer",
-//     "Engine Cadet",
-    
-//     // Electro-Technical
-//     "Electro-Technical Officer (ETO)",
-//     "Electrical Officer",
-//     "Trainee ETO",
-    
-//     // Deck Ratings
-//     "Bosun",
-//     "Pumpman",
-//     "Able Seaman (AB)",
-//     "Ordinary Seaman (OS)",
-    
-//     // Engine Ratings
-//     "Fitter",
-//     "Motorman",
-//     "Oiler",
-//     "Wiper",
-    
-//     // Catering / Steward Department
-//     "Chief Cook",
-//     "Steward",
-//     "Messman",
-    
-//     // Specialized / Offshore
-//     "Purser",
-//     "Dynamic Positioning Operator (DPO)"
-// ];
 
-// Define the categorized hierarchy
+
 export const GROUPED_SHIP_RANKS = {
     "Senior Management": [
         "Master",
@@ -114,3 +43,64 @@ export const SHIP_RANKS: string[] = [
 ];
 
 // (Keep your existing SHIP_TYPES array right below this)
+export const GROUPED_SHIP_TYPES = {
+    "Tanker": [
+        "Oil Tanker",
+        "Product Tanker",
+        "Chemical Tanker",
+        "Bunker Tanker"
+    ],
+    "Gas Carrier": [
+        "LNG Carrier",
+        "LPG Carrier"
+    ],
+    "Dry Bulk": [
+        "Bulk Carrier",
+        "Cement Carrier"
+    ],
+    "General and Project Cargo": [
+        "General Cargo Ship",
+        "Multipurpose Vessel",
+        "Heavy Lift Vessel"
+    ],
+    "Container and Refrigerated Cargo": [
+        "Container Ship",
+        "Reefer Vessel"
+    ],
+    "Ro-Ro and Vehicle Carrier": [
+        "Ro-Ro Vessel",
+        "PCTC / Car Carrier"
+    ],
+    "Passenger": [
+        "Passenger Ship",
+        "Cruise Ship"
+    ],
+    "Offshore Support": [
+        "Offshore Support Vessel",
+        "Anchor Handling Tug Supply Vessel",
+        "Platform Supply Vessel"
+    ],
+    "Offshore Construction": [
+        "Cable Laying Vessel",
+        "Pipe Laying Vessel"
+    ],
+    "Port, Harbour and Inland": [
+        "Tug Boat",
+        "Dredger"
+    ],
+    "Specialised Cargo": [
+        "Livestock Carrier"
+    ],
+    "Fishing": [
+        "Fishing Vessel"
+    ],
+    "Research and Survey": [
+        "Research Vessel"
+    ],
+    "Naval and Government": [
+        "Naval Vessel"
+    ]
+};
+
+// Dynamically generate the flat array for Ship Types
+export const SHIP_TYPES: string[] = Object.values(GROUPED_SHIP_TYPES).flat();

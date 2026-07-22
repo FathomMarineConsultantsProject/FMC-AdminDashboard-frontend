@@ -4,14 +4,14 @@ import { createTrainingOutline } from '../api';
 import { CreatedContent } from '../types';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
-import { SHIP_TYPES, GROUPED_SHIP_RANKS } from '../constants';
+import { GROUPED_SHIP_TYPES, GROUPED_SHIP_RANKS } from '../constants';
 
 const departmentList = ["All Departments", "Navigation", "Deck", "Engine", "Galley", "Shore", "Safety", "Environment", "Human", "Cyber Security", "General Induction", "Catering Galley", "Cargo"];
 
 interface UIFileSlot {
     contentType: 'video_file' | 'ppt' | 'image' | 'document' | 'youtube';
-    slotTitle: string;        
-    slotDescription: string;  
+    slotTitle: string;
+    slotDescription: string;
     url?: string;
 }
 
@@ -31,28 +31,28 @@ const quillModules = {
         [{ 'size': ['small', false, 'large', 'huge'] }],
 
         // 2. Text Styling
-        ['bold', 'italic', 'underline', 'strike'],        
-        [{ 'color': [] }, { 'background': [] }],          
-        [{ 'script': 'sub'}, { 'script': 'super' }],      
+        ['bold', 'italic', 'underline', 'strike'],
+        [{ 'color': [] }, { 'background': [] }],
+        [{ 'script': 'sub' }, { 'script': 'super' }],
 
         // 3. Paragraph Formatting
         [{ 'align': [] }],
-        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-        [{ 'indent': '-1'}, { 'indent': '+1' }],          
+        [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+        [{ 'indent': '-1' }, { 'indent': '+1' }],
 
         // 4. Clear Formatting
-        ['clean']                                         
+        ['clean']
     ]
 };
 const getWordCount = (html: string) => {
     if (!html) return 0;
-    
+
     // 1. Replace HTML non-breaking spaces with standard spaces
     let text = html.replace(/&nbsp;/g, ' ');
-    
+
     // 2. Strip all HTML tags
     text = text.replace(/<[^>]*>?/gm, '');
-    
+
     // 3. Trim and count
     text = text.trim();
     return text ? text.split(/\s+/).filter(w => w.length > 0).length : 0;
@@ -60,14 +60,14 @@ const getWordCount = (html: string) => {
 
 const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [courseData, setCourseData] = useState({ 
-        title: '', 
-        description: '', 
-        department: '', 
-        customDepartment:'', 
-        predefinedCourseTitle: '', 
-        ranks: [] as string[], 
-        shipTypes: [] as string[] 
+    const [courseData, setCourseData] = useState({
+        title: '',
+        description: '',
+        department: '',
+        customDepartment: '',
+        predefinedCourseTitle: '',
+        ranks: [] as string[],
+        shipTypes: [] as string[]
     });
 
     // Initialize with new empty title/description fields
@@ -80,12 +80,12 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
     const wordCount = getWordCount(courseData.description);
     const isOverWordLimit = wordCount > 250;
 
-    const toggleRank = (rank:string) =>{
-        setCourseData(prev=>({
+    const toggleRank = (rank: string) => {
+        setCourseData(prev => ({
             ...prev,
-            ranks:prev.ranks.includes(rank) ?
-            prev.ranks.filter(r => r!==rank) :
-            [...prev.ranks,rank]
+            ranks: prev.ranks.includes(rank) ?
+                prev.ranks.filter(r => r !== rank) :
+                [...prev.ranks, rank]
         }))
     }
 
@@ -109,12 +109,28 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
     const toggleShipType = (ship: string) => {
         setCourseData(prev => ({
             ...prev,
-            shipTypes:prev.shipTypes.includes(ship) ?
-            prev.shipTypes.filter(s =>s!==ship) :
-            [...prev.shipTypes, ship]
+            shipTypes: prev.shipTypes.includes(ship) ?
+                prev.shipTypes.filter(s => s !== ship) :
+                [...prev.shipTypes, ship]
         }))
     }
+    const toggleShipTypeCategory = (typesInCategory: string[]) => {
+        setCourseData(prev => {
+            const allSelected = typesInCategory.every(t => prev.shipTypes.includes(t));
+            let newTypes = [...prev.shipTypes];
 
+            if (allSelected) {
+                // Deselect all in this category
+                newTypes = newTypes.filter(t => !typesInCategory.includes(t));
+            } else {
+                // Select all in this category (avoiding duplicates)
+                typesInCategory.forEach(t => {
+                    if (!newTypes.includes(t)) newTypes.push(t);
+                });
+            }
+            return { ...prev, shipTypes: newTypes };
+        });
+    };
     const addModule = () => {
         setModules([...modules, { moduleTitle: '', slots: [{ contentType: 'video_file', slotTitle: '', slotDescription: '', url: '' }] }]);
     };
@@ -143,13 +159,11 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
 
     const handleCreateOutline = async (e: React.FormEvent) => {
         e.preventDefault();
-        if(isOverWordLimit)
-        {
+        if (isOverWordLimit) {
             alert("Description exceeds the 250 word limit. Please shorten it before saving.");
             return;
         }
-        if(isCustomDepartment && !courseData.customDepartment.trim())
-        {
+        if (isCustomDepartment && !courseData.customDepartment.trim()) {
             alert("Please enter a custom department name.");
             return;
         }
@@ -163,8 +177,8 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
                 mod.slots.map(slot => {
                     const isUrl = slot.contentType === 'youtube';
                     return {
-                        content_title: `[${mod.moduleTitle}] - ${slot.slotTitle}`, 
-                        content_description: slot.slotDescription,               
+                        content_title: `[${mod.moduleTitle}] - ${slot.slotTitle}`,
+                        content_description: slot.slotDescription,
                         content_type: slot.contentType,
                         sort_order: sortCounter++,
                         ...(isUrl && { youtube_url: slot.url || undefined })
@@ -178,7 +192,7 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
                 department: finalDepartment,
                 predefined_course_title: courseData.predefinedCourseTitle || null,
                 content_mode: 'course',
-                ranks:courseData.ranks,
+                ranks: courseData.ranks,
                 ship_types: courseData.shipTypes,
                 contents: flatContents
             };
@@ -222,11 +236,11 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
                         </span>
                     </label>
                     <div className={isOverWordLimit ? 'border border-red-400 rounded-lg overflow-hidden' : ''}>
-                        <ReactQuill 
+                        <ReactQuill
                             theme="snow"
                             modules={quillModules}
-                            value={courseData.description} 
-                            onChange={(content) => setCourseData({...courseData, description: content})} 
+                            value={courseData.description}
+                            onChange={(content) => setCourseData({ ...courseData, description: content })}
                             className="bg-white rounded-lg mt-1 [&_.ql-editor]:min-h-[200px]"
                         />
                     </div>
@@ -247,7 +261,7 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
                                 placeholder="Enter custom department..."
                                 className="w-full border border-slate-300 p-2.5 rounded-lg mt-2 outline-none focus:ring-2 focus:ring-blue-500 animate-in fade-in slide-in-from-top-1"
                                 value={courseData.customDepartment}
-                                onChange={e=>setCourseData({...courseData, customDepartment:e.target.value})}
+                                onChange={e => setCourseData({ ...courseData, customDepartment: e.target.value })}
                                 required={isCustomDepartment}
                             />
                         )}
@@ -266,89 +280,119 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
                     </div>
                 </div>
             </div>
-            
+
             {/* --- Rank & Ship Type Checkboxes --- */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-slate-100">
-                    
-                    {/*  RANKS MULTI-SELECT WITH NESTED CATEGORIES */}
-                    <div>
-                        <label className="flex justify-between items-end mb-2">
-                            <span className="text-sm font-bold text-slate-700">Target Ranks</span>
-                            <span className="text-xs text-slate-500">{courseData.ranks.length} selected</span>
-                        </label>
-                        
-                        {/* Increased max-height slightly to accommodate the groups better */}
-                        <div className="border border-slate-300 rounded-lg p-4 h-80 overflow-y-auto bg-slate-50 shadow-inner custom-scrollbar space-y-4">
-                            {Object.entries(GROUPED_SHIP_RANKS).map(([category, ranksInCategory]) => {
-                                // Determine state of the parent checkbox
-                                const allSelected = ranksInCategory.every(r => courseData.ranks.includes(r));
-                                const someSelected = ranksInCategory.some(r => courseData.ranks.includes(r));
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-slate-100">
 
-                                return (
-                                    <div key={category} className="space-y-2">
-                                        {/* Parent Category Checkbox */}
-                                        <label className="flex items-center gap-2 cursor-pointer group">
-                                            <input 
-                                                type="checkbox"
-                                                className="w-4 h-4 text-blue-700 rounded border-gray-400 focus:ring-blue-500 cursor-pointer"
-                                                checked={allSelected}
-                                                // React trick: Uses a ref to show the visual "indeterminate" dash if only some are selected
-                                                ref={(el: HTMLInputElement | null) => { 
-                                                    if (el) el.indeterminate = someSelected && !allSelected; 
-                                                }}
-                                                onChange={() => toggleRankCategory(ranksInCategory)}
-                                            />
-                                            <span className="text-sm font-bold text-slate-800 group-hover:text-blue-700 transition-colors">
-                                                {category}
-                                            </span>
-                                        </label>
+                {/*  RANKS MULTI-SELECT WITH NESTED CATEGORIES */}
+                <div>
+                    <label className="flex justify-between items-end mb-2">
+                        <span className="text-sm font-bold text-slate-700">Target Ranks</span>
+                        <span className="text-xs text-slate-500">{courseData.ranks.length} selected</span>
+                    </label>
 
-                                        {/* Child Ranks */}
-                                        <div className="ml-6 space-y-2 border-l-2 border-slate-200 pl-3">
-                                            {ranksInCategory.map(rank => (
-                                                <label key={rank} className="flex items-start gap-2 cursor-pointer group">
-                                                    <input 
-                                                        type="checkbox" 
-                                                        className="mt-0.5 w-4 h-4 text-blue-500 rounded border-gray-300 focus:ring-blue-500"
-                                                        checked={courseData.ranks.includes(rank)}
-                                                        onChange={() => toggleRank(rank)}
-                                                    />
-                                                    <span className="text-sm text-slate-600 group-hover:text-blue-600 transition-colors">
-                                                        {rank}
-                                                    </span>
-                                                </label>
-                                            ))}
-                                        </div>
+                    {/* Increased max-height slightly to accommodate the groups better */}
+                    <div className="border border-slate-300 rounded-lg p-4 h-80 overflow-y-auto bg-slate-50 shadow-inner custom-scrollbar space-y-4">
+                        {Object.entries(GROUPED_SHIP_RANKS).map(([category, ranksInCategory]) => {
+                            // Determine state of the parent checkbox
+                            const allSelected = ranksInCategory.every(r => courseData.ranks.includes(r));
+                            const someSelected = ranksInCategory.some(r => courseData.ranks.includes(r));
+
+                            return (
+                                <div key={category} className="space-y-2">
+                                    {/* Parent Category Checkbox */}
+                                    <label className="flex items-center gap-2 cursor-pointer group">
+                                        <input
+                                            type="checkbox"
+                                            className="w-4 h-4 text-blue-700 rounded border-gray-400 focus:ring-blue-500 cursor-pointer"
+                                            checked={allSelected}
+                                            // React trick: Uses a ref to show the visual "indeterminate" dash if only some are selected
+                                            ref={(el: HTMLInputElement | null) => {
+                                                if (el) el.indeterminate = someSelected && !allSelected;
+                                            }}
+                                            onChange={() => toggleRankCategory(ranksInCategory)}
+                                        />
+                                        <span className="text-sm font-bold text-slate-800 group-hover:text-blue-700 transition-colors">
+                                            {category}
+                                        </span>
+                                    </label>
+
+                                    {/* Child Ranks */}
+                                    <div className="ml-6 space-y-2 border-l-2 border-slate-200 pl-3">
+                                        {ranksInCategory.map(rank => (
+                                            <label key={rank} className="flex items-start gap-2 cursor-pointer group">
+                                                <input
+                                                    type="checkbox"
+                                                    className="mt-0.5 w-4 h-4 text-blue-500 rounded border-gray-300 focus:ring-blue-500"
+                                                    checked={courseData.ranks.includes(rank)}
+                                                    onChange={() => toggleRank(rank)}
+                                                />
+                                                <span className="text-sm text-slate-600 group-hover:text-blue-600 transition-colors">
+                                                    {rank}
+                                                </span>
+                                            </label>
+                                        ))}
                                     </div>
-                                );
-                            })}
-                        </div>
+                                </div>
+                            );
+                        })}
                     </div>
-
-                    {/* SHIP TYPES MULTI-SELECT */}
-                    <div>
-                        <label className="flex justify-between items-end mb-2">
-                            <span className="text-sm font-bold text-slate-700">Target Ship Types</span>
-                            <span className="text-xs text-slate-500">{courseData.shipTypes.length} selected</span>
-                        </label>
-                        <div className="border border-slate-300 rounded-lg p-3 h-80 overflow-y-auto bg-slate-50 shadow-inner custom-scrollbar">
-                            {SHIP_TYPES.map(ship => (
-                                <label key={ship} className="flex items-start gap-2 mb-2 cursor-pointer group">
-                                    <input 
-                                        type="checkbox" 
-                                        className="mt-1 w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
-                                        checked={courseData.shipTypes.includes(ship)}
-                                        onChange={() => toggleShipType(ship)}
-                                    />
-                                    <span className="text-sm text-slate-700 group-hover:text-blue-600 transition-colors">
-                                        {ship}
-                                    </span>
-                                </label>
-                            ))}
-                        </div>
-                    </div>
-
                 </div>
+
+                {/* SHIP TYPES NESTED CATEGORIES MULTI-SELECT */}
+                <div>
+                    <label className="flex justify-between items-end mb-2">
+                        <span className="text-sm font-bold text-slate-700">Target Ship Types</span>
+                        <span className="text-xs text-slate-500">{courseData.shipTypes.length} selected</span>
+                    </label>
+                    <div className="border border-slate-300 rounded-lg p-4 h-80 overflow-y-auto bg-slate-50 shadow-inner custom-scrollbar space-y-4">
+                        {Object.entries(GROUPED_SHIP_TYPES).map(([category, typesInCategory]) => {
+                            const typeArray = typesInCategory as string[];
+                            const allSelected = typeArray.length > 0 && typeArray.every(t => courseData.shipTypes.includes(t));
+                            const someSelected = typeArray.some(t => courseData.shipTypes.includes(t));
+
+                            return (
+                                <div key={category} className="space-y-2">
+                                    {/* Parent Category Checkbox */}
+                                    <label className="flex items-center gap-2 cursor-pointer group">
+                                        <input
+                                            type="checkbox"
+                                            className="w-4 h-4 text-blue-700 rounded border-gray-400 focus:ring-blue-500 cursor-pointer"
+                                            checked={allSelected}
+                                            ref={(el: HTMLInputElement | null) => {
+                                                if (el) el.indeterminate = someSelected && !allSelected;
+                                            }}
+                                            onChange={() => toggleShipTypeCategory(typeArray)}
+                                        />
+                                        <span className="text-sm font-bold text-slate-800 group-hover:text-blue-700 transition-colors">
+                                            {category}
+                                        </span>
+                                    </label>
+
+                                    {/* Child Ship Types */}
+                                    <div className="ml-6 space-y-2 border-l-2 border-slate-200 pl-3">
+                                        {typeArray.map(ship => (
+                                            <label key={ship} className="flex items-start gap-2 cursor-pointer group">
+                                                <input
+                                                    type="checkbox"
+                                                    className="mt-0.5 w-4 h-4 text-blue-500 rounded border-gray-300 focus:ring-blue-500"
+                                                    checked={courseData.shipTypes.includes(ship)}
+                                                    onChange={() => toggleShipType(ship)}
+                                                />
+                                                <span className="text-sm text-slate-600 group-hover:text-blue-600 transition-colors">
+                                                    {ship}
+                                                </span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+
+            </div>
+
             {/* 2. NESTED MODULES BUILDER */}
             <div className="space-y-6">
                 {modules.map((mod, modIdx) => (

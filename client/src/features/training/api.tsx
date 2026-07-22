@@ -276,7 +276,7 @@ export const fetchCourseById = async (courseId: string | number) => {
 
 export const updateCourseOutline = async (courseId: string | number, payload: CoursePayload) => {
     try {
-        // Adjust to PUT or PATCH depending on your backend
+        
         const response = await api.put(`/api/courses/${courseId}`, payload);
         return response.data;
     } catch (error) {
@@ -355,3 +355,19 @@ export const getCourseCompletionStatus = async(courseId: string)=>{
         throw error;
     }
 }
+
+
+export const updateRanks = async (courseId: string | number, selectedRanks: string[]) => {
+    try {
+        const response = await api.put(`/api/courses/${courseId}`, {
+        
+            ranks: selectedRanks      
+        });
+
+        return response.data;
+    } catch (error) {
+        console.error("Error updating ranks:", error);
+        throw error;
+    }
+    
+};
