@@ -35,6 +35,7 @@ import EditAssessment from './features/assessments/EditAssessment.tsx';
 import StartAssessment from './features/assessments/components/StartAssessment.tsx';
 import IncidentReporting from './pages/IncidentReporting.tsx';
 import ReportIncident from './features/incident/ReportIncident.tsx';
+import CompetencyMatrix from './pages/CompetencyMatrix.tsx';
 
 
 
@@ -92,6 +93,8 @@ createRoot(document.getElementById('root')!).render(
             {/* User Routes */}
             <Route path='profile' element={<Profile/>}/>
 
+            {/**Competancy matrix */}
+            <Route path='competency-matrix' element={<CompetencyMatrix/>}/>
             {/* 404 not found route */}
             <Route path="*" element={<div>Page Not Found</div>} />
           </Route>
