@@ -51,10 +51,11 @@ interface GroupedData {
 // Helper to consistently format department names across the dropdown and groups
 const formatDeptName = (dept?: string | null) => {
     let rawDept = dept ? String(dept).trim().toLowerCase() : "general";
-    rawDept = rawDept.charAt(0).toUpperCase() + rawDept.slice(1);
-    return rawDept.includes("department") ? rawDept : `${rawDept} Department`;
-};
 
+    rawDept = rawDept.replace(/\bdepartments?\b/i, '').trim();
+
+    return rawDept.charAt(0).toUpperCase() + rawDept.slice(1);
+};
 const Training = () => {
     const navigate = useNavigate();
 
@@ -286,9 +287,12 @@ const Training = () => {
         }
 
         // EXTRACT UNIQUE DEPARTMENTS (Keep this dynamic since departments might change)
+        // EXTRACT UNIQUE DEPARTMENTS (Keep this dynamic since departments might change)
         const uniqueDepts = new Set<string>();
         searchedItems.forEach(item => {
-            uniqueDepts.add(item.department);
+            if (item.department.toLowerCase() !== 'all') {
+                uniqueDepts.add(item.department);
+            }
         });
         const departmentsList = ["All", ...Array.from(uniqueDepts).sort()];
 
