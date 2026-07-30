@@ -58,26 +58,26 @@ const formatDeptName = (dept?: string | null) => {
 const Training = () => {
     const navigate = useNavigate();
 
-    const isSuperAdmin = localStorage.getItem('role')==='super_admin';
+    const isSuperAdmin = localStorage.getItem('role') === 'super_admin';
     // --- STATE ---
     const [activeTabs, setActiveTabs] = useState<string>("All Items");
     const [meetingFilter, setMeetingFilter] = useState<MeetingFilterType>('all');
     const [viewMode, setViewMode] = useState<ViewMode>('grid');
-    
+
     // Added Rank and Ship Type states alongside Department
     const [selectedDepartment, setSelectedDepartment] = useState<string>("All");
     const [selectedRank, setSelectedRank] = useState<string>("All");
     const [selectedShipType, setSelectedShipType] = useState<string>("All");
     const [searchQuery, setSearchQuery] = useState<string>("");
-    
+
     // API Data States
     const [apiMeetings, setApiMeetings] = useState<ApiMeeting[]>([]);
     const [apiCoursesData, setApiCoursesData] = useState<CourseSummary[]>([]);
     const [isLoading, setIsLoading] = useState<boolean>(false);
 
     //Delete modal state
-    const [isDeleteModalOpen,setIsDeleteModalOpen] = useState(false);
-    const [itemToDelete, setItemToDelete] = useState<{id:string | number, type:string, title:string} | null>(null);
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+    const [itemToDelete, setItemToDelete] = useState<{ id: string | number, type: string, title: string } | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
 
@@ -86,7 +86,7 @@ const Training = () => {
 
     //rank management modal state
     const [isRankModalOpen, setIsRankModalOpen] = useState(false);
-    const [itemToUpdateRanks, setItemToUpdateRanks] = useState<{id: string | number, currentRanks: string[], title:string} | null>(null);
+    const [itemToUpdateRanks, setItemToUpdateRanks] = useState<{ id: string | number, currentRanks: string[], title: string } | null>(null);
 
     //const [refreshKey, setRefreshKey] = useState<number>(0);
     // Pagination states
@@ -128,7 +128,7 @@ const Training = () => {
             if (itemToDelete.type === "Course") {
                 await deleteCourse(String(itemToDelete.id));
             }
-            
+
             // Increment refreshKey to trigger the useEffect and reload the data
             setRefreshKey(prev => prev + 1);
         } catch (error) {
@@ -142,9 +142,9 @@ const Training = () => {
     };
 
     //add edit rank button
-    const openRankManager = (id:string | number, title: string, currentRanks:string[], e:React.MouseEvent)=>{
+    const openRankManager = (id: string | number, title: string, currentRanks: string[], e: React.MouseEvent) => {
         e.stopPropagation();
-        setItemToUpdateRanks({id, title,currentRanks});
+        setItemToUpdateRanks({ id, title, currentRanks });
         setIsRankModalOpen(true);
     }
     // --- FILTERS CONFIG ---
@@ -239,7 +239,7 @@ const Training = () => {
                 department: formatDeptName(t.department),
                 description: t.description,
                 status: t.status,
-                ranks: t .ranks || [],
+                ranks: t.ranks || [],
                 ship_types: t.ship_types || []
             }));
 
@@ -275,7 +275,7 @@ const Training = () => {
             default:
                 combinedItems = formattedMeetings;
         }
-        
+
         // Apply search filter
         let searchedItems = combinedItems;
         if (searchQuery.trim() !== "") {
@@ -284,7 +284,7 @@ const Training = () => {
                 (item.title && item.title.toLocaleLowerCase().includes(lowerQuery))
             )
         }
-        
+
         // EXTRACT UNIQUE DEPARTMENTS (Keep this dynamic since departments might change)
         const uniqueDepts = new Set<string>();
         searchedItems.forEach(item => {
@@ -297,12 +297,12 @@ const Training = () => {
         const shipsList = ["All", ...SHIP_TYPES];
         // --- APPLY CUMULATIVE FILTERS ---
         let filteredItems = searchedItems;
-        
+
         //  Department Filter
         if (selectedDepartment !== "All") {
             filteredItems = filteredItems.filter(item => item.department === selectedDepartment);
         }
-        
+
         //  Rank Filter
         if (selectedRank !== "All") {
             filteredItems = filteredItems.filter(item => item.ranks && item.ranks.includes(selectedRank));
@@ -339,12 +339,12 @@ const Training = () => {
         return {
             displayData: finalDisplayData,
             availableDepartments: departmentsList,
-            availableRanks: ranksList,           
-            availableShipTypes: shipsList,      
+            availableRanks: ranksList,
+            availableShipTypes: shipsList,
             totalFilteredItems: trueFilteredCount
         };
 
-    //  Added selectedRank and selectedShipType to dependencies
+        //  Added selectedRank and selectedShipType to dependencies
     }, [activeTabs, apiMeetings, apiCoursesData, selectedDepartment, selectedRank, selectedShipType, currentPage, searchQuery]);
 
     //  Update actualTotalItems to consider the new filters
@@ -410,7 +410,7 @@ const Training = () => {
 
                     {/* Right side: Search and Filters */}
                     <div className='flex flex-col sm:flex-row flex-wrap items-center gap-3 w-full xl:w-auto'>
-                        
+
                         {/** Search bar */}
                         <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm w-full sm:w-64">
                             <svg className="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -474,14 +474,14 @@ const Training = () => {
 
                         {/* --- Grid/List View Toggle --- */}
                         <div className="flex items-center bg-white p-1 rounded-lg border border-slate-200 shadow-sm shrink-0">
-                            <button 
+                            <button
                                 onClick={() => setViewMode('grid')}
                                 className={`p-1.5 rounded transition-colors ${viewMode === 'grid' ? 'bg-blue-50 text-blue-600' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-50'}`}
                                 title="Grid View"
                             >
                                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
                             </button>
-                            <button 
+                            <button
                                 onClick={() => setViewMode('list')}
                                 className={`p-1.5 rounded transition-colors ${viewMode === 'list' ? 'bg-blue-50 text-blue-600' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-50'}`}
                                 title="List View"
@@ -523,7 +523,7 @@ const Training = () => {
                             <div key={groupIdx} className="space-y-4 pt-4">
                                 {/** Department Header */}
                                 <div className="flex items-center gap-3 border-b border-slate-200 pb-2">
-                                    
+
                                     <h2 className="text-xl font-bold text-slate-900">{group.departmentName.replace(/departments?/i, '').trim()}</h2>
                                     <span className="text-sm font-medium text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
                                         ({group.items.length} items)
@@ -548,7 +548,7 @@ const Training = () => {
                                         >
                                             {/** Action Buttons (EDIT & DELETE) **/}
                                             <div className="absolute top-4 right-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                
+
                                                 {/* Edit Button (Courses Only) */}
                                                 {item.type === "Course" && (
                                                     <button
@@ -570,34 +570,18 @@ const Training = () => {
                                                         title={`Delete ${item.type}`}
                                                     >
                                                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                                        
+
                                                     </button>
                                                 )}
-                                                {/**Rank add button */}
-                                                {(item.type==="Course") && (
-                                                    <div className="flex items-center gap-1 overflow-hidden mt-1">
-                                                        <span className="text-xs text-slate-400 shrink-0">Ranks:</span>
-                                                        <div className="flex gap-1 overflow-x-auto no-scrollbar items-center flex-1">
-                                                            {/**{item.ranks && item.ranks.map(r => (
-                                                                <span key={r} className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded whitespace-nowrap">{r}</span>
-                                                            ))}*/}
-                                                            <button 
-                                                                onClick={(e) => openRankManager(item.id, item.title, item.ranks || [], e)}
-                                                                className="ml-1 text-[10px] bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200 px-1.5 py-0.5 rounded font-semibold transition-colors flex items-center shrink-0 shadow-sm"
-                                                                title="Manage Ranks"
-                                                            >
-                                                                + Add
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                )}
+
 
                                             </div>
 
-                                            {/** Card Header (Title & Date) */}
-                                            <div className={`flex flex-col gap-1 ${viewMode === 'list' ? "md:w-1/3 shrink-0" : "mb-4 pr-16"}`}>
-                                                <div className="flex items-center gap-3">
-                                                    <span className="text-2xl">
+                                            {/** Card Header*/}
+
+                                            <div className={`flex flex-col gap-1 min-w-0 ${viewMode === 'list' ? "md:w-1/3 shrink-0 pr-28" : "mb-4 pr-28"}`}>
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    <span className="text-2xl shrink-0">
                                                         {/**{item.type === "Meeting" ? "📅" : "📖"}*/}
                                                     </span>
                                                     <h3 className="text-lg font-bold text-slate-900 truncate" title={item.title}>
@@ -617,14 +601,35 @@ const Training = () => {
                                                     <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477-4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
                                                     <span>{item.series}</span>
                                                 </div>
-                                                
-                                                {(item.ranks && item.ranks.length > 0) && (
-                                                    <div className="flex items-center gap-1 overflow-hidden mt-1">
-                                                        <span className="text-xs text-slate-400 shrink-0">Ranks:</span>
-                                                        <div className="flex gap-1 overflow-x-auto no-scrollbar">
-                                                            {item.ranks.map(r => (
-                                                                <span key={r} className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded whitespace-nowrap">{r}</span>
+
+                                                {/* --- Replace your current Ranks block with this --- */}
+                                                {(item.ranks || item.type === "Course") && (
+                                                    <div className="flex items-center gap-2 overflow-hidden mt-2">
+                                                        <span className="text-xs text-slate-400 font-medium shrink-0">Ranks:</span>
+
+                                                        <div className="flex gap-1.5 overflow-x-auto no-scrollbar items-center flex-1">
+
+                                                            {/*  Render the Add/Edit button immediately beside the ranks */}
+                                                            {item.type === "Course" && (
+                                                                <button
+                                                                    onClick={(e) => openRankManager(item.id, item.title, item.ranks || [], e)}
+                                                                    className="text-[10px] bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200 px-2 py-0.5 rounded-full font-semibold transition-colors flex items-center shrink-0 shadow-sm"
+                                                                    title="Manage Ranks"
+                                                                >
+                                                                    {item.ranks && item.ranks.length > 0 ? "✎ Edit" : "+ Add"}
+                                                                </button>
+                                                            )}
+                                                            {/*. Map and render the original ranks as pill badges */}
+                                                            {item.ranks && item.ranks.map(r => (
+                                                                <span
+                                                                    key={r}
+                                                                    className="text-[10px] bg-slate-100 text-slate-600 border border-slate-200 px-2 py-0.5 rounded-full whitespace-nowrap"
+                                                                >
+                                                                    {r}
+                                                                </span>
                                                             ))}
+
+
                                                         </div>
                                                     </div>
                                                 )}
@@ -637,7 +642,7 @@ const Training = () => {
                                                         </span>
                                                     )}*/}
                                                 </div>
-                                                
+
                                                 {item.description && (
                                                     <div
                                                         className="text-sm text-slate-600 line-clamp-2 mt-2 [&>p]:inline [&>ul]:inline [&>li]:inline [&_strong]:font-bold [&_em]:italic [&_u]:underline"
@@ -697,7 +702,7 @@ const Training = () => {
                 )}
             </div>
             {/* --- Render the Delete Modal --- */}
-            <ConfirmDeleteModal 
+            <ConfirmDeleteModal
                 isOpen={isDeleteModalOpen}
                 onClose={() => setIsDeleteModalOpen(false)}
                 onConfirm={executeDelete}
@@ -705,14 +710,14 @@ const Training = () => {
                 isDeleting={isDeleting}
             />
 
-            <ManageRanksModal 
+            <ManageRanksModal
                 isOpen={isRankModalOpen}
                 onClose={() => setIsRankModalOpen(false)}
                 courseId={itemToUpdateRanks?.id}
                 courseTitle={itemToUpdateRanks?.title}
                 initialRanks={itemToUpdateRanks?.currentRanks || []}
                 onSuccess={() => setRefreshKey(prev => prev + 1)} // Refresh list on success
-            /> 
+            />
         </div>
     );
 }
