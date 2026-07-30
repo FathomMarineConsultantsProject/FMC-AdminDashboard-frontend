@@ -3,7 +3,6 @@ import React from 'react';
 interface SeafarerColumnProps {
     name: string;
     rank: string;
-    initials: string;
 }
 
 const SeafarerColumn: React.FC<SeafarerColumnProps> = ({ name, rank}) => {

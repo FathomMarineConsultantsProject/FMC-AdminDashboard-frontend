@@ -27,7 +27,7 @@ const MatrixTable: React.FC<MatrixTableProps> = ({ data, selectedDepartment }) =
                 <thead>
                     <tr>
                         <th className="sticky left-0 bg-white z-10 border-b border-r border-gray-200 p-4 text-xs font-semibold text-gray-500 uppercase tracking-wider min-w-[250px]">
-                            Seafarer \ Department Competency
+                            Seafarer
                         </th>
 
                         {/* Map over our defined departments to create headers */}
@@ -46,7 +46,7 @@ const MatrixTable: React.FC<MatrixTableProps> = ({ data, selectedDepartment }) =
                             <SeafarerColumn
                                 name={row.name}
                                 rank={row.rank}
-                                initials={row.initials}
+                                
                             />
 
                             {/* Map over the columns and calculate the score using the DB fields dynamically */}
