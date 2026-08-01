@@ -9,6 +9,7 @@ import { CourseSummary } from '../features/training/types';
 import { SHIP_TYPES, SHIP_RANKS } from '../features/training/constants';
 import { ConfirmDeleteModal } from '@/components/layout/ConfirmDeleteModal';
 import { ManageRanksModal } from '@/features/training/helper/ManageRanksModal';
+import AssignCourseModal  from '../features/training/helper/AssignCourseModal'
 
 // --- Helper to decode backend HTML ---
 const decodeHTML = (html: string) => {
@@ -89,6 +90,10 @@ const Training = () => {
     const [isRankModalOpen, setIsRankModalOpen] = useState(false);
     const [itemToUpdateRanks, setItemToUpdateRanks] = useState<{ id: string | number, currentRanks: string[], title: string } | null>(null);
 
+    // Assign to ships modal state
+    const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+    const [courseToAssign, setCourseToAssign] = useState<number | null>(null);
+
     //const [refreshKey, setRefreshKey] = useState<number>(0);
     // Pagination states
     const [currentPage, setCurrentPage] = useState<number>(1);
@@ -148,6 +153,14 @@ const Training = () => {
         setItemToUpdateRanks({ id, title, currentRanks });
         setIsRankModalOpen(true);
     }
+
+    // Assign to ships handler
+    const openAssignModal = (id: string | number, e: React.MouseEvent) => {
+        e.stopPropagation();
+        setCourseToAssign(Number(id));
+        setIsAssignModalOpen(true);
+    };
+
     // --- FILTERS CONFIG ---
     const filters = [
         { name: "All Items", icon: "📚" },
@@ -286,7 +299,6 @@ const Training = () => {
             )
         }
 
-        // EXTRACT UNIQUE DEPARTMENTS (Keep this dynamic since departments might change)
         // EXTRACT UNIQUE DEPARTMENTS (Keep this dynamic since departments might change)
         const uniqueDepts = new Set<string>();
         searchedItems.forEach(item => {
@@ -553,6 +565,18 @@ const Training = () => {
                                             {/** Action Buttons (EDIT & DELETE) **/}
                                             <div className="absolute top-4 right-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
 
+                                                {/* Assign to Ships Button (Courses Only) */}
+                                                {item.type === "Course" && (
+                                                    <button
+                                                        onClick={(e) => openAssignModal(item.id, e)}
+                                                        className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded flex items-center gap-1 hover:bg-emerald-100 transition-colors"
+                                                        title="Assign to Ships"
+                                                    >
+                                                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                                                        </svg>
+                                                    </button>
+                                                )}
                                                 {/* Edit Button (Courses Only) */}
                                                 {item.type === "Course" && (
                                                     <button
@@ -722,6 +746,18 @@ const Training = () => {
                 initialRanks={itemToUpdateRanks?.currentRanks || []}
                 onSuccess={() => setRefreshKey(prev => prev + 1)} // Refresh list on success
             />
+
+            {/* Render the Ship Assignment Modal */}
+            {courseToAssign !== null && (
+                <AssignCourseModal 
+                    isOpen={isAssignModalOpen}
+                    onClose={() => {
+                        setIsAssignModalOpen(false);
+                        setCourseToAssign(null);
+                    }}
+                    courseId={courseToAssign}
+                />
+            )}
         </div>
     );
 }

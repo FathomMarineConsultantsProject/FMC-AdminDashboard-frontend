@@ -371,3 +371,24 @@ export const updateRanks = async (courseId: string | number, selectedRanks: stri
     }
     
 };
+
+// Assign a course to multiple ships
+export const assignCourseToShips = async (courseId: string | number, shipIds: number[]) => {
+    const token = localStorage.getItem('token');
+    const response = await fetch(`https://fmc-lms-backend.vercel.app/api/courses/${courseId}/assign-to-ships`, {
+        method: 'POST',
+        headers: { 
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ shipIds })
+    });
+    
+    if (!response.ok) {
+        // Optionally parse the response to get the exact backend error message
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || "Failed to assign course to ships");
+    }
+    
+    return response.json();
+};
