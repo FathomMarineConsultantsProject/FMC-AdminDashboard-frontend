@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { LogEntry } from '@/types/crew';
 import { fetchAllShips } from './api';
+import * as XLSX from 'xlsx'; // 1. Import the XLSX library
 
 interface UserDetails {
     full_name: string;
@@ -16,8 +17,8 @@ interface Ship {
     name?: string;              
     ship_name?: string;
 }
+
 const CrewLogs = () => {
-    // This 'id' must correspond to the numeric user_id (e.g., 14) from your Crew table
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
 
@@ -33,13 +34,8 @@ const CrewLogs = () => {
                 setError(null);
 
                 const accessToken = localStorage.getItem('token');
-                //const refreshToken = localStorage.getItem('refreshToken');
-
-                // Using the dynamic ID from the URL to fetch specific user activity
-                // const response = await axios.get(`https://fmc-lms-backend.vercel.app/activity?user_id=${id}`, {
                 const headers = {
                     'Authorization': `Bearer ${accessToken}`,
-                    //'x-refresh-token': refreshToken,
                     'Content-Type': 'application/json'
                 }
                 const [logsResponse, userResponse, shipsData] = await Promise.all([
@@ -49,40 +45,61 @@ const CrewLogs = () => {
                 ]);
 
                 setLogs(logsResponse.data);
-                console.log(shipsData);
+                
                 const userData = userResponse.data;
                 let shipName = "Unknown Ship";
 
-                // 2. Find the ship name from the ID
                 if (userData.ship_id) {
-                    // Adjust type check based on your API response (string vs number)
                     const foundShip = shipsData.find((s: Ship) => {
                         const shipId = s.id || s.ship_id;
                         return String(shipId) === String(userData.ship_id);
-                        
                     });
                     if (foundShip) {
                         shipName = foundShip.name || foundShip.ship_name || "Name Not Found";
                     }
                 }
                 setUser({
-                        ...userData,
-                        ship_name: shipName
-                    });
+                    ...userData,
+                    ship_name: shipName
+                });
 
-                } catch (err: unknown) {
-                    if (axios.isAxiosError(err)) {
-                        setError(err.response?.data?.error || "Failed to fetch logs");
-                    } else {
-                        setError("An unexpected error occurred");
-                    }
-                } finally {
-                    setLoading(false);
+            } catch (err: unknown) {
+                if (axios.isAxiosError(err)) {
+                    setError(err.response?.data?.error || "Failed to fetch logs");
+                } else {
+                    setError("An unexpected error occurred");
                 }
-            };
+            } finally {
+                setLoading(false);
+            }
+        };
 
-            if (id) fetchData();
-        }, [id]);
+        if (id) fetchData();
+    }, [id]);
+
+    // 2. Add the Export Handler Function
+    const handleExportExcel = () => {
+        // Map the raw data to clean, human-readable column headers for Excel
+        const exportData = logs.map((log) => ({
+            'Activity Type': log.activity_type.toUpperCase(),
+            'Training Detail': log.training_type || 'N/A',
+            'Timestamp': new Date(log.created_at).toLocaleString(),
+        }));
+
+        // Convert the JSON data to an Excel Worksheet
+        const worksheet = XLSX.utils.json_to_sheet(exportData);
+        
+        // Create a new Workbook and append the Worksheet
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Activity Logs");
+
+        // Format the file name dynamically based on the user's name
+        const safeUserName = user?.full_name ? user.full_name.replace(/\s+/g, '_') : 'User';
+        const fileName = `${safeUserName}_Activity_Logs.xlsx`;
+
+        // Trigger the download
+        XLSX.writeFile(workbook, fileName);
+    };
 
     return (
         <div className='p-6 space-y-6 animate-fade-in'>
@@ -102,22 +119,17 @@ const CrewLogs = () => {
                         <h1 className='text-2xl font-bold text-[#043E52]'>Activity Logs</h1>
                         {user && (
                             <div className='flex items-center gap-3 mt-1 text-md text-slate-600'>
-                                {/* Updated to use full_name */}
                                 <span className='font-semibold text-slate-900'>
                                     {user.full_name}
                                 </span>
-
                                 <span className='w-1 h-1 bg-slate-400 rounded-full'></span>
-
                                 <span className='px-2 py-0.5 bg-blue-50 text-blue-700 rounded border border-blue-100 font-medium text-xs'>
                                     {user.rank}
                                 </span>
-
                                 {user.ship_name && (
                                     <>
                                         <span className='w-1 h-1 bg-slate-400 rounded-full'></span>
                                         <span className='flex items-center gap-1'>
-
                                             {user.ship_name}
                                         </span>
                                     </>
@@ -126,6 +138,18 @@ const CrewLogs = () => {
                         )}
                     </div>
                 </div>
+
+                {/* 3. Add the Export Button */}
+                <button
+                    onClick={handleExportExcel}
+                    disabled={logs.length === 0 || loading}
+                    className="flex items-center gap-2 px-4 py-2 bg-[#1C9290] text-white rounded-lg hover:bg-[#157371] transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium shadow-sm"
+                >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Export to Excel
+                </button>
             </div>
 
             <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">

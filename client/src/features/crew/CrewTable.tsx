@@ -1,23 +1,55 @@
-import React, { useState, useMemo } from "react";
-
+import React, { useState, useMemo, useEffect } from "react";
 import CrewTableRow from "./CrewTableRow";
 import { CrewMember } from "@/types/crew";
+import { fetchShipOptions } from "./api"; 
+
+
+export interface ShipOption {
+    ship_id: string | number;
+    ship_name: string; // Adjust if your backend uses 'name' instead of 'ship_name'
+}
 
 interface CrewTableProps {
     data: CrewMember[];
     onStatusChange: (dbId: string, newFrontendStatus: string) => void;
     onBulkStatusChange: (ids: string[], newFrontendStatus: string) => void;
+    
+    
+    onBulkShipChange: (ids: string[], shipId: string) => void;
+    currentUserRoleId: number; 
+    currentUserCompanyId: string | null;
 }
 
 const CrewTable: React.FC<CrewTableProps> = ({
     data,
     onStatusChange,
     onBulkStatusChange,
+    onBulkShipChange,
+    currentUserRoleId,
+    currentUserCompanyId
 }) => {
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
-    
-    // 1. Add state to track if we are sorting active logs to the top
     const [sortActiveFirst, setSortActiveFirst] = useState(false);
+    
+
+    const [ships, setShips] = useState<ShipOption[]>([]);
+    const [selectedShipId, setSelectedShipId] = useState<string>("");
+
+    // --- FETCH SHIPS BASED ON ROLE ---
+    useEffect(() => {
+        const loadShips = async () => {
+            try {
+                // Role ID 1 = Superadmin (gets all ships). Otherwise, pass the admin's company ID.
+                const companyIdToPass = currentUserRoleId === 1 ? undefined : (currentUserCompanyId || undefined);
+                const fetchedShips = await fetchShipOptions(companyIdToPass);
+                setShips(fetchedShips);
+            } catch (error) {
+                console.error("Failed to load ships for dropdown:", error);
+            }
+        };
+
+        loadShips();
+    }, [currentUserRoleId, currentUserCompanyId]);
 
     // Selection Logic
     const toggleOne = (id: string) => {
@@ -34,23 +66,29 @@ const CrewTable: React.FC<CrewTableProps> = ({
         }
     };
 
-    // Bulk action
+    // Bulk Status Action
     const handleMassStatusChange = (uiStatus: "Active" | "Paused") => {
         if (selectedIds.length === 0) return;
         onBulkStatusChange(selectedIds, uiStatus);
         setSelectedIds([]);
     };
+
+    // --- NEW BULK SHIP ACTION ---
+    const handleMassShipChange = () => {
+        if (selectedIds.length === 0 || !selectedShipId) return;
+        onBulkShipChange(selectedIds, selectedShipId);
+        
+        // Reset selections after action
+        setSelectedIds([]);
+        setSelectedShipId("");
+    };
     
-    // 2. Create a sorted version of the data
     const sortedData = useMemo(() => {
         if (!sortActiveFirst) return data;
         
         return [...data].sort((a, b) => {
-            // Map to your actual interface property: hasRecentActivity
             const aIsActive = a.hasRecentActivity ? 1 : 0; 
             const bIsActive = b.hasRecentActivity ? 1 : 0;
-            
-            // Sorts active (1) before inactive (0)
             return bIsActive - aIsActive; 
         });
     }, [data, sortActiveFirst]);
@@ -59,24 +97,53 @@ const CrewTable: React.FC<CrewTableProps> = ({
         <div className="bg-white overflow-hidden">
             {/* Mass Action Bar */}
             {selectedIds.length > 0 && (
-                <div className="bg-blue-50 border-b border-blue-100 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 animate-in fade-in slide-in-from-top-2">
-                    <span className="text-sm font-bold text-blue-900">
+                <div className="bg-blue-50 border-b border-blue-100 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 animate-in fade-in slide-in-from-top-2">
+                    <span className="text-sm font-bold text-blue-900 whitespace-nowrap">
                         {selectedIds.length} Crew Member{selectedIds.length > 1 ? "s" : ""} Selected
                     </span>
 
-                    <div className="flex gap-3">
-                        <button
-                            onClick={() => handleMassStatusChange("Active")}
-                            className="px-5 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-bold shadow-sm transition-all"
-                        >
-                            Mass Activate
-                        </button>
-                        <button
-                            onClick={() => handleMassStatusChange("Paused")}
-                            className="px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition-all"
-                        >
-                            Mass Pause
-                        </button>
+                    <div className="flex flex-wrap items-center gap-4 w-full sm:w-auto sm:justify-end">
+                        
+                        {/* --- NEW SHIP ASSIGNMENT CONTROLS --- */}
+                        <div className="flex items-center gap-2 bg-white p-1 rounded-lg border border-blue-200 shadow-sm">
+                            <select
+                                value={selectedShipId}
+                                onChange={(e) => setSelectedShipId(e.target.value)}
+                                className="text-xs bg-transparent border-none text-slate-700 focus:ring-0 py-1.5 pl-2 pr-6 cursor-pointer"
+                            >
+                                <option value="">Select Ship...</option>
+                                {ships.map(ship => (
+                                    <option key={ship.ship_id} value={ship.ship_id}>
+                                        {ship.ship_name}
+                                    </option>
+                                ))}
+                            </select>
+                            <button
+                                onClick={handleMassShipChange}
+                                disabled={!selectedShipId}
+                                className="px-4 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                Assign Ship
+                            </button>
+                        </div>
+
+                        <div className="h-6 w-px bg-blue-200 hidden sm:block"></div>
+
+                        {/* Existing Status Controls */}
+                        <div className="flex gap-2">
+                            <button
+                                onClick={() => handleMassStatusChange("Active")}
+                                className="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-bold shadow-sm transition-all"
+                            >
+                                Mass Activate
+                            </button>
+                            <button
+                                onClick={() => handleMassStatusChange("Paused")}
+                                className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition-all"
+                            >
+                                Mass Pause
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
@@ -105,7 +172,6 @@ const CrewTable: React.FC<CrewTableProps> = ({
                             <th className="px-4 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Quick Actions</th>
                             <th className="px-4 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Username</th>
                             
-                            {/* 3. Updated Activity Header to act as a Sort Toggle */}
                             <th 
                                 className="px-6 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase text-center cursor-pointer hover:bg-slate-200 transition-colors group"
                                 onClick={() => setSortActiveFirst(!sortActiveFirst)}
@@ -127,7 +193,6 @@ const CrewTable: React.FC<CrewTableProps> = ({
                     </thead>
 
                     <tbody className="divide-y divide-slate-100">
-                        {/* 4. Map over sortedData instead of data */}
                         {sortedData.map((row) => (
                             <CrewTableRow
                                 key={row.id}

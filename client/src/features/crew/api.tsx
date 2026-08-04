@@ -194,3 +194,23 @@ export const fetchShipOptions = async (companyId?: string) =>{
         }
     }
 }
+
+export const bulkUpdateCrewShip = async (userIds: (string | number)[], shipId: string | number) => {
+    try {
+        const response = await api.patch('/users/bulk-ship', {
+            // Force conversion to numbers to satisfy backend validation, matching your status update logic
+            user_ids: userIds.map(id => Number(id)),
+            ship_id: Number(shipId)
+        });
+        return response.data;
+    } catch (error: unknown) {
+        if (error instanceof Error) {
+            console.log("Fetch Error:", error.message);
+            throw error;
+        } else {
+            const unexpectedError = new Error("An unexpected error occurred");
+            console.error(unexpectedError.message);
+            throw unexpectedError;
+        }
+    }
+};
