@@ -10,6 +10,7 @@ import {
     BackendUser,
     fetchCompanyOptions,
     fetchShipOptions,
+    bulkUpdateCrewShip,
 } from '@/features/crew/api';
 import axios from 'axios';
 // --- Interfaces ---
@@ -128,10 +129,10 @@ const Crew = () => {
     const [userCompanyId] = useState<string | null>(() => localStorage.getItem('company_id'));
     const isSuperAdmin = userRole === 'super_admin' || userRole === 'superadmin';
 
-    
+
 
     // get default state
-    const getDefaultFilters =()=>({
+    const getDefaultFilters = () => ({
         search: "",
         companyId: isSuperAdmin ? "All Companies" : (userCompanyId || ""),
         shipId: "All Ships",
@@ -170,7 +171,7 @@ const Crew = () => {
         sessionStorage.setItem("crew_query", JSON.stringify(activeQuery));
     }, [filters, activeQuery]);
 
-    
+
     useEffect(() => {
         const loadInitialOptions = async () => {
             try {
@@ -178,7 +179,7 @@ const Crew = () => {
                     const compRes = await fetchCompanyOptions();
                     setCompanies(compRes);
                 }
-                
+
                 // Load initial ships (If Admin, loads their company ships. If SuperAdmin, loads all)
                 const initialShipId = isSuperAdmin ? undefined : userCompanyId;
                 const shipRes = await fetchShipOptions(initialShipId || undefined);
@@ -284,26 +285,37 @@ const Crew = () => {
     // Update Input (UI Only)
     const handleInputChange = (key: string, value: string) => {
         setFilters(prev => {
-            const newState = {...prev,[key]: value};
+            const newState = { ...prev, [key]: value };
             if (key === 'companyId') {
-                newState.shipId = "All Ships"; 
-                newState.rank = "All Rank";    
-                newState.status = "All Status"; 
-            } 
+                newState.shipId = "All Ships";
+                newState.rank = "All Rank";
+                newState.status = "All Status";
+            }
             else if (key === 'shipId') {
-                newState.rank = "All Rank";    
-                newState.status = "All Status"; 
+                newState.rank = "All Rank";
+                newState.status = "All Status";
             }
             else if (key === 'rank') {
-                newState.status = "All Status"; 
+                newState.status = "All Status";
             }
             return newState;
         });
     };
+    // Inside your Crew component...
 
+    const handleBulkShipChange = async (ids: string[], shipId: string) => {
+        try {
+            
+            await bulkUpdateCrewShip(ids, shipId);
+            alert("Ship assignments updated successfully!");
+        } catch (error) {
+            console.error("Failed to update ships:", error);
+            alert("Failed to update ship assignments. Please try again.");
+        }
+    };
     // Apply Filters (Updates API State)
     const handleSearch = () => {
-        setActiveQuery(prev => ({...prev, ...filters,page: 1}));
+        setActiveQuery(prev => ({ ...prev, ...filters, page: 1 }));
     };
     const handleReset = () => {
         sessionStorage.removeItem("crew_filters");
@@ -341,7 +353,7 @@ const Crew = () => {
         if (filters.shipId !== "All Ships") {
             //  Try finding it in the 'ships' dropdown list
             const shipObj = ships.find(s => String(s.ship_id) === String(filters.shipId));
-            
+
             if (shipObj) {
                 rawShipName = shipObj.ship_name;
             } else {
@@ -391,7 +403,7 @@ const Crew = () => {
             setError(getApiErrorMessage(err, "Individual update failed"));
         }
     };
-    
+
     const handleBulkStatusChange = async (ids: string[], newFrontendStatus: string) => {
         try {
             setLoading(true);
@@ -409,7 +421,7 @@ const Crew = () => {
         const list = filters.companyId === "All Companies"
             ? ships
             : ships.filter(s => String(s.company_id) === String(filters.companyId));
-        
+
         return list.sort((a, b) => a.ship_name.localeCompare(b.ship_name));
     }, [ships, filters.companyId]);
 
@@ -478,17 +490,17 @@ const Crew = () => {
                         {/* Ship Filter */}
                         <div className="flex flex-col gap-2">
                             <select value={filters.shipId} onChange={(e) => handleInputChange('shipId', e.target.value)} className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500">
-                            <option value="All Ships">All Ships</option> 
-                            {availableShips.map(s => <option key={s.ship_id} value={s.ship_id}>{s.ship_name}</option>)}
-                        </select>
+                                <option value="All Ships">All Ships</option>
+                                {availableShips.map(s => <option key={s.ship_id} value={s.ship_id}>{s.ship_name}</option>)}
+                            </select>
                         </div>
 
                         {/* Rank Filter */}
                         <div className="flex flex-col gap-2">
                             <select value={filters.rank} onChange={(e) => handleInputChange('rank', e.target.value)} className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500">
-                            <option value="All Rank">All Ranks</option>
-                            {uniqueRanks.map(r => <option key={r} value={r}>{r}</option>)}
-                        </select>
+                                <option value="All Rank">All Ranks</option>
+                                {uniqueRanks.map(r => <option key={r} value={r}>{r}</option>)}
+                            </select>
                         </div>
 
                         <select
@@ -524,6 +536,10 @@ const Crew = () => {
                                 data={data.rows}
                                 onStatusChange={handleStatusChange}
                                 onBulkStatusChange={handleBulkStatusChange}
+                                
+                                onBulkShipChange={handleBulkShipChange}
+                                currentUserRoleId={userRole}       
+                                currentUserCompanyId={userCompanyId} 
                             />
                             {/**Pagination */}
                             {data.total > 0 && (

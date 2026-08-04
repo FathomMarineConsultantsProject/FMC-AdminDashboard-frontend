@@ -16,7 +16,7 @@ interface CrewTableProps {
     
     
     onBulkShipChange: (ids: string[], shipId: string) => void;
-    currentUserRoleId: number; 
+    currentUserRoleId: number | string; 
     currentUserCompanyId: string | null;
 }
 
