@@ -1,14 +1,12 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 
 import CrewTableRow from "./CrewTableRow";
 import { CrewMember } from "@/types/crew";
-
 
 interface CrewTableProps {
     data: CrewMember[];
     onStatusChange: (dbId: string, newFrontendStatus: string) => void;
     onBulkStatusChange: (ids: string[], newFrontendStatus: string) => void;
-    
 }
 
 const CrewTable: React.FC<CrewTableProps> = ({
@@ -16,10 +14,10 @@ const CrewTable: React.FC<CrewTableProps> = ({
     onStatusChange,
     onBulkStatusChange,
 }) => {
-    
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
-
     
+    // 1. Add state to track if we are sorting active logs to the top
+    const [sortActiveFirst, setSortActiveFirst] = useState(false);
 
     // Selection Logic
     const toggleOne = (id: string) => {
@@ -43,10 +41,23 @@ const CrewTable: React.FC<CrewTableProps> = ({
         setSelectedIds([]);
     };
     
-    
+    // 2. Create a sorted version of the data
+    const sortedData = useMemo(() => {
+        if (!sortActiveFirst) return data;
+        
+        return [...data].sort((a, b) => {
+            // Map to your actual interface property: hasRecentActivity
+            const aIsActive = a.hasRecentActivity ? 1 : 0; 
+            const bIsActive = b.hasRecentActivity ? 1 : 0;
+            
+            // Sorts active (1) before inactive (0)
+            return bIsActive - aIsActive; 
+        });
+    }, [data, sortActiveFirst]);
+
     return (
         <div className="bg-white overflow-hidden">
-            {/* Mass Action Bar - Appears when items are selected */}
+            {/* Mass Action Bar */}
             {selectedIds.length > 0 && (
                 <div className="bg-blue-50 border-b border-blue-100 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 animate-in fade-in slide-in-from-top-2">
                     <span className="text-sm font-bold text-blue-900">
@@ -93,12 +104,31 @@ const CrewTable: React.FC<CrewTableProps> = ({
                             <th className="px-4 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Disembarkation</th>
                             <th className="px-4 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Quick Actions</th>
                             <th className="px-4 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Username</th>
-                            <th className="px-6 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase text-center">Activity</th>
+                            
+                            {/* 3. Updated Activity Header to act as a Sort Toggle */}
+                            <th 
+                                className="px-6 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase text-center cursor-pointer hover:bg-slate-200 transition-colors group"
+                                onClick={() => setSortActiveFirst(!sortActiveFirst)}
+                                title="Toggle sorting by active logs"
+                            >
+                                <div className="flex items-center justify-center gap-1.5">
+                                    Activity
+                                    <svg 
+                                        className={`w-3.5 h-3.5 transition-colors ${sortActiveFirst ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'}`} 
+                                        fill="none" 
+                                        viewBox="0 0 24 24" 
+                                        stroke="currentColor"
+                                    >
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+                                    </svg>
+                                </div>
+                            </th>
                         </tr>
                     </thead>
 
                     <tbody className="divide-y divide-slate-100">
-                        {data.map((row) => (
+                        {/* 4. Map over sortedData instead of data */}
+                        {sortedData.map((row) => (
                             <CrewTableRow
                                 key={row.id}
                                 row={row}

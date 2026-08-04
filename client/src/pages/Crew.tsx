@@ -170,35 +170,7 @@ const Crew = () => {
         sessionStorage.setItem("crew_query", JSON.stringify(activeQuery));
     }, [filters, activeQuery]);
 
-    //Load options
-    // useEffect(() => {
-    //     const loadOptions = async () => {
-    //         try {
-    //             // Determine if we need to fetch companies
-    //             const shouldFetchCompanies = isSuperAdmin;
-                
-    //             const [compRes, shipRes] = await Promise.all([
-    //                 shouldFetchCompanies ? fetchAllCompanies() : Promise.resolve([]),
-    //                 // Fetch all ships if SuperAdmin OR Admin (Admins need to see their company's ships)
-    //                 (isSuperAdmin || userRole === 'admin') ? fetchAllShips() : Promise.resolve([])
-    //             ]);
-
-    //             // Ensure compRes is an array
-    //             const companiesList = Array.isArray(compRes) ? compRes : (compRes)?.rows || [];
-    //             setCompanies(companiesList);
-
-    //             // Ensure shipRes is an array
-    //             const shipsList = Array.isArray(shipRes) ? shipRes : (shipRes)?.rows || [];
-    //             setShips(shipsList);
-
-    //         } catch (err) {
-    //             console.error("Options Load Error", err);
-    //         }
-    //     };
-    //     loadOptions();
-    // }, [isSuperAdmin, userRole]);
-
-    // ---  INITIAL LOAD: Fetch Companies (SuperAdmin) and Initial Ships ---
+    
     useEffect(() => {
         const loadInitialOptions = async () => {
             try {

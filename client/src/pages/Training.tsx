@@ -9,7 +9,7 @@ import { CourseSummary } from '../features/training/types';
 import { SHIP_TYPES, SHIP_RANKS } from '../features/training/constants';
 import { ConfirmDeleteModal } from '@/components/layout/ConfirmDeleteModal';
 import { ManageRanksModal } from '@/features/training/helper/ManageRanksModal';
-import AssignCourseModal  from '../features/training/helper/AssignCourseModal'
+import AssignCourseModal from '../features/training/helper/AssignCourseModal'
 
 // --- Helper to decode backend HTML ---
 const decodeHTML = (html: string) => {
@@ -98,6 +98,7 @@ const Training = () => {
     // Pagination states
     const [currentPage, setCurrentPage] = useState<number>(1);
     const [totalItems, setTotalItems] = useState<number>(0);
+    const [jumpPageInput, setJumpPageInput] = useState<string>("");
     const PAGE_LIMIT = 25;
 
     const currentUserId = useMemo(() => {
@@ -372,6 +373,38 @@ const Training = () => {
     const startItemIndex = actualTotalItems === 0 ? 0 : ((currentPage - 1) * PAGE_LIMIT) + 1;
     const endItemIndex = Math.min(currentPage * PAGE_LIMIT, actualTotalItems);
 
+    //pagination logic
+    const getVisiblePages = () => {
+        const pages: number[] = [];
+        const maxPages = 5; // Adjust this if you want to show more/fewer numbered buttons
+
+        if (totalPages <= maxPages) {
+            for (let i = 1; i <= totalPages; i++) pages.push(i);
+        } else {
+            let start = Math.max(1, currentPage - 2);
+            let end = Math.min(totalPages, start + maxPages - 1);
+
+            // Adjust if we are too close to the end
+            if (end - start < maxPages - 1) {
+                start = Math.max(1, end - maxPages + 1);
+            }
+
+            for (let i = start; i <= end; i++) pages.push(i);
+        }
+        return pages;
+    };
+
+    const handleJumpPage = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter') {
+            const page = parseInt(jumpPageInput, 10);
+            if (!isNaN(page) && page >= 1 && page <= totalPages) {
+                setCurrentPage(page);
+                setJumpPageInput(""); // Clear on success
+            } else {
+                setJumpPageInput(""); // Clear if invalid input
+            }
+        }
+    };
     return (
         <div className="min-h-screen bg-slate-50 p-6 md:p-8">
             <div className="max-w-7xl mx-auto space-y-6">
@@ -686,32 +719,64 @@ const Training = () => {
 
                         {/** Pagination Footer UI */}
                         {actualTotalItems > PAGE_LIMIT && (
-                            <div className="flex flex-col sm:flex-row items-center justify-between px-6 py-4 border-t border-slate-200 bg-white rounded-xl shadow-sm gap-4 mt-8">
-                                <div className="text-sm text-slate-600 text-center sm:text-left">
+                            <div className="flex flex-col lg:flex-row items-center justify-between px-6 py-4 border-t border-slate-200 bg-white rounded-xl shadow-sm gap-4 mt-8">
+
+                                {/* Results Counter */}
+                                <div className="text-sm text-slate-600 text-center lg:text-left shrink-0">
                                     Showing <span className="font-bold text-slate-900">{startItemIndex}</span> to{' '}
                                     <span className="font-bold text-slate-900">{endItemIndex}</span> of{' '}
                                     <span className="font-bold text-slate-900">{actualTotalItems}</span> results
                                 </div>
-                                <div className="flex items-center gap-2">
+
+                                {/* Numbered Pagination Buttons */}
+                                <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
                                     <button
                                         onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                                         disabled={currentPage === 1}
-                                        className="group flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+                                        className="flex items-center justify-center h-8 w-8 sm:w-auto sm:px-3 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+                                        title="Previous Page"
                                     >
                                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
-                                        <span>Previous</span>
+                                        <span className="hidden sm:block ml-1">Prev</span>
                                     </button>
-                                    <span className="hidden sm:inline-flex px-4 py-2 bg-slate-100 text-slate-600 text-sm font-semibold rounded-lg border border-slate-200">
-                                        Page {currentPage} / {totalPages || 1}
-                                    </span>
+
+                                    {getVisiblePages().map(page => (
+                                        <button
+                                            key={page}
+                                            onClick={() => setCurrentPage(page)}
+                                            className={`h-8 w-8 flex items-center justify-center rounded-lg text-sm font-semibold transition-all shadow-sm ${currentPage === page
+                                                    ? 'bg-blue-600 text-white border-transparent'
+                                                    : 'bg-white border border-slate-300 text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200'
+                                                }`}
+                                        >
+                                            {page}
+                                        </button>
+                                    ))}
+
                                     <button
                                         onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                                         disabled={currentPage >= totalPages}
-                                        className="group flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+                                        className="flex items-center justify-center h-8 w-8 sm:w-auto sm:px-3 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+                                        title="Next Page"
                                     >
-                                        <span>Next</span>
+                                        <span className="hidden sm:block mr-1">Next</span>
                                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
                                     </button>
+                                </div>
+
+                                {/* Jump to Page Input */}
+                                <div className="flex items-center gap-2 shrink-0">
+                                    <span className="text-sm font-medium text-slate-600">Go to:</span>
+                                    <input
+                                        type="number"
+                                        min={1}
+                                        max={totalPages}
+                                        value={jumpPageInput}
+                                        onChange={(e) => setJumpPageInput(e.target.value)}
+                                        onKeyDown={handleJumpPage}
+                                        placeholder={String(currentPage)}
+                                        className="w-16 px-2 py-1.5 text-sm border border-slate-300 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-center shadow-sm"
+                                    />
                                 </div>
                             </div>
                         )}
@@ -749,7 +814,7 @@ const Training = () => {
 
             {/* Render the Ship Assignment Modal */}
             {courseToAssign !== null && (
-                <AssignCourseModal 
+                <AssignCourseModal
                     isOpen={isAssignModalOpen}
                     onClose={() => {
                         setIsAssignModalOpen(false);
