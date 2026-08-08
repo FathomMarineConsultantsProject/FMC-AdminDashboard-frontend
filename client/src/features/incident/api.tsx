@@ -15,7 +15,8 @@ export const getIncidents = async():Promise<IncidentList[]>=>{
             location: item.location_on_ship,
             reportedAt: item.reported_at,
             training_requested: item.training_requested,
-            training_request_type: item.training_request_type
+            training_request_type: item.training_request_type,
+            ai_dashboard_data: item.ai_dashboard_data
         }));
         return formattedIncidents;
     } catch (error) {
@@ -133,3 +134,20 @@ export const deleteIncident = async(incidentId:string)=>{
         throw error;
     }
 }
+
+export const generateIncidentDashboard = async (incidentId: string) => {
+    try {
+        const response = await api.post(`/incidents/${incidentId}/generate-dashboard`); 
+
+        
+
+        return await response.data;
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            console.error("Failed to delete incident", error.response?.data || error.message);
+            throw error.response?.data || error;
+        }
+        console.error("Unexpected error:", error);
+        throw error;
+    }
+};

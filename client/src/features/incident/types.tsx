@@ -6,7 +6,7 @@ export interface IncidentList {
     status: string;
     location: string;
     reportedAt:string;
-
+    ai_dashboard_data?: any | null;
 }
 
 export interface RawIncident {
@@ -20,6 +20,7 @@ export interface RawIncident {
     reported_at: string;
     training_requested?: boolean;
     training_request_type?: string[];
+    ai_dashboard_data?: any | null;
 }
 
 export interface IncidentFormData {

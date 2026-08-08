@@ -36,6 +36,7 @@ import StartAssessment from './features/assessments/components/StartAssessment.t
 import IncidentReporting from './pages/IncidentReporting.tsx';
 import ReportIncident from './features/incident/ReportIncident.tsx';
 import CompetencyMatrix from './pages/CompetencyMatrix.tsx';
+import IncidentDashboard from './features/incident/component/IncidentDashboard.tsx';
 
 
 
@@ -76,6 +77,8 @@ createRoot(document.getElementById('root')!).render(
 
             <Route path ='incidents' element={<IncidentReporting/>}/>
             <Route path ='incidents/report' element={<ReportIncident/>}/>
+            <Route path='incidents/:id/dashboard' element={<IncidentDashboard/>}/>
+            
             {/* Management Routes */}
             <Route path='crew' element={<Crew/>}/>
             <Route path='crew/:id' element={<CrewLogs/>}/>

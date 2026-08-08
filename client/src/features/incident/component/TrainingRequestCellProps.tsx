@@ -7,7 +7,7 @@ interface TrainingRequestCellProps {
     incidentId: string;
     isRequested: boolean;
     requestedTypes: string[];
-    onSuccessRefresh: () => void; // A function to trigger the parent to refresh the table
+    onSuccessRefresh: () => void; 
 }
 
 export const TrainingRequestCell = ({ 
