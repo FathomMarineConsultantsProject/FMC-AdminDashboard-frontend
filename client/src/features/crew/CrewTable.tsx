@@ -14,7 +14,8 @@ interface CrewTableProps {
     onStatusChange: (dbId: string, newFrontendStatus: string) => void;
     onBulkStatusChange: (ids: string[], newFrontendStatus: string) => void;
     
-    
+    onBulkEmbarkationChange: (ids: string[], embarkationDate: string, disembarkationDate: string) => void;
+
     onBulkShipChange: (ids: string[], shipId: string) => void;
     currentUserRoleId: number | string; 
     currentUserCompanyId: string | null;
@@ -25,6 +26,7 @@ const CrewTable: React.FC<CrewTableProps> = ({
     onStatusChange,
     onBulkStatusChange,
     onBulkShipChange,
+    onBulkEmbarkationChange,
     currentUserRoleId,
     currentUserCompanyId
 }) => {
@@ -34,6 +36,9 @@ const CrewTable: React.FC<CrewTableProps> = ({
 
     const [ships, setShips] = useState<ShipOption[]>([]);
     const [selectedShipId, setSelectedShipId] = useState<string>("");
+
+    const [bulkEmbarkationDate, setBulkEmbarkationDate] = useState<string>("");
+    const [bulkDisembarkationDate, setBulkDisembarkationDate] = useState<string>("");
 
     // --- FETCH SHIPS BASED ON ROLE ---
     useEffect(() => {
@@ -73,7 +78,21 @@ const CrewTable: React.FC<CrewTableProps> = ({
         setSelectedIds([]);
     };
 
-    // --- NEW BULK SHIP ACTION ---
+    // ADD HANDLER FOR MASS DATES
+    const handleMassEmbarkationChange = () => {
+        if (selectedIds.length === 0) return;
+        
+        // Ensure at least one date is selected before firing
+        if (!bulkEmbarkationDate && !bulkDisembarkationDate) return; 
+
+        onBulkEmbarkationChange(selectedIds, bulkEmbarkationDate, bulkDisembarkationDate);
+        
+        // Reset selections after action
+        setSelectedIds([]);
+        setBulkEmbarkationDate("");
+        setBulkDisembarkationDate("");
+    };
+    // ---  BULK SHIP ACTION ---
     const handleMassShipChange = () => {
         if (selectedIds.length === 0 || !selectedShipId) return;
         onBulkShipChange(selectedIds, selectedShipId);
@@ -103,8 +122,36 @@ const CrewTable: React.FC<CrewTableProps> = ({
                     </span>
 
                     <div className="flex flex-wrap items-center gap-4 w-full sm:w-auto sm:justify-end">
+
+                        {/* --- EMBARKATION CONTROLS --- */}
+                        <div className="flex items-center gap-2 bg-white p-1 rounded-lg border border-blue-200 shadow-sm">
+                            <input
+                                type="date"
+                                value={bulkEmbarkationDate}
+                                onChange={(e) => setBulkEmbarkationDate(e.target.value)}
+                                className="text-xs bg-transparent border-none text-slate-700 focus:ring-0 py-1.5 cursor-pointer"
+                                title="Embarkation Date"
+                            />
+                            <span className="text-slate-300">|</span>
+                            <input
+                                type="date"
+                                value={bulkDisembarkationDate}
+                                onChange={(e) => setBulkDisembarkationDate(e.target.value)}
+                                className="text-xs bg-transparent border-none text-slate-700 focus:ring-0 py-1.5 cursor-pointer"
+                                title="Disembarkation Date"
+                            />
+                            <button
+                                onClick={handleMassEmbarkationChange}
+                                disabled={!bulkEmbarkationDate && !bulkDisembarkationDate}
+                                className="px-4 py-1.5 rounded-md bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                            >
+                                Set Dates
+                            </button>
+                        </div>
+
+                        <div className="h-6 w-px bg-blue-200 hidden sm:block"></div>
                         
-                        {/* --- NEW SHIP ASSIGNMENT CONTROLS --- */}
+                        {/* --- SHIP ASSIGNMENT CONTROLS --- */}
                         <div className="flex items-center gap-2 bg-white p-1 rounded-lg border border-blue-200 shadow-sm">
                             <select
                                 value={selectedShipId}
@@ -129,7 +176,7 @@ const CrewTable: React.FC<CrewTableProps> = ({
 
                         <div className="h-6 w-px bg-blue-200 hidden sm:block"></div>
 
-                        {/* Existing Status Controls */}
+                        {/* Status Controls */}
                         <div className="flex gap-2">
                             <button
                                 onClick={() => handleMassStatusChange("Active")}

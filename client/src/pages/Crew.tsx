@@ -11,6 +11,7 @@ import {
     fetchCompanyOptions,
     fetchShipOptions,
     bulkUpdateCrewShip,
+    bulkUpdateEmbarkationDates,
 } from '@/features/crew/api';
 import axios from 'axios';
 // --- Interfaces ---
@@ -313,6 +314,25 @@ const Crew = () => {
             alert("Failed to update ship assignments. Please try again.");
         }
     };
+
+    // --- MASS UPDATE EMBARKATION DATES ---
+    const handleBulkEmbarkationChange = async (ids: string[], embarkationDate: string, disembarkationDate: string) => {
+        try {
+            setLoading(true);
+            setError(null);
+            
+            await bulkUpdateEmbarkationDates(ids, embarkationDate, disembarkationDate);
+            
+            alert("Dates updated successfully!");
+            fetchData(); // Refresh the table to show new dates
+        } catch (err: unknown) {
+            console.error("Failed to update Dates:", err);
+            setError(getApiErrorMessage(err, "Failed to update dates"));
+            alert("Failed to update dates. Please try again.");
+        } finally {
+            setLoading(false);
+        }
+    };
     // Apply Filters (Updates API State)
     const handleSearch = () => {
         setActiveQuery(prev => ({ ...prev, ...filters, page: 1 }));
@@ -538,6 +558,7 @@ const Crew = () => {
                                 onBulkStatusChange={handleBulkStatusChange}
                                 
                                 onBulkShipChange={handleBulkShipChange}
+                                onBulkEmbarkationChange={handleBulkEmbarkationChange}
                                 currentUserRoleId={userRole}       
                                 currentUserCompanyId={userCompanyId} 
                             />

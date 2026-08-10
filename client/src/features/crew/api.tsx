@@ -214,3 +214,26 @@ export const bulkUpdateCrewShip = async (userIds: (string | number)[], shipId: s
         }
     }
 };
+
+export const bulkUpdateEmbarkationDates = async (userIds: (string | number)[], embarkationDate: string | null, 
+disembarkationDate: string | null) => {
+    try {
+
+        const payload = {
+            user_ids: userIds,
+            embarkation_date: embarkationDate || undefined,
+            disembarkation_date: disembarkationDate || undefined
+        };
+        const response = await api.patch('/users/bulk-embarkation-dates', payload);
+        return response.data;
+    } catch (error: unknown) {
+        if (error instanceof Error) {
+            console.log("Fetch Error:", error.message);
+            throw error;
+        } else {
+            const unexpectedError = new Error("An unexpected error occurred");
+            console.error(unexpectedError.message);
+            throw unexpectedError;
+        }
+    }
+};
