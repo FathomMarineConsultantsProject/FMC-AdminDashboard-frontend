@@ -94,7 +94,9 @@ const Training = () => {
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
     const [courseToAssign, setCourseToAssign] = useState<number | null>(null);
 
-    //const [refreshKey, setRefreshKey] = useState<number>(0);
+    const [expandedCardId, setExpandedCardId] = useState<string | number | null>(null);
+
+
     // Pagination states
     const [currentPage, setCurrentPage] = useState<number>(1);
     const [totalItems, setTotalItems] = useState<number>(0);
@@ -663,7 +665,7 @@ const Training = () => {
                                                     <span>{item.series}</span>
                                                 </div>
 
-                                                {/* --- Replace your current Ranks block with this --- */}
+                                                {/* --- Ranks --- */}
                                                 {(item.ranks || item.type === "Course") && (
                                                     <div className="flex items-center gap-2 overflow-hidden mt-2">
                                                         <span className="text-xs text-slate-400 font-medium shrink-0">Ranks:</span>
@@ -704,11 +706,49 @@ const Training = () => {
                                                     )}*/}
                                                 </div>
 
-                                                {item.description && (
-                                                    <div
-                                                        className="text-sm text-slate-600 line-clamp-2 mt-2 [&>p]:inline [&>ul]:inline [&>li]:inline [&_strong]:font-bold [&_em]:italic [&_u]:underline"
-                                                        dangerouslySetInnerHTML={{ __html: decodeHTML(item.description) }}
-                                                    />
+
+                                                {(item.type === "Course" || item.type === "Training") && item.description ? (
+                                                    <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col gap-4">
+                                                        <div className="flex items-center justify-between">
+                                                            {/* <span className="text-sm text-slate-500 font-medium">Assigned by Training Manager</span> */}
+                                                            <button
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    setExpandedCardId(expandedCardId === item.id ? null : item.id);
+                                                                }}
+                                                                className="px-4 py-1.5 border border-slate-300 rounded-full text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+                                                            >
+                                                                {expandedCardId === item.id ? "Close" : "View Course"}
+                                                            </button>
+                                                        </div>
+
+                                                        {expandedCardId === item.id && (
+                                                            <div className="space-y-4 animate-in fade-in slide-in-from-top-2">
+                                                                <div
+                                                                    
+                                                                    className="text-sm text-slate-600 leading-relaxed line-clamp-4 overflow-hidden text-ellipsis [&>p]:inline [&>ul]:inline [&>li]:inline [&_strong]:font-bold [&_em]:italic [&_u]:underline"
+                                                                    dangerouslySetInnerHTML={{ __html: decodeHTML(item.description) }}
+                                                                    title={decodeHTML(item.description)} 
+                                                                />
+                                                                <button
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        navigate(`/training/view/${item.id}`);
+                                                                    }}
+                                                                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition-colors shadow-sm mt-auto"
+                                                                >
+                                                                    Start Course
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    item.description && (
+                                                        <div
+                                                            className="text-sm text-slate-600 line-clamp-2 mt-2 [&>p]:inline [&>ul]:inline [&>li]:inline [&_strong]:font-bold [&_em]:italic [&_u]:underline"
+                                                            dangerouslySetInnerHTML={{ __html: decodeHTML(item.description) }}
+                                                        />
+                                                    )
                                                 )}
                                             </div>
                                         </div>
@@ -745,8 +785,8 @@ const Training = () => {
                                             key={page}
                                             onClick={() => setCurrentPage(page)}
                                             className={`h-8 w-8 flex items-center justify-center rounded-lg text-sm font-semibold transition-all shadow-sm ${currentPage === page
-                                                    ? 'bg-blue-600 text-white border-transparent'
-                                                    : 'bg-white border border-slate-300 text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200'
+                                                ? 'bg-blue-600 text-white border-transparent'
+                                                : 'bg-white border border-slate-300 text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200'
                                                 }`}
                                         >
                                             {page}
