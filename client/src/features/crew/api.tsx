@@ -212,9 +212,9 @@ export const bulkUpdateCrewShip = async (userIds: (string | number)[], shipId: s
             console.error(unexpectedError.message);
             throw unexpectedError;
         }
-    }
 };
 
+    }
 export const bulkUpdateEmbarkationDates = async (userIds: (string | number)[], embarkationDate: string | null, 
 disembarkationDate: string | null) => {
     try {

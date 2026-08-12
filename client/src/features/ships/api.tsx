@@ -322,3 +322,23 @@ export const regenerateUserPassword = async(userId: string) =>{
     }
 }
 
+// import api from "@/config/axios"; // Make sure your axios instance is imported!
+// import axios from "axios";
+
+export const createUser = async (userData: any) => {
+    try {
+        // Clean up empty strings to null before sending to the backend
+        const cleanedData = Object.fromEntries(
+            Object.entries(userData).map(([key, value]) => [key, value === '' ? null : value])
+        );
+
+        const response = await api.post('/users', cleanedData);
+        return response.data;
+    } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+            console.error("Failed to create user:", error.response?.data || error.message);
+            throw new Error(error.response?.data?.error || "Failed to create user. Please try again.");
+        }
+        throw new Error("An unexpected error occurred while creating the user.");
+    }
+};
