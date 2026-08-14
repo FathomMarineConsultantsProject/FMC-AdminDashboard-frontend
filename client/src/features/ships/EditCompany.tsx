@@ -9,6 +9,8 @@ import { CompanyData, BackendCompanyResponse } from "@/types/company";
 const EditCompany = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+  const userRole = localStorage.getItem("role")?.toLowerCase().trim() || "";
+  const isSuperAdmin = userRole === "super_admin" || userRole === "superadmin";
 
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +46,7 @@ const EditCompany = () => {
           personOfContact: data.contact_person_name || "",
           phoneNumber: data.phone_no || "",
           email: data.email || "",
-          username: data.username || "",
+          username: data.username  || "",
           password: "",
         });
       } catch (err: unknown) {
@@ -192,7 +194,41 @@ const EditCompany = () => {
               className={inputStyle}
             />
           </div>
+          {/* --- SUPERADMIN ONLY: CREDENTIALS --- */}
+          {isSuperAdmin && (
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-4 mt-2">
+              <h3 className="text-sm font-bold text-slate-800 border-b border-slate-200 pb-2">
+                Admin Credentials
+              </h3>
+              
+              <div>
+                <label className={labelStyle}>Admin Username</label>
+                <input
+                  type="text"
+                  name="username"
+                  value={company.username}
+                  onChange={handleChange}
+                  className={inputStyle}
+                  placeholder="Leave blank to keep unchanged"
+                />
+              </div>
 
+              <div>
+                <label className={labelStyle}>New Admin Password</label>
+                <input
+                  type="text"
+                  name="password"
+                  value={company.password}
+                  onChange={handleChange}
+                  className={inputStyle}
+                  placeholder="Type to set a new password..."
+                />
+                <p className="text-xs text-slate-500 mt-1">
+                  Leave blank unless you want to change the current password.
+                </p>
+              </div>
+            </div>
+          )}
           {/* Footer */}
           <div className="pt-4 flex items-center justify-between border-t border-slate-100">
             <button

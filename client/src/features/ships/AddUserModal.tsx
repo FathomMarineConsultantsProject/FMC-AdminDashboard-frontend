@@ -203,4 +203,4 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
             </div>
         </div>
     );
-}; 2
+};
