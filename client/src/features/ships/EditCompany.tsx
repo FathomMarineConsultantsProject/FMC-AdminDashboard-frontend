@@ -72,10 +72,30 @@ const EditCompany = () => {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!id) return;
+    
     try {
       setLoading(true);
-      await editCompany(id, company);
-      navigate("/ships");
+
+      // 1. Create a copy of your form state to send as the payload
+      const payload: any = { ...company };
+
+      // 2. 🚨 If the password field is empty, delete it from the payload!
+      // This allows the backend COALESCE to safely keep the existing password.
+      if (!payload.password || payload.password.trim() === "") {
+        delete payload.password;
+      }
+
+      // 3. (Optional but recommended) If username is empty, don't send it either
+      if (!payload.username || payload.username.trim() === "") {
+        delete payload.username;
+      }
+
+      // 4. Send the cleaned payload to your new PATCH endpoint
+      await editCompany(id, payload);
+      
+      // Navigate back to the companies/ships list on success
+      navigate("/ships"); 
+      
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
         setError(err.response?.data?.error || "Failed to update organization");

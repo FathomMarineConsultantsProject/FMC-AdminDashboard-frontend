@@ -66,7 +66,6 @@ export const registerCompany = async (companyData: CompanyData) => {
             phone_no: companyData.phoneNumber,
             email: companyData.email,
             username: companyData.username,
-            // FIX: Backend 'createCompany' expects 'password' to create a hash
             password: companyData.password,
             ships_count: 0,
             metadata_json: {}
@@ -98,12 +97,15 @@ export const editCompany = async (id: string, companyData: CompanyData) => {
             contact_person_name: companyData.personOfContact,
             phone_no: companyData.phoneNumber,
             email: companyData.email,
-            username: companyData.username,
+            
+            ...(companyData.username && { username: companyData.username }),
+            
+            ...(companyData.password && { password: companyData.password }) 
         };
 
         console.log("Sending Payload to Backend:", payload);
 
-        const response = await api.put(`/companies/${id}`, payload);
+        const response = await api.patch(`/companies/edit/${id}`, payload);
         return response.data;
     } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
