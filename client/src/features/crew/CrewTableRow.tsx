@@ -19,7 +19,7 @@ const CrewTableRow: React.FC<CrewTableRowProps> = ({
     
     return (
         <tr className={`hover:bg-slate-50/80 transition-colors ${isSelected ? "bg-blue-50/30" : "bg-white"}`}>
-            <td className="px-6 py-4 align-middle">
+            <td className="px-2 py-4 align-middle">
                 <input
                     type="checkbox"
                     checked={isSelected}
@@ -28,29 +28,29 @@ const CrewTableRow: React.FC<CrewTableRowProps> = ({
                 />
             </td>
 
-            <td className="px-4 py-4 text-sm text-slate-600 font-semibold">{row.rank}</td>
+            <td className="px-2 py-1.5 text-[11px] text-slate-600 font-semibold">{row.rank}</td>
             <td className="px-4 py-4">
-                <span className="text-sm font-bold text-slate-900 ">{row.name}</span>
+                <span className="text-[11px] font-bold text-slate-900 ">{row.name}</span>
             </td>
 
             {/* Ship Name Column */}
-            <td className="px-4 py-4">
-                <span className="text-sm font-bold text-blue-700 bg-blue-50 px-2 py-1 rounded-md border border-blue-100 text-center">
+            <td className="px-2 py-1.5">
+                <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-1 rounded-md border border-blue-100 text-center">
                     {row.shipName}
                 </span>
             </td>
-            <td className="px-4 py-4 text-sm font-medium text-slate-700 text-center">{row.seafarer_id}</td>
-            <td className="px-4 py-4 text-sm font-medium text-slate-700 text-center">{row.trip}</td>
+            <td className="px-2 py-1.5 text-[11px] font-medium text-slate-700 text-center">{row.seafarer_id}</td>
+            <td className="px-2 py-1.5 text-[11px] font-medium text-slate-700 text-center">{row.trip}</td>
 
-            <td className="px-4 py-4">
+            <td className="px-2 py-1.5">
                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${row.status === "Active" ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
                     }`}>
                     {row.status}
                 </span>
             </td>
-            <td className="px-4 py-4 text-sm font-medium text-slate-700 text-center">{row.embark}</td>
-            <td className="px-4 py-4 text-sm font-medium text-slate-700 text-center">{row.disembark}</td>
-            <td className="px-4 py-4">
+            <td className="px-2 py-1.5 text-[11px] font-medium text-slate-700 text-center">{row.embark}</td>
+            <td className="px-2 py-1.5 text-[11px] font-medium text-slate-700 text-center">{row.disembark}</td>
+            <td className="px-2 py-1.5">
                 <div className="flex gap-1.5">
                     <button
                         title="Set to Active"
