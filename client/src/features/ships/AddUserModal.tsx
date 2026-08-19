@@ -38,7 +38,7 @@ const INITIAL_FORM_STATE = {
     seafarer_id: '',
     full_name: '',
     rank: '',
-    status: 'Offboard',
+    status: 'OnLeave',
     ship_id: '',
     company_id: '',
     role_id: 4,
@@ -51,6 +51,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
+    const [isCustomRank, setIsCustomRank] = useState(false);
     // Filter roles: Users can only assign a role_id GREATER THAN OR EQUAL TO their own
     const availableRoles = ALL_ROLES.filter(role => role.value >= currentUserRoleId);
 
@@ -84,6 +85,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
 
     const handleComplete = () => {
         setFormData(INITIAL_FORM_STATE);
+        setIsCustomRank(false);
         setError(null);
         onSuccess();
         onClose();
@@ -133,7 +135,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                         <div className="md:col-span-2">
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Current Status</label>
                             <select name="status" value={formData.status} onChange={handleChange} className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                                <option value="Offboard">Offboard</option>
+                                <option value="Offboard">OnLeave</option>
                                 <option value="Onboard">Onboard</option>
                             </select>
                         </div>
@@ -160,20 +162,44 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
 
                         <div className="md:col-span-2">
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Rank Title <span className="text-red-500">*</span></label>
-                            <select
-                                name="rank"
-                                value={formData.rank}
-                                onChange={handleChange}
-                                required
-                                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                            >
-                                <option value="">Select Rank...</option>
-                                {STANDARD_RANKS.map(rankName => (
-                                    <option key={rankName} value={rankName.toUpperCase()}>
-                                        {rankName}
-                                    </option>
-                                ))}
-                            </select>
+                            <div className="flex flex-col gap-3">
+                                <select
+                                    name="rankDropdown"
+                                    value={isCustomRank ? 'OTHER' : formData.rank}
+                                    onChange={(e) => {
+                                        if (e.target.value === 'OTHER') {
+                                            setIsCustomRank(true);
+                                            setFormData(prev => ({ ...prev, rank: '' })); // Clear so they can type
+                                        } else {
+                                            setIsCustomRank(false);
+                                            setFormData(prev => ({ ...prev, rank: e.target.value }));
+                                        }
+                                    }}
+                                    required={!isCustomRank}
+                                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                                >
+                                    <option value="">Select Rank...</option>
+                                    {STANDARD_RANKS.map(rankName => (
+                                        <option key={rankName} value={rankName.toUpperCase()}>
+                                            {rankName}
+                                        </option>
+                                    ))}
+                                </select>
+
+                                {/* Input appears directly below when "Other" is selected */}
+                                {isCustomRank && (
+                                    <input
+                                        type="text"
+                                        name="rank"
+                                        value={formData.rank}
+                                        onChange={(e) => setFormData(prev => ({ ...prev, rank: e.target.value.toUpperCase() }))}
+                                        placeholder="Type custom rank here..."
+                                        required
+                                        autoFocus
+                                        className="w-full px-4 py-2 bg-white border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none animate-in fade-in slide-in-from-top-2"
+                                    />
+                                )}
+                            </div>
                         </div>
 
                         <div>

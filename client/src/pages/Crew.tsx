@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import * as XLSX from 'xlsx';
 import CrewTable from '../features/crew/CrewTable';
+import { AddUserModal } from '@/features/ships/AddUserModal';
+import { UserPlus } from 'lucide-react';
 import {
     //fetchAllCompanies,
     filterCrewData,
@@ -129,7 +131,16 @@ const Crew = () => {
     );
     const [userCompanyId] = useState<string | null>(() => localStorage.getItem('company_id'));
     const isSuperAdmin = userRole === 'super_admin' || userRole === 'superadmin';
-
+    
+    //Add user modal state
+    const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
+    
+    const currentUserRoleId = useMemo(() => {
+        if (isSuperAdmin) return 1;
+        if (userRole.includes('company')) return 2;
+        if (userRole.includes('ship')) return 3;
+        return 4; // Default to Crew Member
+    }, [isSuperAdmin, userRole]);
 
 
     // get default state
@@ -470,18 +481,35 @@ const Crew = () => {
 
     return (
         <div className="min-h-screen bg-slate-50">
+            {/* --- Add User Modal --- */}
+            <AddUserModal 
+                isOpen={isAddUserModalOpen}
+                onClose={() => setIsAddUserModalOpen(false)}
+                onSuccess={fetchData} 
+                companies={companies}
+                ships={ships}
+                currentUserRoleId={currentUserRoleId}
+            />
             <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-5">
                 {/*Header*/}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <h1 className="text-2xl sm:text-3xl font-extrabold text-black tracking-tight">
                         Crew Management
                     </h1>
-                    <button
-                        onClick={handleExport}
-                        className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-6 py-3 rounded-xl shadow-md transition w-full sm:w-auto justify-center"
-                    >
-                        Export Crew
-                    </button>
+                    <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                        <button
+                            onClick={() => setIsAddUserModalOpen(true)}
+                            className="inline-flex items-center gap-2 bg-white text-black font-semibold text-sm px-6 py-3 rounded-xl shadow-md transition w-full sm:w-auto justify-center"
+                        >
+                            <UserPlus className="w-4 h-4" /> Add User
+                        </button>
+                        <button
+                            onClick={handleExport}
+                            className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-6 py-3 rounded-xl shadow-md transition w-full sm:w-auto justify-center"
+                        >
+                            Export Crew
+                        </button>
+                    </div>
                 </div>
                 {/*Filters*/}
                 <div className="bg-white rounded-2xl shadow-md p-5">
@@ -604,6 +632,8 @@ const Crew = () => {
                     )}
                 </div>
             </div>
+
+
         </div>
     );
 };

@@ -156,11 +156,33 @@ Sent from Fathom Marine Dashboard`;
       route: "ships",
       icon: (
         <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          {/* Waves */}
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth={1.8}
-            d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"
+            d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 3.25-2 6-2s3.5 2 6 2c1.3 0 1.9-.5 2.5-1"
+          />
+          {/* Ship Hull */}
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.8}
+            d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76"
+          />
+          {/* Ship Cabin */}
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.8}
+            d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"
+          />
+          {/* Masts / Smokestacks */}
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.8}
+            d="M12 10v4M12 2v3"
           />
         </svg>
       ),
