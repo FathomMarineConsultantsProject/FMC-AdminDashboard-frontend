@@ -165,7 +165,7 @@ const Crew = () => {
     // Initialize from sessionStorage OR defaults
     const [activeQuery, setActiveQuery] = useState<CrewQuery>(() => {
         const saved = sessionStorage.getItem("crew_query");
-        return saved ? JSON.parse(saved) : { ...getDefaultFilters(), page: 1, limit: 50 };
+        return saved ? JSON.parse(saved) : { ...getDefaultFilters(), page: 1, limit: 500 };
     });
     //Data state
     const [data, setData] = useState<{ rows: CrewMember[], total: number }>({ rows: [], total: 0 })
