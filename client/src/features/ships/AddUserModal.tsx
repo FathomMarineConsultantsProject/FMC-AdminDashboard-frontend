@@ -83,6 +83,10 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
         }
     };
 
+    const availableModalShips = formData.company_id 
+        ? ships.filter(s => String(s.company_id) === String(formData.company_id))
+        : ships;
+
     const handleComplete = () => {
         setFormData(INITIAL_FORM_STATE);
         setIsCustomRank(false);
@@ -156,7 +160,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Ship <span className="text-red-500">*</span></label>
                             <select name="ship_id" value={formData.ship_id} onChange={handleChange} required className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
                                 <option value="">Select Ship...</option>
-                                {ships.map(s => <option key={s.ship_id} value={s.ship_id}>{s.ship_name}</option>)}
+                                {availableModalShips.map(s => <option key={s.ship_id} value={s.ship_id}>{s.ship_name}</option>)}
                             </select>
                         </div>
 

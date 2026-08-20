@@ -63,6 +63,7 @@ interface CrewQuery extends CrewFilters {
     limit: number;
 }
 
+
 const STATUS_MAP: Record<string, string> = {
     "onboard": "Active", "offboard": "Paused",
     "Onboard": "Active", "Offboard": "Paused",
@@ -112,6 +113,15 @@ const RANK_PRIORITY: Record<string, number> = {
 };
 
 const getRankPriority = (rank: string) => RANK_PRIORITY[rank.toUpperCase().trim()] || 99;
+
+const BASE_RANKS = [
+    "MASTER", "CHIEF ENGINEER", "CHIEF OFFICER", "SECOND OFFICER", "THIRD OFFICER", "DECK CADET",
+    "SECOND ENGINEER", "THIRD ENGINEER", "FOURTH ENGINEER", "ENGINE CADET",
+    "ELECTRICAL ENGINEER", "ASSISTANT ELECTRICIAN",
+    "BOSUN", "AB", "OS", "TRAINEE OS",
+    "FITTER", "OILER", "WIPER",
+    "COOK", "SECOND COOK", "STEWARD", "MESSMAN", "OTHER"
+].sort((a, b) => getRankPriority(a) - getRankPriority(b));
 
 const formatDate = (dateString: string | null) => {
     if (!dateString) {
@@ -176,6 +186,8 @@ const Crew = () => {
     const [companies, setCompanies] = useState<Company[]>([]);
     const [ships, setShips] = useState<Ship[]>([]);
 
+    const [uniqueRanks, setUniqueRanks] = useState<string[]>(BASE_RANKS);
+    const [isRanksLocked, setIsRanksLocked] = useState(false);
     // --- PERSISTENCE EFFECT ---
     // Save to storage whenever state changes
     useEffect(() => {
@@ -457,21 +469,52 @@ const Crew = () => {
     }, [ships, filters.companyId]);
 
     // computed ranks
-    const uniqueRanks = useMemo(() => {
-        const allRanks = new Set<string>();
+    // const uniqueRanks = useMemo(() => {
+    //     const allRanks = new Set<string>();
 
-        data.rows.forEach(u => {
-            if (u.rank) allRanks.add(u.rank.toUpperCase());
-        });
+    //     data.rows.forEach(u => {
+    //         if (u.rank) allRanks.add(u.rank.toUpperCase());
+    //     });
 
-        return Array.from(allRanks)
-            .filter(rank => {
-                if (!rank) return false;
-                const r = rank.trim().toUpperCase();
-                return r !== "" && r !== "-" && r !== "SUPERADMIN" && r !== "SUPER ADMIN" && r !== "N/A";
-            })
-            .sort((a, b) => getRankPriority(a) - getRankPriority(b));
-    }, [data.rows]);
+    //     return Array.from(allRanks)
+    //         .filter(rank => {
+    //             if (!rank) return false;
+    //             const r = rank.trim().toUpperCase();
+    //             return r !== "" && r !== "-" && r !== "SUPERADMIN" && r !== "SUPER ADMIN" && r !== "N/A";
+    //         })
+    //         .sort((a, b) => getRankPriority(a) - getRankPriority(b));
+    // }, [data.rows]);
+
+    useEffect(() => {
+        // If we already locked the list, do nothing! (Keeps it constant)
+        if (isRanksLocked) return;
+
+        // Check if the current view is completely unfiltered
+        const isUnfiltered = 
+            activeQuery.rank === "All Rank" && 
+            activeQuery.status === "All Status" &&
+            activeQuery.search === "";
+
+        if (isUnfiltered && data.rows.length > 0) {
+            const allRanks = new Set(BASE_RANKS);
+
+            // Grab every rank from this unfiltered dataset
+            data.rows.forEach(u => {
+                if (u.rank) {
+                    const r = u.rank.toUpperCase().trim();
+                    if (r !== "" && r !== "-" && r !== "SUPERADMIN" && r !== "SUPER ADMIN" && r !== "N/A") {
+                        allRanks.add(r);
+                    }
+                }
+            });
+
+            // Set the dropdown options and SORT them
+            setUniqueRanks(Array.from(allRanks).sort((a, b) => getRankPriority(a) - getRankPriority(b)));
+            
+            // LOCK IT! It will never run this effect again, remaining totally constant.
+            setIsRanksLocked(true);
+        }
+    }, [data.rows, activeQuery, isRanksLocked]);
 
     const totalPages = Math.ceil(data.total / activeQuery.limit);
 
