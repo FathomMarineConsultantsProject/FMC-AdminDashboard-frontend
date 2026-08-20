@@ -217,23 +217,23 @@ const Crew = () => {
     }, [isSuperAdmin, userCompanyId]);
 
     // ---  DYNAMIC LOAD: Update Ship Dropdown when Company Filter changes ---
-    useEffect(() => {
-        const updateShipsForSelectedCompany = async () => {
-            if (!isSuperAdmin) return; // Admins are locked to their own ships
+    // useEffect(() => {
+    //     const updateShipsForSelectedCompany = async () => {
+    //         if (!isSuperAdmin) return; // Admins are locked to their own ships
 
-            try {
-                // If "All Companies" is selected, fetch all ships (undefined)
-                // If a specific ID is selected, fetch only those ships
-                const targetId = filters.companyId === "All Companies" ? undefined : filters.companyId;
-                const updatedShips = await fetchShipOptions(targetId);
-                setShips(updatedShips);
-            } catch (err) {
-                console.error("Dynamic Ship Fetch Error", err);
-            }
-        };
+    //         try {
+    //             // If "All Companies" is selected, fetch all ships (undefined)
+    //             // If a specific ID is selected, fetch only those ships
+    //             const targetId = filters.companyId === "All Companies" ? undefined : filters.companyId;
+    //             const updatedShips = await fetchShipOptions(targetId);
+    //             setShips(updatedShips);
+    //         } catch (err) {
+    //             console.error("Dynamic Ship Fetch Error", err);
+    //         }
+    //     };
 
-        updateShipsForSelectedCompany();
-    }, [filters.companyId, isSuperAdmin]);
+    //     updateShipsForSelectedCompany();
+    // }, [filters.companyId, isSuperAdmin]);
 
     // --- 3. Main Fetch Function ---
     const fetchData = useCallback(async () => {
