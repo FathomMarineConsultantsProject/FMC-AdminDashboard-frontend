@@ -19,6 +19,7 @@ import ManageShips from './features/ships/ManageShips.tsx';
 import EditCompany from './features/ships/EditCompany.tsx';
 import AddShip from './features/ships/AddShip.tsx';
 import ViewCrewByShip from './features/ships/ViewCrewByShip';
+import Chat from './pages/Chat.tsx'
 // 1. Import your ProtectedRoute
 import ProtectedRoute from './config/ProtectedRoute.tsx';
 import CrewLogs from './features/crew/CrewLogs.tsx';
@@ -93,6 +94,9 @@ createRoot(document.getElementById('root')!).render(
             
             <Route path='analytics' element={<Analytics/>}/>
 
+            {/*Chat*/}
+            <Route path='chat' element={<Chat/>}/>
+            
             {/* User Routes */}
             <Route path='profile' element={<Profile/>}/>
 

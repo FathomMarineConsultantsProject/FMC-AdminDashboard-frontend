@@ -215,6 +215,20 @@ Sent from Fathom Marine Dashboard`;
         </svg>
       ),
     },
+    {
+      title: "Team Chat",
+      route: "chat",
+      icon: (
+        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.8}
+            d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+          />
+        </svg>
+      ),
+    },
   ];
 
   const supportMenus: MenuItem[] = [
