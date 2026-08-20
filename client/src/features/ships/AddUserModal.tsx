@@ -7,7 +7,7 @@ interface AddUserModalProps {
     onClose: () => void;
     onSuccess: () => void;
     companies: { company_id: string; company_name: string }[];
-    ships: { ship_id: string; ship_name: string }[];
+    ships: { ship_id: string; ship_name: string; company_id?: string }[];
     currentUserRoleId: number;
 }
 
