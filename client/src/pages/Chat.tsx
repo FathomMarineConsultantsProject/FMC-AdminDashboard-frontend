@@ -4,12 +4,14 @@ import { ChatSidebar } from '@/features/chat/ChatSidebar';
 import { ChatWindow } from '@/features/chat/ChatWindow';
 import { Conversation, Message } from '@/features/chat/types';
 import { fetchMyConversations, fetchMessages, sendMessage, startDirectChat } from '@/features/chat/api';
-
+import { PlatformIntegration } from '@/features/chat/PlatformIntegration';
+import { EmergencyComms } from '@/features/chat/EmergencyComms';
 const TeamChat = () => {
     const [conversations, setConversations] = useState<Conversation[]>([]);
     const [messages, setMessages] = useState<Message[]>([]);
     const [activeRoomId, setActiveRoomId] = useState<string>('');
     const [isLoading, setIsLoading] = useState(true);
+    const [activeTab, setActiveTab] = useState<'live' | 'integration' | 'emergency'>('live');
 
     // We rely on the username stored in localStorage to detect if a message is "ours"
     const myUserName = localStorage.getItem('username') || '';
@@ -31,7 +33,7 @@ const TeamChat = () => {
 
                 setConversations(mappedConvs);
                 if (mappedConvs.length > 0) {
-                    setActiveRoomId(mappedConvs[0].id); // Auto-select first chat
+                    setActiveRoomId(mappedConvs[0].id); 
                 }
             } catch (error) {
                 console.error("Failed to load inbox", error);
@@ -57,7 +59,7 @@ const TeamChat = () => {
                     senderName: m.sender_name || 'Unknown',
                     content: m.content,
                     timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                    isMine: m.sender_name === myUserName // If senderName matches our login, it's ours!
+                    isMine: m.sender_name === myUserName 
                 }));
                 setMessages(mappedMessages);
 
@@ -67,7 +69,7 @@ const TeamChat = () => {
                 ));
 
                 // Initialize WebSockets for Live Chat
-                Pusher.logToConsole = false; // Set to true to debug WebSocket connection
+                Pusher.logToConsole = false;
                 const pusher = new Pusher('fb32d6d37fec98034595', {
                     cluster: 'ap2'
                 });
@@ -173,35 +175,69 @@ const TeamChat = () => {
                 </div>
 
                 <div className="flex bg-white rounded-lg p-1 border border-slate-200 shadow-sm w-full">
-                    <button className="flex-1 py-2 text-sm font-bold bg-white text-slate-900 rounded-md shadow-sm border border-slate-100">Live Chat</button>
-                    <button className="flex-1 py-2 text-sm font-medium text-slate-500 hover:text-slate-700">Platform Integration</button>
-                    <button className="flex-1 py-2 text-sm font-medium text-slate-500 hover:text-slate-700">Emergency Comms</button>
+                    <button
+                        onClick={() => setActiveTab('live')}
+                        className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${activeTab === 'live'
+                                ? 'bg-white text-slate-900 shadow-sm border border-slate-100'
+                                : 'text-slate-500 hover:text-slate-700'
+                            }`}
+                    >
+                        Live Chat
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('integration')}
+                        className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${activeTab === 'integration'
+                                ? 'bg-white text-slate-900 shadow-sm border border-slate-100'
+                                : 'text-slate-500 hover:text-slate-700'
+                            }`}
+                    >
+                        Platform Integration
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('emergency')}
+                        className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${activeTab === 'emergency'
+                                ? 'bg-white text-slate-900 shadow-sm border border-slate-100'
+                                : 'text-slate-500 hover:text-slate-700'
+                            }`}
+                    >
+                        Emergency Comms
+                    </button>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div className="lg:col-span-1">
-                        <ChatSidebar
-                            conversations={conversations}
-                            activeId={activeRoomId}
-                            onSelect={setActiveRoomId}
-                            onStartNewChat={handleStartNewChat} 
-                        />
-                    </div>
-
-                    <div className="lg:col-span-2">
-                        {activeRoom ? (
-                            <ChatWindow
-                                roomName={activeRoom.name}
-                                messages={messages}
-                                onSendMessage={handleSendMessage}
+                {activeTab === 'live' && (
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div className="lg:col-span-1">
+                            <ChatSidebar
+                                conversations={conversations}
+                                activeId={activeRoomId}
+                                onSelect={setActiveRoomId}
+                                onStartNewChat={handleStartNewChat}
                             />
-                        ) : (
-                            <div className="bg-white border border-slate-200 rounded-2xl flex items-center justify-center h-[700px] shadow-sm text-slate-500">
-                                Select a conversation to start messaging
-                            </div>
-                        )}
+                        </div>
+
+                        <div className="lg:col-span-2">
+                            {activeRoom ? (
+                                <ChatWindow
+                                    roomName={activeRoom.name}
+                                    messages={messages}
+                                    onSendMessage={handleSendMessage}
+                                />
+                            ) : (
+                                <div className="bg-white border border-slate-200 rounded-2xl flex items-center justify-center h-[700px] shadow-sm text-slate-500">
+                                    Select a conversation to start messaging
+                                </div>
+                            )}
+                        </div>
                     </div>
-                </div>
+                )}
+
+                {activeTab === 'integration' && (
+                    <PlatformIntegration />
+                )}
+
+                {activeTab === 'emergency' && (
+                    <EmergencyComms />
+                )}
 
             </div>
         </div>

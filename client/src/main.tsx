@@ -38,7 +38,7 @@ import IncidentReporting from './pages/IncidentReporting.tsx';
 import ReportIncident from './features/incident/ReportIncident.tsx';
 import CompetencyMatrix from './pages/CompetencyMatrix.tsx';
 import IncidentDashboard from './features/incident/component/IncidentDashboard.tsx';
-
+import AIAssistant from './pages/AIAssistant.tsx';
 
 
 
@@ -102,6 +102,8 @@ createRoot(document.getElementById('root')!).render(
 
             {/**Competancy matrix */}
             <Route path='competency-matrix' element={<CompetencyMatrix/>}/>
+            {/**AI Assistant */}
+            <Route path="/ai-assistant" element={<AIAssistant />} />
             {/* 404 not found route */}
             <Route path="*" element={<div>Page Not Found</div>} />
           </Route>

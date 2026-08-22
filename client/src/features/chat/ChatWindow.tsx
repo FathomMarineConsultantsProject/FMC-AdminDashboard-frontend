@@ -21,12 +21,12 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ roomName, messages, onSe
             <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-white">
                 <h2 className="text-xl font-extrabold text-slate-800">{roomName}</h2>
                 <div className="flex gap-2">
-                    <button className="p-2 border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 transition">
+                    {/* <button className="p-2 border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 transition">
                         <Phone className="w-4 h-4" />
                     </button>
                     <button className="p-2 border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 transition">
                         <ExternalLink className="w-4 h-4" />
-                    </button>
+                    </button> */}
                 </div>
             </div>
 
