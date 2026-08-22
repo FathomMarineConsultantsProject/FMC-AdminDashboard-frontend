@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { Anchor } from 'lucide-react';
 import { ChatMessage, ChatInterface } from '../features/aiAssistant/ChatInterface';
-import { PromptLibrary } from '../features/aiAssistant/PromptLibrary';
 import api from '@/config/axios'; 
 
 const AIAssistant: React.FC = () => {
-    const [activeTab, setActiveTab] = useState<'chat' | 'library'>('chat');
+    const [activeTab, setActiveTab] = useState<'chat'>('chat');
     const [input, setInput] = useState('');
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -16,15 +15,15 @@ const AIAssistant: React.FC = () => {
         const userText = input.trim();
         setInput('');
 
-        // 1. Add User's message to the UI instantly
+        // Add User's message to the UI instantly
         setMessages(prev => [...prev, { id: Date.now().toString(), text: userText, sender: 'user' }]);
         setIsLoading(true);
 
         try {
-            // 2. Hit the real Backend API you built earlier
+            //Hit the real Backend API you built earlier
             const response = await api.post('/ai/chat', { message: userText });
 
-            // 3. Add AI's response to the UI
+            //  Add AI's response to the UI
             setMessages(prev => [...prev, {
                 id: (Date.now() + 1).toString(),
                 text: response.data.reply,
@@ -75,15 +74,6 @@ const AIAssistant: React.FC = () => {
                     >
                         AI Chat Interface
                     </button>
-                    <button
-                        onClick={() => setActiveTab('library')}
-                        className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all ${activeTab === 'library'
-                                ? 'bg-white text-slate-900 shadow-sm border border-slate-100'
-                                : 'text-slate-500 hover:text-slate-700'
-                            }`}
-                    >
-                        Training Prompts Library
-                    </button>
                 </div>
 
                 {/* Main Content Layout */}
@@ -97,9 +87,6 @@ const AIAssistant: React.FC = () => {
                         messages={messages}
                         isLoading={isLoading}
                     />
-
-                    {/* Prompts Library Sidebar */}
-                    <PromptLibrary onSelectPrompt={handleSelectPrompt} />
 
                 </div>
             </div>

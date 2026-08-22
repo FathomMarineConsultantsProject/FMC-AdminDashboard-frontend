@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { Anchor, Mic, Volume2, Send } from 'lucide-react';
+import { Anchor, Send } from 'lucide-react';
 import ReactMarkdown from 'react-markdown'; 
 
 export interface ChatMessage {
@@ -46,14 +46,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                         </p>
                     </div>
                 </div>
-                <div className="flex gap-2">
-                    <button className="p-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50">
-                        <Mic className="w-4 h-4" />
-                    </button>
-                    <button className="p-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50">
-                        <Volume2 className="w-4 h-4" />
-                    </button>
-                </div>
+                
             </div>
 
             {/* Main Chat Area */}
@@ -151,9 +144,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                 </div>
 
                 <div className="flex justify-between items-center mt-3 px-2">
-                    <span className="text-[10px] text-slate-400 font-medium">
-                        Powered by Gemini AI
-                    </span>
+                    
                     <span className="text-[10px] text-blue-600 font-medium">
                         FMCNeptune by Fathom Marine Consultants
                     </span>
