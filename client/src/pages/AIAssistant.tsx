@@ -41,9 +41,7 @@ const AIAssistant: React.FC = () => {
         }
     };
 
-    const handleSelectPrompt = (prompt: string) => {
-        setInput(prompt);
-    };
+    
 
     return (
         <div className="min-h-screen bg-slate-50/50 p-6">
