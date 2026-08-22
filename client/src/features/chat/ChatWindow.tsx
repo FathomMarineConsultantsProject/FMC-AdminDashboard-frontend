@@ -1,5 +1,4 @@
 import React, { useRef, useEffect } from 'react';
-import { Phone, ExternalLink } from 'lucide-react';
 import { Message } from './types';
 import { MessageInput } from './MessageInput';
 

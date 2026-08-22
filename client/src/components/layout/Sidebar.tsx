@@ -6,6 +6,7 @@ interface MenuItem {
   route: string;
   icon: React.ReactNode;
   isExternal?: boolean;
+  badge?: React.ReactNode;
 }
 
 const Sidebar: React.FC = () => {

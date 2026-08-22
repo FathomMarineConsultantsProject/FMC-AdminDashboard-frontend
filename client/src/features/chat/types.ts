@@ -5,6 +5,7 @@ export interface Conversation {
     timeAgo: string;
     membersCount?: number;
     isActive?: boolean;
+    unreadCount: number;
 }
 
 export interface Message {
