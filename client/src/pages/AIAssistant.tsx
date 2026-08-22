@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Anchor } from 'lucide-react';
-import { ChatInterface } from '../features/aiAssistant/chatInterface';
-import { ChatMessage } from '../features/aiAssistant/chatInterface';
+import { ChatMessage, ChatInterface } from '../features/aiAssistant/ChatInterface';
 import { PromptLibrary } from '../features/aiAssistant/PromptLibrary';
 import api from '@/config/axios'; 
 
