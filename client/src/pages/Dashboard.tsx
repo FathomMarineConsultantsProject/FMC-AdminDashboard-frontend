@@ -64,7 +64,7 @@ const Dashboard = () => {
             {/* Quick Stats Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                 {/* Card 1 */}
-                <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-blue-300 transition-colors cursor-pointer" onClick={() => navigate('/incidents')}>
+                <div className="bg-red-50 p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-blue-300 transition-colors cursor-pointer" onClick={() => navigate('/incidents')}>
                     <div>
                         <div className="flex items-center gap-1.5 mb-1">
                             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Open Incidents</span>
@@ -84,7 +84,7 @@ const Dashboard = () => {
                 </div>
 
                 {/* Card 2 */}
-                <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-blue-300 transition-colors cursor-pointer" onClick={() => navigate('/analytics')}>
+                <div className="bg-amber-50 p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-blue-300 transition-colors cursor-pointer" onClick={() => navigate('/analytics')}>
                     <div>
                         <div className="flex items-center gap-1.5 mb-1">
                             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Training Pending</span>
@@ -102,7 +102,7 @@ const Dashboard = () => {
                 </div>
 
                 {/* Card 3 */}
-                <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-blue-300 transition-colors cursor-pointer">
+                <div className="bg-blue-50 p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-blue-300 transition-colors cursor-pointer">
                     <div>
                         <div className="flex items-center gap-1.5 mb-1">
                             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Active Modules</span>
@@ -120,7 +120,7 @@ const Dashboard = () => {
                 </div>
 
                 {/* Card 4 */}
-                <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-blue-300 transition-colors cursor-pointer">
+                <div className="bg-emerald-50 p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-blue-300 transition-colors cursor-pointer">
                     <div>
                         <div className="flex items-center gap-1.5 mb-1">
                             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Fleet Compliance</span>

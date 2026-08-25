@@ -20,7 +20,7 @@ const AIAssistant: React.FC = () => {
         setIsLoading(true);
 
         try {
-            //Hit the real Backend API you built earlier
+        
             const response = await api.post('/ai/chat', { message: userText });
 
             //  Add AI's response to the UI
@@ -57,7 +57,7 @@ const AIAssistant: React.FC = () => {
                         </span>
                     </div>
                     <p className="text-sm text-slate-500 ml-11">
-                        Multi-AI maritime intelligence platform with comprehensive training resources
+                        Maritime AI intelligence platform with comprehensive training resources
                     </p>
                 </div>
 

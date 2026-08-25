@@ -39,7 +39,7 @@ import ReportIncident from './features/incident/ReportIncident.tsx';
 import CompetencyMatrix from './pages/CompetencyMatrix.tsx';
 import IncidentDashboard from './features/incident/component/IncidentDashboard.tsx';
 import AIAssistant from './pages/AIAssistant.tsx';
-
+import MeetingCalendar from './features/training/components/MeetingCalendar.tsx';
 
 
 createRoot(document.getElementById('root')!).render(
@@ -64,6 +64,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path='training/createTraining' element={<CreateTraining/>}/>
             <Route path='training/edit/:id' element={<EditCourse/>}/>
             <Route path='training/view/:id' element={<TrainingViewer/>}/>
+            <Route path='training/calendar' element={<MeetingCalendar/>}/>
 
             <Route path='assessment' element={<Assessment/>}/>
             <Route path="/assessments/create" element={<CreateAssessment />} />

@@ -36,58 +36,58 @@ const AnalyticsDashboard = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                 
                 {/* KPI 1: Total Ships */}
-                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col">
+                <div className="bg-red-50 p-6 rounded-xl border border-blue-100 shadow-sm flex flex-col transition-all hover:shadow-md">
                     <div className="flex justify-between items-start mb-4">
-                        <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 text-lg">
+                        <div className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-blue-600 text-lg">
                             🚢
                         </div>
-                        <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
+                        <span className="text-xs font-bold text-blue-700 bg-blue-100/70 px-2 py-1 rounded-full">
                             +2 This Year
                         </span>
                     </div>
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Total Ships</span>
+                    <span className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-1">Total Ships</span>
                     <span className="text-3xl font-black text-slate-800">42</span>
                 </div>
 
                 {/* KPI 2: Active Seafarers */}
-                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col">
+                <div className="bg-indigo-50 p-6 rounded-xl border border-indigo-100 shadow-sm flex flex-col transition-all hover:shadow-md">
                     <div className="flex justify-between items-start mb-4">
-                        <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600 text-lg">
+                        <div className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-indigo-600 text-lg">
                             👥
                         </div>
-                        <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
+                        <span className="text-xs font-bold text-indigo-700 bg-indigo-100/70 px-2 py-1 rounded-full">
                             +5% M/M
                         </span>
                     </div>
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Active Seafarers</span>
+                    <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider mb-1">Active Seafarers</span>
                     <span className="text-3xl font-black text-slate-800">1,250</span>
                 </div>
 
                 {/* KPI 3: Fleet Size (Tonnage/Capacity) */}
-                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col">
+                <div className="bg-amber-50 p-6 rounded-xl border border-amber-100 shadow-sm flex flex-col transition-all hover:shadow-md">
                     <div className="flex justify-between items-start mb-4">
-                        <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center text-amber-600 text-lg">
+                        <div className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-amber-600 text-lg">
                             ⚓
                         </div>
-                        <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-full">
+                        <span className="text-xs font-bold text-amber-700 bg-amber-100/70 px-2 py-1 rounded-full">
                             Stable
                         </span>
                     </div>
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Fleet Size (GT)</span>
+                    <span className="text-xs font-bold text-amber-500 uppercase tracking-wider mb-1">Fleet Size (GT)</span>
                     <span className="text-3xl font-black text-slate-800">1.5M</span>
                 </div>
 
                 {/* KPI 4: % Completion */}
-                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col">
+                <div className="bg-emerald-50 p-6 rounded-xl border border-emerald-100 shadow-sm flex flex-col transition-all hover:shadow-md">
                     <div className="flex justify-between items-start mb-4">
-                        <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600 text-lg">
+                        <div className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-emerald-600 text-lg">
                             📈
                         </div>
-                        <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
+                        <span className="text-xs font-bold text-emerald-700 bg-emerald-100/70 px-2 py-1 rounded-full">
                             On Track
                         </span>
                     </div>
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Training Completion</span>
+                    <span className="text-xs font-bold text-emerald-500 uppercase tracking-wider mb-1">Training Completion</span>
                     <span className="text-3xl font-black text-slate-800">94%</span>
                 </div>
 

@@ -60,9 +60,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                         <p className="text-sm text-slate-600 mb-1">
                             Your AI-powered maritime training assistant by Fathom Marine Consultants
                         </p>
-                        <p className="text-xs text-slate-500">
-                            Select a prompt from the library or type your question below
-                        </p>
+                        
                     </div>
                 )}
 

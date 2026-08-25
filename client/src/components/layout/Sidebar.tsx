@@ -94,7 +94,7 @@ Sent from Fathom Marine Dashboard`;
       ),
     },
     {
-      title: "Incident Reporting",
+      title: "Incidents",
       route: "incidents",
       icon: (
         <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
