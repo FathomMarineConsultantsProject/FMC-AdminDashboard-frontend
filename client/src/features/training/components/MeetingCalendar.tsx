@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Calendar, dateFnsLocalizer } from 'react-big-calendar';
 import { format, parse, startOfWeek, getDay } from 'date-fns';
-import enUS from 'date-fns/locale/en-US';
+import { enUS } from 'date-fns/locale/en-US'; // <-- FIXED: Named import
 import { Calendar as CalendarIcon, Clock, CalendarDays, Video, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -25,7 +25,7 @@ const MeetingCalendar = () => {
     const [events, setEvents] = useState<CalendarEvent[]>([]);
     const [isLoading, setIsLoading] = useState(false);
 
-    // --- ADDED: Calendar Controlled State ---
+    // Calendar Controlled State
     const [currentDate, setCurrentDate] = useState(new Date());
     const [currentView, setCurrentView] = useState('month');
 
@@ -50,21 +50,18 @@ const MeetingCalendar = () => {
             setIsLoading(true);
 
             try {
-                // Use your working API function directly!
                 const response = await fetchUserMeetingsHistory(currentUserId, { 
                     type: 'all', 
                     page: 1, 
                     limit: 500 
                 });
                 
-                // Safely grab the items array
-                const apiMeetings = response.items || response.data?.items || response || [];
+                // FIXED: Removed response.data. Your API wrapper already returns the object directly!
+                const apiMeetings = response.items || [];
 
                 const formattedEvents = apiMeetings.map((meeting: any) => {
-                    // Ensure the timestamp is converted to a proper JS Date object
                     const startDate = new Date(meeting.scheduled_at);
                     
-                    // Add duration to get the end time (default to 60 mins if missing)
                     const durationMs = (meeting.duration_minutes || 60) * 60 * 1000;
                     const endDate = new Date(startDate.getTime() + durationMs);
 
@@ -125,19 +122,23 @@ const MeetingCalendar = () => {
                             startAccessor="start"
                             endAccessor="end"
                             
-                            // --- ADDED: Explicitly bind the state controls ---
                             date={currentDate}
-                            onNavigate={(newDate) => setCurrentDate(newDate)}
+                            // FIXED: Added TS type (newDate: Date)
+                            onNavigate={(newDate: Date) => setCurrentDate(newDate)}
+                            
                             view={currentView as any}
-                            onView={(newView) => setCurrentView(newView)}
+                            // FIXED: Added TS type (newView: string)
+                            onView={(newView: string) => setCurrentView(newView)}
                             
                             views={['month', 'week', 'day']}
                             
-                            // Open the Modal when a meeting is clicked
-                            onSelectEvent={(event) => {
-                                setSelectedEvent(event);
+                            // FIXED: Added TS type (event: any) to bypass strict generic checks
+                            onSelectEvent={(event: any) => {
+                                setSelectedEvent(event as CalendarEvent);
                             }}
-                            eventPropGetter={(event) => {
+                            
+                            // FIXED: Added TS type (event: any)
+                            eventPropGetter={(event: any) => {
                                 const isHighPriority = event.resource.priority === 'high';
                                 return {
                                     className: `text-white text-xs border-none rounded-md px-2 py-0.5 ${
