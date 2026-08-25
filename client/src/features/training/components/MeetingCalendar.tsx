@@ -56,7 +56,6 @@ const MeetingCalendar = () => {
                     limit: 500 
                 });
                 
-                // FIXED: Removed response.data. Your API wrapper already returns the object directly!
                 const apiMeetings = response.items || [];
 
                 const formattedEvents = apiMeetings.map((meeting: any) => {
@@ -123,21 +122,21 @@ const MeetingCalendar = () => {
                             endAccessor="end"
                             
                             date={currentDate}
-                            // FIXED: Added TS type (newDate: Date)
+                            
                             onNavigate={(newDate: Date) => setCurrentDate(newDate)}
                             
                             view={currentView as any}
-                            // FIXED: Added TS type (newView: string)
+                            
                             onView={(newView: string) => setCurrentView(newView)}
                             
                             views={['month', 'week', 'day']}
                             
-                            // FIXED: Added TS type (event: any) to bypass strict generic checks
+                            
                             onSelectEvent={(event: any) => {
                                 setSelectedEvent(event as CalendarEvent);
                             }}
                             
-                            // FIXED: Added TS type (event: any)
+                            
                             eventPropGetter={(event: any) => {
                                 const isHighPriority = event.resource.priority === 'high';
                                 return {
