@@ -234,3 +234,16 @@ export const getAssessmentsAnalytics= async():Promise<AnalyticsData>=>{
         throw new Error("An unknown error occurred while fetching analytics.");
     }
 }
+
+// Add this to your api.ts file
+export const getAssignedAssessments = async () => {
+    try {
+        const response = await api.get('/assessments/assigned');
+        // Adjust this depending on how your axios interceptor is set up, 
+        // usually it's response.data.data based on your backend controller
+        return response.data.data || []; 
+    } catch (error) {
+        console.error("Failed to fetch assigned assessments", error);
+        throw error;
+    }
+};
