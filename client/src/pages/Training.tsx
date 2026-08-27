@@ -10,7 +10,7 @@ import { SHIP_TYPES, SHIP_RANKS } from '../features/training/constants';
 import { ConfirmDeleteModal } from '@/components/layout/ConfirmDeleteModal';
 import { ManageRanksModal } from '@/features/training/helper/ManageRanksModal';
 import AssignCourseModal from '../features/training/helper/AssignCourseModal'
-
+import TrainingCategoryScroll from '@/features/training/helper/TrainingCategoryScroll';
 // --- Helper to decode backend HTML ---
 const decodeHTML = (html: string) => {
     const txt = document.createElement("textarea");
@@ -71,6 +71,7 @@ const Training = () => {
     const [selectedShipType, setSelectedShipType] = useState<string>("All");
     const [searchQuery, setSearchQuery] = useState<string>("");
 
+    const [activeCategory, setActiveCategory] = useState<string>("All");
     // API Data States
     const [apiMeetings, setApiMeetings] = useState<ApiMeeting[]>([]);
     const [apiCoursesData, setApiCoursesData] = useState<CourseSummary[]>([]);
@@ -521,7 +522,12 @@ const Training = () => {
                         </div>
                     </div>
                 </div>
-
+                {/**Training categorll side scrolll */}
+                {/** --- CATEGORY HORIZONTAL SIDE SCROLL --- */}
+                <TrainingCategoryScroll 
+                    activeCategory={activeCategory} 
+                    onCategoryChange={setActiveCategory} 
+                />
                 {/** Main Content Area */}
                 {isLoading ? (
                     <div className="text-center py-20">
