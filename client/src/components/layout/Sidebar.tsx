@@ -85,7 +85,7 @@ Sent from Fathom Marine Dashboard`;
       ),
     },
     {
-      title: "Training Programs",
+      title: "Trainings",
       route: "training", 
       icon: (
         <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">

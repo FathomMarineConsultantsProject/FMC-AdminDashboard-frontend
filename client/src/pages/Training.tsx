@@ -1,7 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-    fetchUserMeetingsHistory,
     fetchAllCourses,
     deleteCourse,
 } from '../features/training/api';
@@ -9,8 +8,9 @@ import { CourseSummary } from '../features/training/types';
 import { SHIP_TYPES, SHIP_RANKS } from '../features/training/constants';
 import { ConfirmDeleteModal } from '@/components/layout/ConfirmDeleteModal';
 import { ManageRanksModal } from '@/features/training/helper/ManageRanksModal';
-import AssignCourseModal from '../features/training/helper/AssignCourseModal'
+import AssignCourseModal from '../features/training/helper/AssignCourseModal';
 import TrainingCategoryScroll from '@/features/training/helper/TrainingCategoryScroll';
+
 // --- Helper to decode backend HTML ---
 const decodeHTML = (html: string) => {
     const txt = document.createElement("textarea");
@@ -19,17 +19,7 @@ const decodeHTML = (html: string) => {
 };
 
 // --- TYPES & INTERFACES ---
-type MeetingFilterType = 'all' | 'upcoming' | 'past';
 type ViewMode = 'grid' | 'list';
-interface ApiMeeting {
-    id?: string | number;
-    meeting_id?: string | number;
-    title: string;
-    course_title?: string | null;
-    department?: string | null;
-    description?: string | null;
-    scheduled_at?: string | null;
-}
 
 interface DisplayItem {
     id: string | number;
@@ -61,31 +51,27 @@ const Training = () => {
     const isSuperAdmin = localStorage.getItem('role') === 'super_admin';
     
     // --- STATE ---
-    const [activeTabs, setActiveTabs] = useState<string>("All Items");
-    const [meetingFilter, setMeetingFilter] = useState<MeetingFilterType>('all');
+    const [activeTabs, setActiveTabs] = useState<string>("Courses"); // Default to Courses
     const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
-    // Added Rank and Ship Type states alongside Department
+    // Filters
     const [selectedDepartment, setSelectedDepartment] = useState<string>("All");
     const [selectedRank, setSelectedRank] = useState<string>("All");
     const [selectedShipType, setSelectedShipType] = useState<string>("All");
     const [searchQuery, setSearchQuery] = useState<string>("");
-
     const [activeCategory, setActiveCategory] = useState<string>("All");
+
     // API Data States
-    const [apiMeetings, setApiMeetings] = useState<ApiMeeting[]>([]);
     const [apiCoursesData, setApiCoursesData] = useState<CourseSummary[]>([]);
     const [isLoading, setIsLoading] = useState<boolean>(false);
 
-    //Delete modal state
+    // Delete modal state
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState<{ id: string | number, type: string, title: string } | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
-
-    // This state helps us forcefully re-fetch data after a successful deletion
     const [refreshKey, setRefreshKey] = useState<number>(0);
 
-    //rank management modal state
+    // Rank management modal state
     const [isRankModalOpen, setIsRankModalOpen] = useState(false);
     const [itemToUpdateRanks, setItemToUpdateRanks] = useState<{ id: string | number, currentRanks: string[], title: string } | null>(null);
 
@@ -128,7 +114,7 @@ const Training = () => {
         if (!itemToDelete) return;
         setIsDeleting(true);
         try {
-            if (itemToDelete.type === "Course") {
+            if (itemToDelete.type === "Course" || itemToDelete.type === "Training") {
                 await deleteCourse(String(itemToDelete.id));
             }
             setRefreshKey(prev => prev + 1);
@@ -154,53 +140,22 @@ const Training = () => {
         setIsAssignModalOpen(true);
     };
 
+    // --- TABS DEFINITION ---
     const filters = [
-        { name: "All Items", icon: "📚" },
-        { name: "Meetings", icon: "📅" },
-        { name: "Courses", icon: "📖" }
+        { name: "Courses", icon: "📖" },
+        { name: "Meetings", icon: "📅" } // Will act as a direct link to the calendar
     ];
 
-    const meetingSubFilters: { label: string; value: MeetingFilterType }[] = [
-        { label: "All Meetings", value: "all" },
-        { label: "Upcoming", value: "upcoming" },
-        { label: "Past", value: "past" }
-    ];
-
+    // --- DATA FETCHING ---
     useEffect(() => {
         const loadData = async () => {
             if (!currentUserId) return;
             setIsLoading(true);
             try {
-                let currentMeetingTotal = 0;
-                let currentMeetingsArray: ApiMeeting[] = [];
-                let currentCoursesArray: CourseSummary[] = [];
-
-                if (activeTabs === "Meetings" || activeTabs === "All Items") {
-                    const mRes = await fetchUserMeetingsHistory(currentUserId, {
-                        type: meetingFilter,
-                        page: activeTabs === "Meetings" ? currentPage : 1,
-                        limit: activeTabs === "Meetings" ? PAGE_LIMIT : 1000 
-                    });
-                    currentMeetingsArray = mRes.items || mRes || [];
-                    currentMeetingTotal = mRes.total || currentMeetingsArray.length;
-                    setApiMeetings(currentMeetingsArray);
-                }
-
-                if (activeTabs === "Training" || activeTabs === "Courses" || activeTabs === "All Items") {
-                    const cRes = await fetchAllCourses();
-                    currentCoursesArray = cRes.courses || [];
-                    setApiCoursesData(currentCoursesArray);
-                }
-
-                if (activeTabs === "Meetings") {
-                    setTotalItems(currentMeetingTotal);
-                } else if (activeTabs === "Training") {
-                    setTotalItems(currentCoursesArray.filter(c => c.content_mode === 'single_training').length);
-                } else if (activeTabs === "Courses") {
-                    setTotalItems(currentCoursesArray.filter(c => c.content_mode === 'course').length);
-                } else if (activeTabs === "All Items") {
-                    setTotalItems(currentMeetingTotal + currentCoursesArray.length);
-                }
+                const cRes = await fetchAllCourses();
+                const currentCoursesArray = cRes.courses || [];
+                setApiCoursesData(currentCoursesArray);
+                setTotalItems(currentCoursesArray.length);
             } catch (error) {
                 console.error("Failed to load dashboard data:", error);
             } finally {
@@ -209,23 +164,16 @@ const Training = () => {
         };
 
         loadData();
-    }, [activeTabs, meetingFilter, currentUserId, currentPage, refreshKey]);
+    }, [currentUserId, currentPage, refreshKey]);
 
+    // Reset pagination when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [activeTabs, meetingFilter, selectedDepartment, selectedRank, selectedShipType, searchQuery]);
+    }, [activeTabs, selectedDepartment, selectedRank, selectedShipType, searchQuery, activeCategory]);
 
     const { displayData, availableDepartments, availableRanks, availableShipTypes, totalFilteredItems } = useMemo(() => {
-        const formattedMeetings: DisplayItem[] = (apiMeetings || []).map(m => ({
-            id: m.id || m.meeting_id || Math.random().toString(),
-            type: "Meeting",
-            title: m.title || "Untitled Meeting",
-            series: m.course_title || "General Meeting",
-            department: formatDeptName(m.department),
-            description: m.description || "",
-            scheduled_at: m.scheduled_at
-        }));
-
+        
+        // Format Trainings & Courses
         const formattedTrainings: DisplayItem[] = apiCoursesData
             .filter(c => c.content_mode === 'single_training')
             .map(t => ({
@@ -254,24 +202,19 @@ const Training = () => {
                 ship_types: c.ship_types || []
             }));
 
-        let combinedItems: DisplayItem[] = [];
+        // Combine both for the Courses tab
+        const combinedItems: DisplayItem[] = [...formattedTrainings, ...formattedCourses];
 
-        switch (activeTabs) {
-            case "Meetings": combinedItems = formattedMeetings; break;
-            case "Training": combinedItems = formattedTrainings; break;
-            case "Courses": combinedItems = formattedCourses; break;
-            case "All Items": combinedItems = [...formattedMeetings, ...formattedTrainings, ...formattedCourses]; break;
-            default: combinedItems = formattedMeetings;
-        }
-
+        // 1. Search Query Filter
         let searchedItems = combinedItems;
         if (searchQuery.trim() !== "") {
             const lowerQuery = searchQuery.toLowerCase();
             searchedItems = combinedItems.filter(item =>
                 (item.title && item.title.toLocaleLowerCase().includes(lowerQuery))
-            )
+            );
         }
 
+        // Generate Dropdown Options
         const uniqueDepts = new Set<string>();
         searchedItems.forEach(item => {
             if (item.department.toLowerCase() !== 'all') {
@@ -284,6 +227,7 @@ const Training = () => {
 
         let filteredItems = searchedItems;
 
+        // 2. Dropdown Filters
         if (selectedDepartment !== "All") {
             filteredItems = filteredItems.filter(item => item.department === selectedDepartment);
         }
@@ -294,15 +238,23 @@ const Training = () => {
             filteredItems = filteredItems.filter(item => item.ship_types && item.ship_types.includes(selectedShipType));
         }
 
-        const trueFilteredCount = filteredItems.length;
-
-        let paginatedItems = filteredItems;
-        if (activeTabs !== "Meetings") {
-            const startIndex = (currentPage - 1) * PAGE_LIMIT;
-            const endIndex = startIndex + PAGE_LIMIT;
-            paginatedItems = filteredItems.slice(startIndex, endIndex);
+        // 3. Category Side Scroll Filter
+        if (activeCategory !== "All") {
+            const lowerCategory = activeCategory.toLowerCase();
+            filteredItems = filteredItems.filter(item => 
+                (item.title && item.title.toLowerCase().includes(lowerCategory)) ||
+                (item.series && item.series.toLowerCase().includes(lowerCategory))
+            );
         }
 
+        const trueFilteredCount = filteredItems.length;
+
+        // Pagination slice
+        const startIndex = (currentPage - 1) * PAGE_LIMIT;
+        const endIndex = startIndex + PAGE_LIMIT;
+        const paginatedItems = filteredItems.slice(startIndex, endIndex);
+
+        // Group by Department
         const grouped = paginatedItems.reduce<Record<string, DisplayItem[]>>((acc, item) => {
             if (!acc[item.department]) acc[item.department] = [];
             acc[item.department].push(item);
@@ -321,9 +273,9 @@ const Training = () => {
             availableShipTypes: shipsList,
             totalFilteredItems: trueFilteredCount
         };
-    }, [activeTabs, apiMeetings, apiCoursesData, selectedDepartment, selectedRank, selectedShipType, currentPage, searchQuery]);
+    }, [apiCoursesData, selectedDepartment, selectedRank, selectedShipType, currentPage, searchQuery, activeCategory]);
 
-    const actualTotalItems = (activeTabs === "Meetings" && selectedDepartment === "All" && selectedRank === "All" && selectedShipType === "All" && searchQuery === "")
+    const actualTotalItems = (selectedDepartment === "All" && selectedRank === "All" && selectedShipType === "All" && activeCategory === "All" && searchQuery === "")
         ? totalItems : totalFilteredItems;
 
     const totalPages = Math.ceil(actualTotalItems / PAGE_LIMIT);
@@ -368,24 +320,10 @@ const Training = () => {
                         Training management
                     </h1>
                     <div className="flex items-center gap-3">
-                        <button onClick={() => navigate('/training/createMeeting')}
-                            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold shadow-sm transition-colors flex items-center gap-2">
-                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-                            Create Meeting
-                        </button>
                         <button onClick={() => navigate('/training/createTraining')}
                             className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-5 py-2.5 rounded-lg text-sm font-semibold shadow-sm transition-colors flex items-center gap-2">
                             <span className="text-base">📚</span>
                             Create Training / Course
-                        </button>
-                        {/* View Calendar Button */}
-                        <button onClick={() => navigate('/training/calendar')}
-                            className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-5 py-2.5 rounded-lg text-sm font-semibold shadow-sm transition-colors flex items-center gap-2"
-                        >
-                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                            </svg>
-                            View Calendar
                         </button>
                     </div>
                 </div>
@@ -399,12 +337,15 @@ const Training = () => {
                             <button
                                 key={tab.name}
                                 onClick={() => {
-                                    setActiveTabs(tab.name);
-                                    if (tab.name !== "Meetings") setMeetingFilter('all');
-                                    // Reset all filters when switching tabs
-                                    setSelectedDepartment("All");
-                                    setSelectedRank("All");
-                                    setSelectedShipType("All");
+                                    if (tab.name === "Meetings") {
+                                        navigate('/training/calendar'); // Go straight to Calendar
+                                    } else {
+                                        setActiveTabs(tab.name);
+                                        setSelectedDepartment("All");
+                                        setSelectedRank("All");
+                                        setSelectedShipType("All");
+                                        setActiveCategory("All");
+                                    }
                                 }}
                                 className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 border ${
                                     activeTabs === tab.name
@@ -419,25 +360,6 @@ const Training = () => {
                             </button>
                         ))}
                     </div>
-
-                    {/* ROW 2: Meeting Sub-Filters (Only visible when Meetings tab is active) */}
-                    {activeTabs === "Meetings" && (
-                        <div className="flex gap-2 bg-white p-1.5 rounded-lg border border-slate-200 w-fit shadow-sm animate-in fade-in slide-in-from-top-2">
-                            {meetingSubFilters.map(sub => (
-                                <button
-                                    key={sub.value}
-                                    onClick={() => setMeetingFilter(sub.value)}
-                                    className={`px-4 py-1.5 text-sm font-semibold rounded-md transition-all ${
-                                        meetingFilter === sub.value
-                                            ? "bg-slate-100 text-slate-900 shadow-sm"
-                                            : "text-slate-500 hover:text-slate-700 hover:bg-slate-50"
-                                    }`}
-                                >
-                                    {sub.label}
-                                </button>
-                            ))}
-                        </div>
-                    )}
 
                     {/* ROW 3: Content Filters Toolbar (Search & Dropdowns) */}
                     <div className='flex flex-col sm:flex-row flex-wrap items-center gap-3 bg-white/60 p-3 rounded-xl border border-slate-200 shadow-sm backdrop-blur-sm'>
@@ -522,12 +444,13 @@ const Training = () => {
                         </div>
                     </div>
                 </div>
-                {/**Training categorll side scrolll */}
-                {/** --- CATEGORY HORIZONTAL SIDE SCROLL --- */}
+
+                {/**Training category side scroll */}
                 <TrainingCategoryScroll 
                     activeCategory={activeCategory} 
                     onCategoryChange={setActiveCategory} 
                 />
+
                 {/** Main Content Area */}
                 {isLoading ? (
                     <div className="text-center py-20">
@@ -562,7 +485,7 @@ const Training = () => {
                                         >
                                             {/** Absolute Action Buttons (For Grid Mode & Hover) **/}
                                             <div className="absolute top-4 right-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                {item.type === "Course" && (
+                                                {(item.type === "Course" || item.type === "Training") && (
                                                     <>
                                                         <button
                                                             onClick={(e) => openAssignModal(item.id, e)}
@@ -602,11 +525,6 @@ const Training = () => {
                                                         {item.title}
                                                     </h3>
                                                 </div>
-                                                {item.type === "Meeting" && item.scheduled_at && (
-                                                    <div className={`text-xs font-semibold text-slate-500 ${viewMode === 'list' ? 'mt-1' : ''}`}>
-                                                        {new Date(item.scheduled_at).toLocaleString()}
-                                                    </div>
-                                                )}
                                             </div>
 
                                             {/** Card Details (Series, Ranks, Dept, View Course) **/}
@@ -763,8 +681,7 @@ const Training = () => {
                     <div className="text-center py-20 bg-white rounded-xl border border-dashed border-slate-300">
                         <span className="text-4xl opacity-50">📂</span>
                         <h3 className="text-lg font-semibold text-slate-700 mt-4">
-                            No {activeTabs === "Meetings" && meetingFilter !== 'all' ? `${meetingFilter} ` : ""}
-                            {activeTabs === "All Items" ? "Data" : activeTabs} Found
+                            No Data Found
                             {selectedDepartment !== "All" && ` in ${selectedDepartment}`}
                         </h3>
                         <p className="text-sm text-slate-500 mt-1">Try selecting a different filter or create a new item.</p>

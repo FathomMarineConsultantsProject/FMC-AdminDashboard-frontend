@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react'; 
+import { useNavigate, useLocation } from 'react-router-dom'; 
 import { createMeeting } from '../api';
-import { usePlatformAuth } from '../hooks/usePlatformAuth'; // <-- 1. Import the hook
+import { usePlatformAuth } from '../hooks/usePlatformAuth'; 
 import axios from 'axios';
 import { CreateMeetingPayload } from '../types';
+
 const departmentList = [
     "Navigation",
     "Deck",
@@ -15,7 +16,7 @@ const departmentList = [
 
 const CreateMeeting = () => {
     const navigate = useNavigate();
-    
+    const location = useLocation(); 
     const [formData, setFormData] = useState({
         title: '',
         description: '',
@@ -34,8 +35,25 @@ const CreateMeeting = () => {
     const [generatedLink, setGeneratedLink] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    // 2. USE THE HOOK: This handles all the Google/Zoom connection logic for us!
     const { isConnected, isChecking, handleConnect } = usePlatformAuth(formData.platform);
+
+    // --- 2. AUTO-POPULATE DATE EFFECT ---
+    useEffect(() => {
+        // Check if we arrived here by clicking a date on the calendar
+        if (location.state && location.state.prefilledDate) {
+            const selectedDate = new Date(location.state.prefilledDate);
+            
+            // Adjust for local timezone so the datetime-local input shows the correct local time
+            const tzOffset = selectedDate.getTimezoneOffset() * 60000;
+            const localISOTime = new Date(selectedDate.getTime() - tzOffset).toISOString().slice(0, 16);
+            
+            // Update the form data with the prefilled date
+            setFormData(prev => ({
+                ...prev,
+                scheduledAt: localISOTime
+            }));
+        }
+    }, [location.state]);
 
     const addAttendee = () => {
         setAttendees([...attendees, '']);
@@ -82,7 +100,6 @@ const CreateMeeting = () => {
                 ...(formData.courseTitle && { course_title: formData.courseTitle }),
             };
 
-            // Attach company_id for superadmin
             if (userRole === 'superadmin' && companyId) {
                 payload.company_id = companyId;
             }
@@ -103,14 +120,12 @@ const CreateMeeting = () => {
             console.error(error);
             
             if (axios.isAxiosError(error)) {
-                // Gracefully handle the case where they bypassed the UI check
                 if (error.response?.data?.detail === 'Google not connected') {
                     alert("⚠️ Your Google Calendar is not connected! Please connect it before generating Meet links.");
                 } else {
                     alert("Failed to create meeting. Please check console.");
                 }
             } else {
-                // Fallback for non-Axios errors (e.g., network disconnects or React code crashes)
                 alert("An unexpected error occurred. Please check console.");
             }
         } finally {
@@ -192,6 +207,7 @@ const CreateMeeting = () => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div>
                                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">Date & Time</label>
+                                {/* Form input uses formData.scheduledAt normally */}
                                 <input type='datetime-local' name='scheduledAt' value={formData.scheduledAt} onChange={handleInputChange} className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-slate-700 text-sm" required />
                             </div>
                             <div>
@@ -224,8 +240,6 @@ const CreateMeeting = () => {
                                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">Platform</label>
                                 <select name='platform' value={formData.platform} onChange={handleInputChange} className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm" required>
                                     <option value="google">🎥 Google Meet</option>
-                                    {/**<option value="zoom">📹 Zoom</option>
-                                    <option value="teams">👥 MS Teams</option>}*/}
                                 </select>
                             </div>
                         </div>
@@ -254,7 +268,6 @@ const CreateMeeting = () => {
                             <label htmlFor='sendInvitations' className="text-sm font-medium text-slate-900 cursor-pointer select-none">Send Meeting Invitation</label>
                         </div>
 
-                        {/* 3. CONDITIONAL SUBMIT BUTTON LOGIC */}
                         <div className="pt-4 border-t border-slate-100 mt-6">
                             {!isConnected && !isChecking ? (
                                 <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-center justify-between">
