@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Calendar, dateFnsLocalizer } from 'react-big-calendar';
 import { format, parse, startOfWeek, getDay, addMonths, subMonths, addWeeks, subWeeks, addDays, subDays } from 'date-fns';
 import { enUS } from 'date-fns/locale/en-US'; 
-import { Clock, CalendarDays, Video, X, ChevronLeft, ChevronRight, Menu, Search, HelpCircle, Settings } from 'lucide-react';
+import { Clock, CalendarDays, Video, X, ChevronLeft, ChevronRight, Menu} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { fetchUserMeetingsHistory } from '../api';
