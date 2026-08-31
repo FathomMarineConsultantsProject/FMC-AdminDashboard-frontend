@@ -1,4 +1,4 @@
-import React from 'react';
+
 import { Flame, LifeBuoy, Waves, Navigation, Anchor, Play, Settings, Clock, Users, CloudRain, Moon, Sun } from 'lucide-react';
 
 const VRScenarios = () => {

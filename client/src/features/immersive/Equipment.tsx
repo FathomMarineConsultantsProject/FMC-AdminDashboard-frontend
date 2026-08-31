@@ -1,4 +1,4 @@
-import React from 'react';
+
 import { Headset, Gamepad2, Monitor, Settings } from 'lucide-react';
 
 const Equipment = () => {
