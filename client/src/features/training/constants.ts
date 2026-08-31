@@ -104,3 +104,21 @@ export const GROUPED_SHIP_TYPES = {
 
 // Dynamically generate the flat array for Ship Types
 export const SHIP_TYPES: string[] = Object.values(GROUPED_SHIP_TYPES).flat();
+
+
+export const COURSE_DEPARTMENTS = [
+    "FOS", "Basic Safety (COSWP)", "Soft Skills", "Port State Control (PSC)",
+    "Emergency Procedures", "Safety procedures", "Health and Well Being",
+    "Bridge and Navigation Procedures", "Engine Room Procedures(ERPG)",
+    "Electrical Procedures", "Mooring", "Medical Emergencies",
+    "Equipment/ Machinery", "Commercial Knowledge", "SIRE", "RISQ", "CDI",
+    "OVID", "CMID", "SIGTTO", "SGMF (LNG)", "Bulk Cargoes", "Container Cargoes",
+    "Chemical Cargoes", "Oil Cargoes/ Fuel", "Product Cargoes", "LPG Cargoes/ Fuel",
+    "LNG Cargoes/ Fuel", "Ammonia Cargoes/ Fuel", "Methanol Cargoes/ Fuel",
+    "STCW", "SOLAS", "Marpol and Pollution Prevention", "MLC", "ISM",
+    "ISPS/ Cyber Security", "IGF", "TMSA", "DBMS", "OVMSA",
+    "CoC course: Second Mates (FG)", "CoC course: First Mate (FG)  -Phase I",
+    "CoC course: First Mate (FG)  -Phase II", "CoC course: Master (FG)",
+    "CoC course: MEO Class IV", "CoC course: MEO Class II", "CoC course: MEO Class I",
+    "CoC course: ETO", "Briefing", "SMS Manuals", "Learning from Incidents", "Seminars"
+];

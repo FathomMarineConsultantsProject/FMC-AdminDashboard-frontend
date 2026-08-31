@@ -5,7 +5,7 @@ import {
     deleteCourse,
 } from '../features/training/api';
 import { CourseSummary } from '../features/training/types';
-import { SHIP_TYPES, SHIP_RANKS } from '../features/training/constants';
+import { SHIP_TYPES, SHIP_RANKS, COURSE_DEPARTMENTS } from '../features/training/constants';
 import { ConfirmDeleteModal } from '@/components/layout/ConfirmDeleteModal';
 import { ManageRanksModal } from '@/features/training/helper/ManageRanksModal';
 import AssignCourseModal from '../features/training/helper/AssignCourseModal';
@@ -39,10 +39,19 @@ interface GroupedData {
     items: DisplayItem[];
 }
 
-// Helper to consistently format department names across the dropdown and groups
+// Helper to consistently format department names without destroying uppercase acronyms
 const formatDeptName = (dept?: string | null) => {
-    let rawDept = dept ? String(dept).trim().toLowerCase() : "general";
-    rawDept = rawDept.replace(/\bdepartments?\b/i, '').trim();
+    if (!dept) return "General";
+    
+    // Convert to string and trim spaces (DO NOT use .toLowerCase() here to preserve acronyms like RISQ)
+    let rawDept = String(dept).trim();
+    
+    // Remove the word "department" if the backend accidentally includes it
+    rawDept = rawDept.replace(/\b[Dd]epartments?\b/g, '').trim();
+    
+    if (!rawDept) return "General";
+
+    // Capitalize the FIRST letter, but leave the rest of the string exactly as the backend sent it
     return rawDept.charAt(0).toUpperCase() + rawDept.slice(1);
 };
 
@@ -143,7 +152,7 @@ const Training = () => {
     // --- TABS DEFINITION ---
     const filters = [
         { name: "Courses", icon: "📖" },
-        { name: "Meetings", icon: "📅" } // Will act as a direct link to the calendar
+        { name: "Meetings", icon: "📅" } 
     ];
 
     // --- DATA FETCHING ---
@@ -173,9 +182,12 @@ const Training = () => {
 
     const { displayData, availableDepartments, availableRanks, availableShipTypes, totalFilteredItems } = useMemo(() => {
         
-        // Format Trainings & Courses
+        // ---  Safely parse content_mode so we don't miss "Cargo" courses with null/empty values ---
         const formattedTrainings: DisplayItem[] = apiCoursesData
-            .filter(c => c.content_mode === 'single_training')
+            .filter(c => {
+                const mode = c.content_mode ? String(c.content_mode).trim().toLowerCase() : '';
+                return mode === 'single_training';
+            })
             .map(t => ({
                 id: t.id,
                 type: "Training",
@@ -189,7 +201,11 @@ const Training = () => {
             }));
 
         const formattedCourses: DisplayItem[] = apiCoursesData
-            .filter(c => c.content_mode === 'course')
+            .filter(c => {
+                const mode = c.content_mode ? String(c.content_mode).trim().toLowerCase() : '';
+                // Include explicit "course" as well as items that have no mode defined
+                return mode === 'course' || mode === '';
+            })
             .map(c => ({
                 id: c.id,
                 type: "Course",
@@ -202,10 +218,9 @@ const Training = () => {
                 ship_types: c.ship_types || []
             }));
 
-        // Combine both for the Courses tab
         const combinedItems: DisplayItem[] = [...formattedTrainings, ...formattedCourses];
 
-        // 1. Search Query Filter
+        //  Search Query Filter
         let searchedItems = combinedItems;
         if (searchQuery.trim() !== "") {
             const lowerQuery = searchQuery.toLowerCase();
@@ -214,22 +229,25 @@ const Training = () => {
             );
         }
 
-        // Generate Dropdown Options
-        const uniqueDepts = new Set<string>();
+        // --- Generate Dynamic + Static Department Dropdown ---
+        const uniqueDepts = new Set<string>([...COURSE_DEPARTMENTS]); 
         searchedItems.forEach(item => {
-            if (item.department.toLowerCase() !== 'all') {
-                uniqueDepts.add(item.department);
+            if (item.department && item.department.trim() !== '' && item.department.toLowerCase() !== 'all') {
+                uniqueDepts.add(formatDeptName(item.department));
             }
         });
         const departmentsList = ["All", ...Array.from(uniqueDepts).sort()];
+
         const ranksList = ["All", ...SHIP_RANKS];
         const shipsList = ["All", ...SHIP_TYPES];
 
         let filteredItems = searchedItems;
 
-        // 2. Dropdown Filters
+        //  Dropdown Filters
         if (selectedDepartment !== "All") {
-            filteredItems = filteredItems.filter(item => item.department === selectedDepartment);
+            filteredItems = filteredItems.filter(item => 
+                item.department && item.department.toLowerCase() === selectedDepartment.toLowerCase()
+            );
         }
         if (selectedRank !== "All") {
             filteredItems = filteredItems.filter(item => item.ranks && item.ranks.includes(selectedRank));
@@ -238,12 +256,12 @@ const Training = () => {
             filteredItems = filteredItems.filter(item => item.ship_types && item.ship_types.includes(selectedShipType));
         }
 
-        // 3. Category Side Scroll Filter
+        // ---  Category Side Scroll Filter ---
         if (activeCategory !== "All") {
-            const lowerCategory = activeCategory.toLowerCase();
+            const lowerCategory = activeCategory.trim().toLowerCase();
             filteredItems = filteredItems.filter(item => 
-                (item.title && item.title.toLowerCase().includes(lowerCategory)) ||
-                (item.series && item.series.toLowerCase().includes(lowerCategory))
+                (item.series && item.series.trim().toLowerCase() === lowerCategory) ||
+                (item.department && item.department.trim().toLowerCase() === lowerCategory)
             );
         }
 
@@ -256,8 +274,9 @@ const Training = () => {
 
         // Group by Department
         const grouped = paginatedItems.reduce<Record<string, DisplayItem[]>>((acc, item) => {
-            if (!acc[item.department]) acc[item.department] = [];
-            acc[item.department].push(item);
+            const deptName = formatDeptName(item.department);
+            if (!acc[deptName]) acc[deptName] = [];
+            acc[deptName].push(item);
             return acc;
         }, {});
 
@@ -331,7 +350,7 @@ const Training = () => {
                 {/** --- NAVIGATION & FILTERS SECTION --- */}
                 <div className="flex flex-col gap-4 pt-2">
                     
-                    {/* ROW 1: Main Navigation Tabs */}
+                    {/*  Main Navigation Tabs */}
                     <div className="flex flex-wrap gap-3">
                         {filters.map((tab) => (
                             <button
@@ -361,7 +380,7 @@ const Training = () => {
                         ))}
                     </div>
 
-                    {/* ROW 3: Content Filters Toolbar (Search & Dropdowns) */}
+                    {/*  Content Filters Toolbar (Search & Dropdowns) */}
                     <div className='flex flex-col sm:flex-row flex-wrap items-center gap-3 bg-white/60 p-3 rounded-xl border border-slate-200 shadow-sm backdrop-blur-sm'>
                         
                         {/** Search bar */}
@@ -425,7 +444,7 @@ const Training = () => {
                             </select>
                         </div>
 
-                        {/* Grid/List View Toggle (Pushed to the right on desktop) */}
+                        {/* Grid/List View Toggle */}
                         <div className="sm:ml-auto flex items-center bg-white p-1 rounded-lg border border-slate-200 shadow-sm shrink-0 w-full sm:w-auto justify-center sm:justify-start mt-2 sm:mt-0">
                             <button
                                 onClick={() => setViewMode('grid')}
@@ -445,7 +464,7 @@ const Training = () => {
                     </div>
                 </div>
 
-                {/**Training category side scroll */}
+                {/** --- TRAINING CATEGORY SIDE SCROLL --- */}
                 <TrainingCategoryScroll 
                     activeCategory={activeCategory} 
                     onCategoryChange={setActiveCategory} 
@@ -561,7 +580,7 @@ const Training = () => {
                                                     )}
                                                 </div>
 
-                                                {/* --- MERGED ROW: Department + View Course Button --- */}
+                                                {/* ---  Department + View Course Button --- */}
                                                 <div className={`flex items-center justify-between mt-auto pt-4 ${viewMode === 'grid' ? "border-t border-slate-100 mt-4" : "mt-2 pt-2 border-t border-slate-100"}`}>
                                                     <span className="text-sm font-medium text-slate-600 truncate pr-2">{item.department}</span>
 
