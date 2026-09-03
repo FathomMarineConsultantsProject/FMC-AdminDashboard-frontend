@@ -1,32 +1,30 @@
 import { useState, useEffect } from 'react';
 import { X, Loader2 } from 'lucide-react';
 
-const ScenarioModal = ({ isOpen, onClose, mode, initialData, onSubmit, isSaving }) => {
+const ScenarioModal = ({ isOpen, onClose, mode, initialData, onSubmit, isSaving }: any) => {
     const [formData, setFormData] = useState(initialData);
 
     useEffect(() => {
-        // Convert the array of objectives to a comma-separated string for easy editing
         const formattedData = {
             ...initialData,
-            learning_objectives: Array.isArray(initialData.learning_objectives) 
+            learning_objectives: Array.isArray(initialData?.learning_objectives) 
                 ? initialData.learning_objectives.join(', ') 
-                : initialData.learning_objectives || ''
+                : initialData?.learning_objectives || ''
         };
         setFormData(formattedData);
     }, [initialData, isOpen]);
 
     if (!isOpen) return null;
 
-    const handleFormSubmit = (e) => {
+    const handleFormSubmit = (e: any) => {
         e.preventDefault();
         
-        // Convert the comma-separated string back to an array for the backend
         const submissionData = {
             ...formData,
             learning_objectives: formData.learning_objectives
                 .split(',')
-                .map(item => item.trim())
-                .filter(item => item.length > 0)
+                .map((item: any) => item.trim())
+                .filter((item: any) => item.length > 0)
         };
         
         onSubmit(submissionData);

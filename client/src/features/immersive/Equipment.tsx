@@ -1,25 +1,21 @@
 import { useState, useEffect } from 'react';
 import { Headset, Gamepad2, Monitor, Settings, Loader2, Plus } from 'lucide-react';
 import { getEquipment, updateEquipmentStatus, createEquipment, updateEquipmentDetails } from './api';
-
-
 import EquipmentModal from './helper/EquipmentModal';
 
-const Equipment = ({ currentUserRoleId = 4 }) => {
+const Equipment = ({ currentUserRoleId = 4 }: { currentUserRoleId?: number }) => {
     const isAdmin = currentUserRoleId === 1 || currentUserRoleId === 2;
 
-    const [equipmentList, setEquipmentList] = useState([]);
+    const [equipmentList, setEquipmentList] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const [error, setError] = useState<string | null>(null);
 
-    // Modal Control State
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [modalMode, setModalMode] = useState('add');
     const [isSaving, setIsSaving] = useState(false);
     
-    // The data we pass into the modal
     const defaultFormData = { id: null, title: '', model: '', type: 'VR Headset', location: '' };
-    const [activeFormData, setActiveFormData] = useState(defaultFormData);
+    const [activeFormData, setActiveFormData] = useState<any>(defaultFormData);
 
     useEffect(() => {
         fetchEquipmentData();
@@ -30,19 +26,19 @@ const Equipment = ({ currentUserRoleId = 4 }) => {
             setIsLoading(true);
             const data = await getEquipment();
             setEquipmentList(data.equipment);
-        } catch (err) {
+        } catch (err: any) {
             setError("Failed to load equipment data.");
         } finally {
             setIsLoading(false);
         }
     };
 
-    const handleStatusToggle = async (id, currentStatus) => {
+    const handleStatusToggle = async (id: any, currentStatus: any) => {
         const newStatus = currentStatus === 'available' ? 'booked' : 'available';
         try {
             await updateEquipmentStatus(id, newStatus);
             setEquipmentList(prev => prev.map(eq => eq.id === id ? { ...eq, status: newStatus } : eq));
-        } catch (err) {
+        } catch (err: any) {
             alert(err.message || "Failed to update equipment status"); 
         }
     };
@@ -53,7 +49,7 @@ const Equipment = ({ currentUserRoleId = 4 }) => {
         setIsModalOpen(true);
     };
 
-    const handleOpenEdit = (eq) => {
+    const handleOpenEdit = (eq: any) => {
         setModalMode('edit');
         setActiveFormData({
             id: eq.id,
@@ -65,8 +61,7 @@ const Equipment = ({ currentUserRoleId = 4 }) => {
         setIsModalOpen(true);
     };
 
-    
-    const handleSubmit = async (submittedData) => {
+    const handleSubmit = async (submittedData: any) => {
         setIsSaving(true);
         try {
             if (modalMode === 'add') {
@@ -82,14 +77,13 @@ const Equipment = ({ currentUserRoleId = 4 }) => {
                 );
             }
             setIsModalOpen(false);
-        } catch (err) {
+        } catch (err: any) {
             alert(err.message || `Failed to ${modalMode} equipment`);
         } finally {
             setIsSaving(false);
         }
     };
 
-    // UI Helpers
     const getEquipmentIcon = (type = '', title = '') => {
         const text = `${type} ${title}`.toLowerCase();
         if (text.includes('glove') || text.includes('haptic')) return <Gamepad2 className="w-5 h-5 text-slate-600" />;
@@ -97,7 +91,7 @@ const Equipment = ({ currentUserRoleId = 4 }) => {
         return <Headset className="w-5 h-5 text-slate-600" />;
     };
 
-    const getStatusStyles = (status) => {
+    const getStatusStyles = (status: string) => {
         switch(status) {
             case 'available': return 'bg-green-100 text-green-700';
             case 'booked': return 'bg-blue-100 text-blue-700';
@@ -164,7 +158,6 @@ const Equipment = ({ currentUserRoleId = 4 }) => {
                 ))}
             </div>
 
-            {/* Render the extracted Modal Component */}
             {isAdmin && (
                 <EquipmentModal 
                     isOpen={isModalOpen}

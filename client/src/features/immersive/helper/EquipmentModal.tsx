@@ -1,21 +1,18 @@
 import { useState, useEffect } from 'react';
 import { X, Loader2 } from 'lucide-react';
 
-const EquipmentModal = ({ isOpen, onClose, mode, initialData, onSubmit, isSaving }) => {
-    // Local state for the form inputs
+const EquipmentModal = ({ isOpen, onClose, mode, initialData, onSubmit, isSaving }: any) => {
     const [formData, setFormData] = useState(initialData);
 
-    // Update local state whenever the modal opens or initialData changes
     useEffect(() => {
         setFormData(initialData);
     }, [initialData, isOpen]);
 
-    // If modal is not open, don't render anything
     if (!isOpen) return null;
 
-    const handleFormSubmit = (e) => {
+    const handleFormSubmit = (e: any) => {
         e.preventDefault();
-        onSubmit(formData); // Pass the data back up to the parent
+        onSubmit(formData); 
     };
 
     return (

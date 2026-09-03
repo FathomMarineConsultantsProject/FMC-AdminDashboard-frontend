@@ -1,16 +1,15 @@
 import { useState, useEffect } from 'react';
 import { Flame, LifeBuoy, Waves, Navigation, Anchor, Play, Settings, Clock, Users, CloudRain, Moon, Sun, Plus, Loader2 } from 'lucide-react';
-import { getScenarios, createScenario, updateScenario } from './api'
+import { getScenarios, createScenario, updateScenario } from './api';
 import ScenarioModal from './helper/ScenarioModal';
 
-const VRScenarios = ({ currentUserRoleId = 4 }) => {
+const VRScenarios = ({ currentUserRoleId = 4 }: { currentUserRoleId?: number }) => {
     const isAdmin = currentUserRoleId === 1 || currentUserRoleId === 2;
 
-    const [scenarios, setScenarios] = useState([]);
+    const [scenarios, setScenarios] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const [error, setError] = useState<string | null>(null);
 
-    // Modal Control State
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [modalMode, setModalMode] = useState('add');
     const [isSaving, setIsSaving] = useState(false);
@@ -19,7 +18,7 @@ const VRScenarios = ({ currentUserRoleId = 4 }) => {
         id: null, title: '', description: '', difficulty: 'medium', 
         duration_minutes: 20, roles_count: 3, weather: 'Clear', time_of_day: 'Day', learning_objectives: '' 
     };
-    const [activeFormData, setActiveFormData] = useState(defaultFormData);
+    const [activeFormData, setActiveFormData] = useState<any>(defaultFormData);
 
     useEffect(() => {
         fetchData();
@@ -30,7 +29,7 @@ const VRScenarios = ({ currentUserRoleId = 4 }) => {
             setIsLoading(true);
             const data = await getScenarios();
             setScenarios(data.scenarios);
-        } catch (err) {
+        } catch (err: any) {
             setError("Failed to load scenarios.");
         } finally {
             setIsLoading(false);
@@ -43,13 +42,13 @@ const VRScenarios = ({ currentUserRoleId = 4 }) => {
         setIsModalOpen(true);
     };
 
-    const handleOpenEdit = (scenario) => {
+    const handleOpenEdit = (scenario: any) => {
         setModalMode('edit');
         setActiveFormData(scenario);
         setIsModalOpen(true);
     };
 
-    const handleSubmit = async (submittedData) => {
+    const handleSubmit = async (submittedData: any) => {
         setIsSaving(true);
         try {
             if (modalMode === 'add') {
@@ -60,14 +59,13 @@ const VRScenarios = ({ currentUserRoleId = 4 }) => {
                 setScenarios(prev => prev.map(s => s.id === submittedData.id ? { ...s, ...result.scenario } : s));
             }
             setIsModalOpen(false);
-        } catch (err) {
+        } catch (err: any) {
             alert(err.message || `Failed to ${modalMode} scenario`);
         } finally {
             setIsSaving(false);
         }
     };
 
-    // --- UI HELPERS ---
     const getScenarioTheme = (title = '') => {
         const t = title.toLowerCase();
         if (t.includes('fire')) return { icon: <Flame className="w-6 h-6 text-white" />, color: 'bg-red-500', border: 'border-red-500' };
@@ -81,7 +79,7 @@ const VRScenarios = ({ currentUserRoleId = 4 }) => {
         const d = difficulty.toLowerCase();
         if (d === 'easy') return 'bg-green-100 text-green-700';
         if (d === 'extreme') return 'bg-red-100 text-red-700';
-        return 'bg-orange-100 text-orange-700'; // medium/hard
+        return 'bg-orange-100 text-orange-700'; 
     };
 
     const getWeatherIcon = (weather = '') => {
@@ -111,7 +109,6 @@ const VRScenarios = ({ currentUserRoleId = 4 }) => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {scenarios.map((s) => {
                     const theme = getScenarioTheme(s.title);
-                    // Ensure learning objectives is an array
                     const objectives = Array.isArray(s.learning_objectives) ? s.learning_objectives : [];
 
                     return (
@@ -141,7 +138,7 @@ const VRScenarios = ({ currentUserRoleId = 4 }) => {
                             <div className="mb-6">
                                 <p className="text-sm font-semibold text-slate-900 mb-2">Learning Objectives:</p>
                                 <ul className="text-xs text-slate-500 space-y-1.5 list-disc list-inside ml-4">
-                                    {objectives.slice(0, 2).map((obj, i) => <li key={i} className="truncate">{obj}</li>)}
+                                    {objectives.slice(0, 2).map((obj: any, i: number) => <li key={i} className="truncate">{obj}</li>)}
                                     {objectives.length > 2 && (
                                         <li className="list-none text-slate-400 mt-1 italic">+{objectives.length - 2} more objectives</li>
                                     )}
