@@ -41,7 +41,7 @@ const CalendarSidebar: React.FC<CalendarSidebarProps> = ({
                 {/* Accordion Header */}
                 <div className="flex items-center justify-between px-3 py-2 cursor-pointer hover:bg-slate-100 rounded-md transition-colors">
                     <h3 className="text-[14px] font-medium text-[#3c4043]">Upcoming meetings</h3>
-                    <ChevronDown className="w-4 h-4 text-[#3c4043]" />
+                    
                 </div>
 
                 {/* List Content */}

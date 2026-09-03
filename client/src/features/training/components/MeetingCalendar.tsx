@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Calendar, dateFnsLocalizer } from 'react-big-calendar';
 import { format, parse, startOfWeek, getDay, addMonths, subMonths, addWeeks, subWeeks, addDays, subDays } from 'date-fns';
 import { enUS } from 'date-fns/locale/en-US'; 
-import { Clock, CalendarDays, Video, X, ChevronLeft, ChevronRight, Menu} from 'lucide-react';
+import { Clock, CalendarDays, Video, X, ChevronLeft, ChevronRight, ArrowLeft} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { fetchUserMeetingsHistory } from '../api';
@@ -103,7 +103,7 @@ const MeetingCalendar = () => {
                     {/* Left: Hamburger & Logo */}
                     <div className="flex items-center gap-2">
                         <button onClick={() => navigate(-1)} className="p-3 hover:bg-slate-100 rounded-full transition-colors text-[#5f6368]">
-                            <Menu className="w-6 h-6" />
+                            <ArrowLeft className="w-6 h-6" />
                         </button>
                         <div className="flex items-center gap-2 ml-1 cursor-pointer" onClick={() => navigate('/training')}>
                             <div className="w-10 h-10 rounded text-[#1a73e8] flex items-center justify-center bg-blue-50">
