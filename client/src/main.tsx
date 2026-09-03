@@ -40,7 +40,7 @@ import CompetencyMatrix from './pages/CompetencyMatrix.tsx';
 import IncidentDashboard from './features/incident/component/IncidentDashboard.tsx';
 import AIAssistant from './pages/AIAssistant.tsx';
 import MeetingCalendar from './features/training/components/MeetingCalendar.tsx';
-
+import ImmersiveTraining from './pages/ImmersiveTraining.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -65,7 +65,8 @@ createRoot(document.getElementById('root')!).render(
             <Route path='training/edit/:id' element={<EditCourse/>}/>
             <Route path='training/view/:id' element={<TrainingViewer/>}/>
             <Route path='training/calendar' element={<MeetingCalendar/>}/>
-
+            <Route path='immersive' element={<ImmersiveTraining/>}/>
+            
             <Route path='assessment' element={<Assessment/>}/>
             <Route path="/assessments/create" element={<CreateAssessment />} />
             <Route path="/assessments/edit/:assessment_id" element={<EditAssessment />} />
@@ -95,6 +96,7 @@ createRoot(document.getElementById('root')!).render(
             
             <Route path='analytics' element={<Analytics/>}/>
 
+            
             {/*Chat*/}
             <Route path='chat' element={<Chat/>}/>
             

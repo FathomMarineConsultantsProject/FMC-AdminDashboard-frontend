@@ -332,7 +332,8 @@ export const createUser = async (userData: any) => {
         // Clean up empty strings to null before sending to the backend
         const cleanedData = Object.fromEntries(
             Object.entries(userData).map(([key, value]) => [key, value === '' ? null : value])
-        );
+
+            );
 
         const response = await api.post('/users', cleanedData);
         return response.data;
