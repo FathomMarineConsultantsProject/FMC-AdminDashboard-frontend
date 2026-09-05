@@ -392,8 +392,6 @@ export const assignCourseToShips = async (courseId: string | number, shipIds: nu
     
     return response.json();
 };
-<<<<<<< HEAD
-=======
 
 export const generateCourseDescription = async (title: string) => {
     try {
@@ -414,4 +412,4 @@ export const generateCurriculumTOC = async (title: string, description?: string)
         throw new Error(error.response?.data?.error || "Failed to generate curriculum. Please try again.");
     }
 };
->>>>>>> dev
+
