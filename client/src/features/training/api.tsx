@@ -392,3 +392,23 @@ export const assignCourseToShips = async (courseId: string | number, shipIds: nu
     
     return response.json();
 };
+
+export const generateCourseDescription = async (title: string) => {
+    try {
+        const response = await api.post('/ai/generate-description', { title });
+        return response.data;
+    } catch (error: any) {
+        console.error("Error generating course description:", error);
+        throw new Error(error.response?.data?.error || "Failed to generate course description. Please try again.");
+    }
+};
+
+export const generateCurriculumTOC = async (title: string, description?: string) => {
+    try {
+        const response = await api.post('/ai/generate-toc', { title, description });
+        return response.data;
+    } catch (error: any) {
+        console.error("Error generating TOC:", error);
+        throw new Error(error.response?.data?.error || "Failed to generate curriculum. Please try again.");
+    }
+};
