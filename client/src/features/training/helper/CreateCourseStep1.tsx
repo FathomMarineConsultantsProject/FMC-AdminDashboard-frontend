@@ -1,11 +1,11 @@
 // src/features/training/components/CreateCourseStep1.tsx
 import React, { useState } from 'react';
-import { createTrainingOutline } from '../api';
+import { createTrainingOutline, generateCourseDescription, generateCurriculumTOC } from '../api';
 import { CreatedContent } from '../types';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import { GROUPED_SHIP_TYPES, GROUPED_SHIP_RANKS } from '../constants';
-
+import { Sparkles, Loader2 } from 'lucide-react'; 
 const departmentList = ["All Departments", "Navigation", "Deck", "Engine", "Galley", "Shore", "Safety", "Environment", "Human", "Cyber Security", "General Induction", "Catering Galley", "Cargo"];
 
 interface UIFileSlot {
@@ -23,43 +23,37 @@ interface UIModule {
 interface Props {
     onSuccess: (contents: CreatedContent[]) => void;
 }
+
 const quillModules = {
     toolbar: [
-        // 1. Headers & Fonts
         [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
         [{ 'font': [] }],
         [{ 'size': ['small', false, 'large', 'huge'] }],
-
-        // 2. Text Styling
         ['bold', 'italic', 'underline', 'strike'],
         [{ 'color': [] }, { 'background': [] }],
         [{ 'script': 'sub' }, { 'script': 'super' }],
-
-        // 3. Paragraph Formatting
         [{ 'align': [] }],
         [{ 'list': 'ordered' }, { 'list': 'bullet' }],
         [{ 'indent': '-1' }, { 'indent': '+1' }],
-
-        // 4. Clear Formatting
         ['clean']
     ]
 };
+
 const getWordCount = (html: string) => {
     if (!html) return 0;
-
-    // 1. Replace HTML non-breaking spaces with standard spaces
     let text = html.replace(/&nbsp;/g, ' ');
-
-    // 2. Strip all HTML tags
     text = text.replace(/<[^>]*>?/gm, '');
-
-    // 3. Trim and count
     text = text.trim();
     return text ? text.split(/\s+/).filter(w => w.length > 0).length : 0;
 };
 
 const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
     const [isSubmitting, setIsSubmitting] = useState(false);
+    
+    // AI Loading States
+    const [isGeneratingDesc, setIsGeneratingDesc] = useState(false);
+    const [isGeneratingTOC, setIsGeneratingTOC] = useState(false);
+
     const [courseData, setCourseData] = useState({
         title: '',
         description: '',
@@ -70,15 +64,82 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
         shipTypes: [] as string[]
     });
 
-    // Initialize with new empty title/description fields
     const [modules, setModules] = useState<UIModule[]>([
         { moduleTitle: '', slots: [{ contentType: 'video_file', slotTitle: '', slotDescription: '', url: '' }] }
     ]);
 
     const isCustomDepartment = courseData.department === 'Other';
-    //Real time word count tracking
     const wordCount = getWordCount(courseData.description);
     const isOverWordLimit = wordCount > 250;
+
+    // ---  AI GENERATION HANDLERS ---
+    
+    const handleGenerateDescription = async () => {
+        if (!courseData.title) {
+            alert("Please enter a Course Title first.");
+            return;
+        }
+        
+        setIsGeneratingDesc(true);
+        try {
+            const data = await generateCourseDescription(courseData.title);
+            
+            // Format the JSON response into HTML for the ReactQuill editor
+            let htmlDesc = `<p>${data.short_description || data.description || ''}</p>`;
+            
+            if (data.key_highlights && data.key_highlights.length > 0) {
+                htmlDesc += `<br/><p><strong>Key Highlights:</strong></p><ul>`;
+                data.key_highlights.forEach((h: string) => htmlDesc += `<li>${h}</li>`);
+                htmlDesc += `</ul>`;
+            }
+            
+            if (data.what_you_will_learn && data.what_you_will_learn.length > 0) {
+                htmlDesc += `<br/><p><strong>What you will learn:</strong></p><ul>`;
+                data.what_you_will_learn.forEach((w: any) => htmlDesc += `<li><strong>${w.title}</strong>: ${w.details}</li>`);
+                htmlDesc += `</ul>`;
+            }
+            
+            setCourseData(prev => ({ ...prev, description: htmlDesc }));
+        } catch (error: any) {
+            alert(error.message || "Failed to generate description");
+        } finally {
+            setIsGeneratingDesc(false);
+        }
+    };
+
+    const handleGenerateTOC = async () => {
+        if (!courseData.title) {
+            alert("Please enter a Course Title first.");
+            return;
+        }
+
+        setIsGeneratingTOC(true);
+        try {
+            // Pass description as context if available (strip HTML tags first for clean context)
+            const cleanDescContext = courseData.description ? courseData.description.replace(/<[^>]*>?/gm, '') : undefined;
+            const data = await generateCurriculumTOC(courseData.title, cleanDescContext);
+            
+            if (data.chapters && data.chapters.length > 0) {
+                // Map the AI chapters to our UIModule state format
+                const aiModules: UIModule[] = data.chapters.map((chap: any) => ({
+                    moduleTitle: chap.chapter_title,
+                    slots: chap.items.map((item: any) => ({
+                        contentType: 'video_file', // Default to video for new slots
+                        slotTitle: item.content_title,
+                        slotDescription: 'Auto-generated topic',
+                        url: ''
+                    }))
+                }));
+                setModules(aiModules);
+            }
+        } catch (error: any) {
+            alert(error.message || "Failed to generate curriculum");
+        } finally {
+            setIsGeneratingTOC(false);
+        }
+    };
+
+    // --- STANDARD HANDLERS ---
 
     const toggleRank = (rank: string) => {
         setCourseData(prev => ({
@@ -95,10 +156,8 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
             let newRanks = [...prev.ranks];
 
             if (allSelected) {
-                // Deselect all in this category
                 newRanks = newRanks.filter(r => !ranksInCategory.includes(r));
             } else {
-                // Select all in this category (avoiding duplicates)
                 ranksInCategory.forEach(r => {
                     if (!newRanks.includes(r)) newRanks.push(r);
                 });
@@ -106,6 +165,7 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
             return { ...prev, ranks: newRanks };
         });
     };
+    
     const toggleShipType = (ship: string) => {
         setCourseData(prev => ({
             ...prev,
@@ -114,16 +174,15 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
                 [...prev.shipTypes, ship]
         }))
     }
+    
     const toggleShipTypeCategory = (typesInCategory: string[]) => {
         setCourseData(prev => {
             const allSelected = typesInCategory.every(t => prev.shipTypes.includes(t));
             let newTypes = [...prev.shipTypes];
 
             if (allSelected) {
-                // Deselect all in this category
                 newTypes = newTypes.filter(t => !typesInCategory.includes(t));
             } else {
-                // Select all in this category (avoiding duplicates)
                 typesInCategory.forEach(t => {
                     if (!newTypes.includes(t)) newTypes.push(t);
                 });
@@ -131,6 +190,7 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
             return { ...prev, shipTypes: newTypes };
         });
     };
+    
     const addModule = () => {
         setModules([...modules, { moduleTitle: '', slots: [{ contentType: 'video_file', slotTitle: '', slotDescription: '', url: '' }] }]);
     };
@@ -172,7 +232,6 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
         try {
             let sortCounter = 1;
 
-            // Flatten modules and apply the "[Module Name] - [Slot Title]" formatting
             const flatContents = modules.flatMap(mod =>
                 mod.slots.map(slot => {
                     const isUrl = slot.contentType === 'youtube';
@@ -230,7 +289,19 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
 
                 <div>
                     <label className="flex justify-between items-end mb-1">
-                        <span className="text-sm font-bold text-slate-700">Overall Description</span>
+                        <div className="flex items-center gap-3">
+                            <span className="text-sm font-bold text-slate-700">Overall Description</span>
+                            {/*  AI Generate Description Button */}
+                            <button 
+                                type="button" 
+                                onClick={handleGenerateDescription}
+                                disabled={isGeneratingDesc || !courseData.title}
+                                className="flex items-center gap-1.5 bg-purple-50 text-purple-700 border border-purple-200 px-2.5 py-1 rounded text-xs font-semibold hover:bg-purple-100 transition-colors disabled:opacity-50"
+                            >
+                                {isGeneratingDesc ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                                {isGeneratingDesc ? 'Generating...' : 'Auto-Generate'}
+                            </button>
+                        </div>
                         <span className={`text-xs font-semibold ${isOverWordLimit ? 'text-red-600' : 'text-slate-500'}`}>
                             {wordCount} / 250 words
                         </span>
@@ -290,23 +361,18 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
                         <span className="text-sm font-bold text-slate-700">Target Ranks</span>
                         <span className="text-xs text-slate-500">{courseData.ranks.length} selected</span>
                     </label>
-
-                    {/* Increased max-height slightly to accommodate the groups better */}
                     <div className="border border-slate-300 rounded-lg p-4 h-80 overflow-y-auto bg-slate-50 shadow-inner custom-scrollbar space-y-4">
                         {Object.entries(GROUPED_SHIP_RANKS).map(([category, ranksInCategory]) => {
-                            // Determine state of the parent checkbox
                             const allSelected = ranksInCategory.every(r => courseData.ranks.includes(r));
                             const someSelected = ranksInCategory.some(r => courseData.ranks.includes(r));
 
                             return (
                                 <div key={category} className="space-y-2">
-                                    {/* Parent Category Checkbox */}
                                     <label className="flex items-center gap-2 cursor-pointer group">
                                         <input
                                             type="checkbox"
                                             className="w-4 h-4 text-blue-700 rounded border-gray-400 focus:ring-blue-500 cursor-pointer"
                                             checked={allSelected}
-                                            // React trick: Uses a ref to show the visual "indeterminate" dash if only some are selected
                                             ref={(el: HTMLInputElement | null) => {
                                                 if (el) el.indeterminate = someSelected && !allSelected;
                                             }}
@@ -316,8 +382,6 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
                                             {category}
                                         </span>
                                     </label>
-
-                                    {/* Child Ranks */}
                                     <div className="ml-6 space-y-2 border-l-2 border-slate-200 pl-3">
                                         {ranksInCategory.map(rank => (
                                             <label key={rank} className="flex items-start gap-2 cursor-pointer group">
@@ -353,7 +417,6 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
 
                             return (
                                 <div key={category} className="space-y-2">
-                                    {/* Parent Category Checkbox */}
                                     <label className="flex items-center gap-2 cursor-pointer group">
                                         <input
                                             type="checkbox"
@@ -368,8 +431,6 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
                                             {category}
                                         </span>
                                     </label>
-
-                                    {/* Child Ship Types */}
                                     <div className="ml-6 space-y-2 border-l-2 border-slate-200 pl-3">
                                         {typeArray.map(ship => (
                                             <label key={ship} className="flex items-start gap-2 cursor-pointer group">
@@ -394,7 +455,25 @@ const CreateCourseStep1: React.FC<Props> = ({ onSuccess }) => {
             </div>
 
             {/* 2. NESTED MODULES BUILDER */}
-            <div className="space-y-6">
+            <div className="space-y-6 pt-4">
+                
+                {/*  AI Generate Curriculum Button Header */}
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end mb-4 border-b border-slate-200 pb-2">
+                    <div>
+                        <h2 className="font-bold text-lg text-slate-800">Course Curriculum (Modules)</h2>
+                        <p className="text-xs text-slate-500 mt-1">Build your structure manually or let AI generate it based on the course title.</p>
+                    </div>
+                    <button 
+                        type="button" 
+                        onClick={handleGenerateTOC}
+                        disabled={isGeneratingTOC || !courseData.title}
+                        className="mt-3 sm:mt-0 flex items-center gap-2 bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-purple-700 transition-colors shadow-sm disabled:opacity-50"
+                    >
+                        {isGeneratingTOC ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                        {isGeneratingTOC ? 'Generating Outline...' : 'Auto-Generate Curriculum'}
+                    </button>
+                </div>
+
                 {modules.map((mod, modIdx) => (
                     <div key={modIdx} className="p-6 border-2 border-slate-200 rounded-2xl bg-slate-50 space-y-5 relative shadow-sm">
 
