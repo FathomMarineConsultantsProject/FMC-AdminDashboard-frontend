@@ -82,6 +82,7 @@ const VRScenarios = ({ currentUserRoleId = 4 }: { currentUserRoleId?: number }) 
         return 'bg-orange-100 text-orange-700'; 
     };
 
+    
     const getWeatherIcon = (weather = '') => {
         const w = weather.toLowerCase();
         if (w.includes('storm') || w.includes('rain') || w.includes('fog')) return <CloudRain className="w-4 h-4" />;
