@@ -378,16 +378,15 @@ const CrewLogs = () => {
                                             <td className='px-6 py-4 text-sm'>
 
                                                 <span
-                                                    className={`px-2 py-1 rounded text-xs font-bold uppercase ${
-                                                        log.source === 'unity'
-                                                            ? 'bg-purple-50 text-purple-600'
-                                                            : log.activity_type === 'login'
-                                                                ? 'bg-blue-50 text-blue-600'
-                                                                : 'bg-teal-50 text-teal-600'
-                                                    }`}
+                                                    className={`px-2 py-1 rounded text-xs font-bold uppercase ${log.source === 'unity'
+                                                        ? 'bg-purple-50 text-purple-600'
+                                                        : log.activity_type === 'login'
+                                                            ? 'bg-blue-50 text-blue-600'
+                                                            : 'bg-teal-50 text-teal-600'
+                                                        }`}
                                                 >
                                                     {log.source === 'unity'
-                                                        ? 'Unity'
+                                                        ? (log.course?.course_name || 'N/A')
                                                         : log.activity_type
                                                     }
                                                 </span>
@@ -398,7 +397,6 @@ const CrewLogs = () => {
 
                                                 {log.source === 'unity'
                                                     ? (
-                                                        log.course?.course_name ||
                                                         log.course?.unity_course_code ||
                                                         'N/A'
                                                     )
