@@ -69,3 +69,46 @@ export const DEPARTMENT_COLUMNS = [
     { prefix: 'catering_galley', label: 'Catering & Galley' },
     { prefix: 'cargo', label: 'Cargo' }
 ];
+
+
+
+
+export interface DashboardData {
+    total_seafarers: number;
+    ready: { count: number; percentage: number };
+    conditionally_ready: { count: number };
+    not_ready: { count: number };
+    competency_gaps: { domain: string; score: number }[];
+}
+
+export interface VesselReadiness {
+    ship_id: number;
+    vessel: string;
+    crew: number;
+    readiness: string | number;
+}
+
+export interface UserClearance {
+    user_id: number;
+    name: string;
+    rank: string;
+    vessel: string;
+    clearance_status: string;
+    compliance_score: number;
+    hard_stop_applied: boolean;
+}
+
+export interface SeafarerListItem {
+    user_id: number;
+    name: string;
+    rank: string;
+    vessel: string;
+    compliance_score: number;
+    calculated_status: string;
+}
+
+// Reusable filter interface for admin/dashboard routes
+export interface AdminFilters {
+    company_id?: string;
+    ship_id?: number | string;
+}
