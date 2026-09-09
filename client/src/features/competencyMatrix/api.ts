@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import api from '../../../config/axios';
+import api from '@/config/axios';
 import { 
     MatrixRow, 
     DashboardData, 
@@ -7,7 +7,7 @@ import {
     UserClearance, 
     SeafarerListItem, 
     AdminFilters 
-} from '../types';
+} from './types';
 
 // ==============================================================================
 // 1. GET LOGGED IN USER MATRIX (Role 4)

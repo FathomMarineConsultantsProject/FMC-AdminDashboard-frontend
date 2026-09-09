@@ -71,15 +71,7 @@ export const DEPARTMENT_COLUMNS = [
 ];
 
 
-export interface MatrixRow {
-    user_id: number;
-    company_id: string;
-    ship_id: number;
-    readiness_score: string | number;
-    name: string;
-    rank: string;
-    // ... include your other total_assigned / total_completed fields here
-}
+
 
 export interface DashboardData {
     total_seafarers: number;
