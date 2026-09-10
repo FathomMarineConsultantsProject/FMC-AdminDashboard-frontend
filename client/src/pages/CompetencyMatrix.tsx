@@ -1,13 +1,17 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useMatrixData } from '../features/competencyMatrix/hooks/useMatrixData';
 import MatrixTable from '../features/competencyMatrix/MatrixTable';
-// Make sure to export DEPARTMENT_COLUMNS from your types file so we can import it here
+import DashboardTab from '../features/competencyMatrix/Dashboard';
+import ReadinessTab from '../features/competencyMatrix/Readiness';
 import { MatrixFilters, DEPARTMENT_COLUMNS } from '@/features/competencyMatrix/types';
 import { getDecodedToken } from '@/config/auth';
 import { fetchShipOptions } from '@/features/crew/api';
 import { Ships } from '@/types/ship';
 
 const CompetencyMatrix: React.FC = () => {
+    // 1. State for Tabs
+    const [activeTab, setActiveTab] = useState<'dashboard' | 'matrix' | 'readiness'>('dashboard');
+
     const [filters, setFilters] = useState<MatrixFilters>(() => {
         const user = getDecodedToken();
         return {
@@ -20,16 +24,12 @@ const CompetencyMatrix: React.FC = () => {
     });
     
     const [shipsList, setShipsList] = useState<Ships[]>([]);
-
-    // Determine role 
     const isSuperAdmin = filters.role_id === 1; 
 
-    // INITIAL LOAD: Fetch ships when the component mounts
+    // INITIAL LOAD: Fetch ships
     useEffect(() => {
         const loadInitialShips = async () => {
             try {
-                // If Super Admin, fetch all ships (pass undefined or no company ID)
-                // If Standard Admin, fetch only their company's ships
                 const targetCompanyId = isSuperAdmin ? undefined : filters.company_id;
                 const shipRes = await fetchShipOptions(targetCompanyId);
                 setShipsList(shipRes);
@@ -37,16 +37,13 @@ const CompetencyMatrix: React.FC = () => {
                 console.error("Failed to load initial ships:", error);
             }
         };
-
         loadInitialShips();
     }, [isSuperAdmin, filters.company_id]);
 
     // DYNAMIC LOAD: If a Super Admin changes the Company filter
     useEffect(() => {
         const updateShipsForSelectedCompany = async () => {
-            // Stop immediately if they are not a Super Admin
             if (!isSuperAdmin) return;
-
             try {
                 const targetId = filters.company_id === "All Companies" ? undefined : filters.company_id;
                 const updatedShips = await fetchShipOptions(targetId);
@@ -55,21 +52,23 @@ const CompetencyMatrix: React.FC = () => {
                 console.error("Dynamic Ship Fetch Error", err);
             }
         };
-
         updateShipsForSelectedCompany();
     }, [filters.company_id, isSuperAdmin]);
 
+    // Fetch data for the Matrix tab
     const { data, loading } = useMatrixData(filters);
 
     return (
         <div className="p-6 bg-gray-50 min-h-screen">
-            <div className="flex justify-between items-center mb-6">
+            {/* Header & Filters */}
+            <div className="flex flex-col md:flex-row md:justify-between md:items-end mb-6 gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900">Competency Matrix</h1>
-                    <p className="text-sm text-gray-500">Cross-reference seafarers against required competencies</p>
+                    <h1 className="text-2xl font-bold text-gray-900">Competency & Readiness</h1>
+                    <p className="text-sm text-gray-500 mt-1">Monitor fleet compliance and seafarer readiness</p>
                 </div>
 
-                <div className="flex space-x-4">
+                <div className="flex flex-wrap space-x-4">
+                    {/* Ship Filter: Applies to ALL tabs */}
                     {filters.role_id != null && filters.role_id <= 2 && (
                         <select
                             className="border border-gray-300 rounded-md p-2 text-sm bg-white"
@@ -85,30 +84,95 @@ const CompetencyMatrix: React.FC = () => {
                         </select>
                     )}
 
-                    <select
-                        className="border border-gray-300 rounded-md p-2 text-sm bg-white"
-                        value={filters.department}
-                        onChange={(e) => setFilters(prev => ({ ...prev, department: e.target.value }))}
-                    >
-                        <option value="">All Departments</option>
-                        {/* Map directly over our single source of truth for departments */}
-                        {DEPARTMENT_COLUMNS.map((col) => (
-                            <option key={col.prefix} value={col.label}>
-                                {col.label}
-                            </option>
-                        ))}
-                    </select>
+                    {/* Department Filter: Only visible on Matrix tab */}
+                    {activeTab === 'matrix' && (
+                        <select
+                            className="border border-gray-300 rounded-md p-2 text-sm bg-white animate-fade-in"
+                            value={filters.department}
+                            onChange={(e) => setFilters(prev => ({ ...prev, department: e.target.value }))}
+                        >
+                            <option value="">All Departments</option>
+                            {DEPARTMENT_COLUMNS.map((col) => (
+                                <option key={col.prefix} value={col.label}>
+                                    {col.label}
+                                </option>
+                            ))}
+                        </select>
+                    )}
                 </div>
             </div>
 
-            {loading ? (
-                <div className="text-center py-10">Loading matrix...</div>
-            ) : (
-                <MatrixTable 
-                    data={data} 
-                    selectedDepartment={filters.department} 
-                />
-            )}
+            {/* 2. Tab Navigation Bar */}
+            <div className="border-b border-gray-200 mb-6">
+                <nav className="-mb-px flex space-x-8">
+                    <button
+                        onClick={() => setActiveTab('dashboard')}
+                        className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                            activeTab === 'dashboard'
+                                ? 'border-[#1C9290] text-[#1C9290]'
+                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                        }`}
+                    >
+                        Executive Dashboard
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('matrix')}
+                        className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                            activeTab === 'matrix'
+                                ? 'border-[#1C9290] text-[#1C9290]'
+                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                        }`}
+                    >
+                        Competency Matrix
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('readiness')}
+                        className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                            activeTab === 'readiness'
+                                ? 'border-[#1C9290] text-[#1C9290]'
+                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                        }`}
+                    >
+                        User Readiness
+                    </button>
+                </nav>
+            </div>
+
+            {/* 3. Tab Content Areas */}
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 min-h-[400px]">
+                
+                {/* --- TAB 1: DASHBOARD --- */}
+                {activeTab === 'dashboard' && (
+                    <div className="animate-fade-in">
+                        <DashboardTab filters={filters} />
+                    </div>
+                )}
+
+                {/* --- TAB 2: COMPETENCY MATRIX --- */}
+                {activeTab === 'matrix' && (
+                    <div className="animate-fade-in -mx-6 -my-6">
+                        {loading ? (
+                            <div className="text-center py-20 text-slate-500 flex flex-col items-center">
+                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#1C9290] mb-4"></div>
+                                Loading matrix...
+                            </div>
+                        ) : (
+                            <MatrixTable 
+                                data={data} 
+                                selectedDepartment={filters.department} 
+                            />
+                        )}
+                    </div>
+                )}
+
+                {/* --- TAB 3: USER READINESS --- */}
+                {activeTab === 'readiness' && (
+                    <div className="animate-fade-in">
+                        <ReadinessTab filters={filters} />
+                    </div>
+                )}
+
+            </div>
         </div>
     );
 };
