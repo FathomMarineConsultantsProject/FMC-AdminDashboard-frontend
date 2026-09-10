@@ -84,7 +84,7 @@ const Dashboard: React.FC<DashboardTabProps> = ({ filters }) => {
                                     <XAxis type="number" domain={[0, 100]} />
                                     <YAxis dataKey="vessel" type="category" width={120} tick={{ fontSize: 12 }} />
                                     <Tooltip 
-                                        formatter={(value: number) => [`${value}%`, 'Readiness Score']}
+                                        formatter={(value: any) => [`${value}%`, 'Readiness Score']}
                                         cursor={{ fill: '#f1f5f9' }}
                                     />
                                     <Bar dataKey="readiness" fill="#1C9290" radius={[0, 4, 4, 0]} barSize={20} />
@@ -117,7 +117,7 @@ const Dashboard: React.FC<DashboardTabProps> = ({ filters }) => {
                                         fill="#1C9290" 
                                         fillOpacity={0.5} 
                                     />
-                                    <Tooltip formatter={(value: number) => [`${value}%`, 'Completion']} />
+                                    <Tooltip formatter={(value: any) => [`${value}%`, 'Completion']} />
                                 </RadarChart>
                             </ResponsiveContainer>
                         ) : (
