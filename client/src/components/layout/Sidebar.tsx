@@ -15,11 +15,40 @@ const Sidebar: React.FC = () => {
   const location = useLocation();
 
   const user = localStorage.getItem("username");
+
+  // =========================================================
+  // ROLE
+  // =========================================================
+
+  const roleId = Number(localStorage.getItem("role_id"));
+  const role = localStorage.getItem("role");
+  const userRole = localStorage.getItem("user_role");
+
+  const isSuperAdmin =
+    roleId === 1 ||
+    role === "super_admin" ||
+    role === "superadmin" ||
+    userRole === "super_admin" ||
+    userRole === "superadmin";
+
+  const isAdmin =
+    roleId === 2 ||
+    role === "admin" ||
+    role === "company_admin" ||
+    userRole === "admin" ||
+    userRole === "company_admin";
+
+  const canViewReports = isSuperAdmin || isAdmin;
+
+  // =========================================================
+  // SUPPORT
+  // =========================================================
+
   const SUPPORT_EMAIL = "contact@fathommarineconsultants.com";
 
-  // --- 1. Enhanced Email Template for Bug Reporting ---
+  // Enhanced Email Template for Bug Reporting
   const emailSubject = "Support Request: [Brief Description Here]";
-  
+
   // Using encodeURIComponent safely handles new lines and special characters
   const emailBody = `Please fill out the details below to help us resolve your issue quickly.
 
@@ -40,10 +69,14 @@ User: ${user || "Guest"}
 Time: ${new Date().toLocaleString()}
 Sent from Fathom Marine Dashboard`;
 
-  // --- 2. Construct the Dynamic Mailto Link ---
+  // Construct Dynamic Mailto Link
   const mailtoLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
     emailSubject
   )}&body=${encodeURIComponent(emailBody)}`;
+
+  // =========================================================
+  // THEME
+  // =========================================================
 
   const theme = {
     // Sidebar background
@@ -56,25 +89,34 @@ Sent from Fathom Marine Dashboard`;
     activeLeftBar: "#3B82F6",
 
     // Text + icons
-    text: "#111827", // slate-900
+    text: "#111827",
     textActive: "#111827",
-    icon: "#64748B", // slate-500
+    icon: "#64748B",
 
     // Hover
-    hoverBg: "#F3F4F6", // slate-100
-    divider: "#E5E7EB", // slate-200
+    hoverBg: "#F3F4F6",
+    divider: "#E5E7EB",
 
     // Toggle button
     toggleBg: "#FFFFFF",
     toggleBorder: "#E5E7EB",
   };
 
+  // =========================================================
+  // MAIN MENUS
+  // =========================================================
+
   const mainMenus: MenuItem[] = [
     {
       title: "Dashboard",
       route: "dashboard",
       icon: (
-        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg
+          className="w-5 h-5 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -84,31 +126,72 @@ Sent from Fathom Marine Dashboard`;
         </svg>
       ),
     },
+
     {
       title: "Trainings",
-      route: "training", 
+      route: "training",
       icon: (
-        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5" />
+        <svg
+          className="w-5 h-5 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.8}
+            d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5"
+          />
         </svg>
       ),
     },
+
     {
       title: "Immersive",
       route: "immersive",
       icon: (
-        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
-          <polyline strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} points="3.27 6.96 12 12.01 20.73 6.96" />
-          <line strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} x1="12" y1="22.08" x2="12" y2="12" />
+        <svg
+          className="w-5 h-5 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.8}
+            d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"
+          />
+          <polyline
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.8}
+            points="3.27 6.96 12 12.01 20.73 6.96"
+          />
+          <line
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.8}
+            x1="12"
+            y1="22.08"
+            x2="12"
+            y2="12"
+          />
         </svg>
       ),
     },
+
     {
       title: "Incidents",
       route: "incidents",
       icon: (
-        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg
+          className="w-5 h-5 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -118,11 +201,17 @@ Sent from Fathom Marine Dashboard`;
         </svg>
       ),
     },
+
     {
       title: "Assessment",
       route: "assessment",
       icon: (
-        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg
+          className="w-5 h-5 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -132,11 +221,17 @@ Sent from Fathom Marine Dashboard`;
         </svg>
       ),
     },
+
     {
       title: "Certificates",
       route: "certificates",
       icon: (
-        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg
+          className="w-5 h-5 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -146,15 +241,23 @@ Sent from Fathom Marine Dashboard`;
         </svg>
       ),
     },
-    
   ];
+
+  // =========================================================
+  // MANAGEMENT MENUS
+  // =========================================================
 
   const managementMenus: MenuItem[] = [
     {
       title: "Crew Management",
       route: "crew",
       icon: (
-        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg
+          className="w-5 h-5 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -164,11 +267,17 @@ Sent from Fathom Marine Dashboard`;
         </svg>
       ),
     },
+
     {
       title: "Companies & Ships",
       route: "ships",
       icon: (
-        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg
+          className="w-5 h-5 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
           {/* Waves */}
           <path
             strokeLinecap="round"
@@ -176,6 +285,7 @@ Sent from Fathom Marine Dashboard`;
             strokeWidth={1.8}
             d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 3.25-2 6-2s3.5 2 6 2c1.3 0 1.9-.5 2.5-1"
           />
+
           {/* Ship Hull */}
           <path
             strokeLinecap="round"
@@ -183,6 +293,7 @@ Sent from Fathom Marine Dashboard`;
             strokeWidth={1.8}
             d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76"
           />
+
           {/* Ship Cabin */}
           <path
             strokeLinecap="round"
@@ -190,6 +301,7 @@ Sent from Fathom Marine Dashboard`;
             strokeWidth={1.8}
             d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"
           />
+
           {/* Masts / Smokestacks */}
           <path
             strokeLinecap="round"
@@ -200,11 +312,17 @@ Sent from Fathom Marine Dashboard`;
         </svg>
       ),
     },
+
     {
       title: "Competency Matrix",
       route: "competency-matrix",
       icon: (
-        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg
+          className="w-5 h-5 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -214,11 +332,51 @@ Sent from Fathom Marine Dashboard`;
         </svg>
       ),
     },
+
+    // =========================================================
+    // REPORT
+    // Visible to Super Admin + Admin
+    // Placed ABOVE Analytics
+    // =========================================================
+
+    ...(canViewReports
+      ? [
+          {
+            title: "Report",
+            route: "training-dashboard",
+            icon: (
+              <svg
+                className="w-5 h-5 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.8}
+                  d="M9 17v-6m3 6V7m3 10v-3m4 7H5a2 2 0 01-2-2V5a2 2 0 012-2h14a2 2 0 012 2v14a2 2 0 01-2 2z"
+                />
+              </svg>
+            ),
+          },
+        ]
+      : []),
+
+    // =========================================================
+    // ANALYTICS
+    // =========================================================
+
     {
       title: "Analytics",
       route: "analytics",
       icon: (
-        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg
+          className="w-5 h-5 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -228,26 +386,43 @@ Sent from Fathom Marine Dashboard`;
         </svg>
       ),
     },
+
     {
       title: "Team Chat",
       route: "chat",
       icon: (
-        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg
+          className="w-5 h-5 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth={1.8}
-            d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+            d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"
           />
         </svg>
       ),
     },
+
     {
       title: "AI Assistant",
       route: "ai-assistant",
       icon: (
-        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
+        <svg
+          className="w-5 h-5 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.8}
+            d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 001.423-1.423z"
+          />
         </svg>
       ),
       badge: (
@@ -258,14 +433,22 @@ Sent from Fathom Marine Dashboard`;
     },
   ];
 
+  // =========================================================
+  // SUPPORT MENU
+  // =========================================================
+
   const supportMenus: MenuItem[] = [
     {
       title: "Contact Support",
-      // --- 3. Use the dynamic link ---
       route: mailtoLink,
       isExternal: true,
       icon: (
-        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg
+          className="w-5 h-5 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -277,13 +460,29 @@ Sent from Fathom Marine Dashboard`;
     },
   ];
 
-  const isActive = (route: string) => location.pathname.startsWith(`/${route}`);
+  // =========================================================
+  // ACTIVE ROUTE
+  // =========================================================
+
+  const isActive = (route: string) =>
+    location.pathname.startsWith(`/${route}`);
+
+  // =========================================================
+  // SIGN OUT
+  // =========================================================
 
   const handleSignOut = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("refreshToken");
-    navigate("/login", { replace: true });
+
+    navigate("/login", {
+      replace: true,
+    });
   };
+
+  // =========================================================
+  // ACTIVE STYLES
+  // =========================================================
 
   const activeStyle: React.CSSProperties = {
     background: `linear-gradient(90deg, ${theme.activeStart} 0%, ${theme.activeEnd} 100%)`,
@@ -305,6 +504,10 @@ Sent from Fathom Marine Dashboard`;
   const itemBaseClass =
     "flex items-center gap-x-3 px-4 py-3 text-[15px] font-semibold rounded-lg cursor-pointer w-full text-left transition-colors duration-150 group relative overflow-hidden whitespace-nowrap";
 
+  // =========================================================
+  // UI
+  // =========================================================
+
   return (
     <div
       className={`${
@@ -315,22 +518,34 @@ Sent from Fathom Marine Dashboard`;
         borderRight: `1px solid ${theme.divider}`,
       }}
     >
-      {/* STICKY TOP TOGGLE */}
+      {/* =====================================================
+          STICKY TOP TOGGLE
+      ====================================================== */}
+
       <div
         className={`flex items-center p-3 sticky top-0 z-10 ${
           open ? "justify-end" : "justify-center"
         }`}
-        style={{ background: theme.top, borderBottom: `1px solid ${theme.divider}` }}
+        style={{
+          background: theme.top,
+          borderBottom: `1px solid ${theme.divider}`,
+        }}
       >
         <button
           onClick={() => setOpen(!open)}
-          className={`p-2 rounded-lg cursor-pointer transition-colors ${!open && "rotate-180"}`}
+          className={`p-2 rounded-lg cursor-pointer transition-colors ${
+            !open && "rotate-180"
+          }`}
           style={{
             backgroundColor: theme.toggleBg,
             border: `1px solid ${theme.toggleBorder}`,
           }}
-          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = theme.hoverBg)}
-          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = theme.toggleBg)}
+          onMouseEnter={(e) =>
+            (e.currentTarget.style.backgroundColor = theme.hoverBg)
+          }
+          onMouseLeave={(e) =>
+            (e.currentTarget.style.backgroundColor = theme.toggleBg)
+          }
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -341,17 +556,29 @@ Sent from Fathom Marine Dashboard`;
             className="w-5 h-5"
             style={{ color: "#111827" }}
           >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M15.75 19.5L8.25 12l7.5-7.5"
+            />
           </svg>
         </button>
       </div>
 
-      {/* SCROLLABLE MENU */}
+      {/* =====================================================
+          SCROLLABLE MENU
+      ====================================================== */}
+
       <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar px-3 py-4">
-        {/* Main Header */}
+        {/* ===================================================
+            MAIN HEADER
+        ==================================================== */}
+
         <div
           className={`transition-all duration-300 overflow-hidden ${
-            !open ? "h-0 opacity-0" : "h-auto opacity-100"
+            !open
+              ? "h-0 opacity-0"
+              : "h-auto opacity-100"
           }`}
         >
           <h1
@@ -362,36 +589,67 @@ Sent from Fathom Marine Dashboard`;
           </h1>
         </div>
 
+        {/* ===================================================
+            MAIN MENUS
+        ==================================================== */}
+
         <ul className="space-y-1.5">
           {mainMenus.map((menu, index) => {
             const active = isActive(menu.route);
+
             return (
               <li key={index}>
                 <button
                   className={itemBaseClass}
-                  style={active ? activeStyle : { color: theme.text }}
-                  onClick={() => navigate(`/${menu.route}`)}
+                  style={
+                    active
+                      ? activeStyle
+                      : { color: theme.text }
+                  }
+                  onClick={() =>
+                    navigate(`/${menu.route}`)
+                  }
                   onMouseEnter={(e) => {
-                    if (!active) e.currentTarget.style.backgroundColor = theme.hoverBg;
+                    if (!active) {
+                      e.currentTarget.style.backgroundColor =
+                        theme.hoverBg;
+                    }
                   }}
                   onMouseLeave={(e) => {
-                    if (!active) e.currentTarget.style.backgroundColor = "transparent";
+                    if (!active) {
+                      e.currentTarget.style.backgroundColor =
+                        "transparent";
+                    }
                   }}
                 >
-                  {active && <span style={activeLeftBarStyle as React.CSSProperties} />}
+                  {active && (
+                    <span
+                      style={
+                        activeLeftBarStyle as React.CSSProperties
+                      }
+                    />
+                  )}
+
                   <span
                     className="transition-colors duration-150 shrink-0"
-                    style={{ color: active ? "#2563EB" : theme.icon }}
+                    style={{
+                      color: active
+                        ? "#2563EB"
+                        : theme.icon,
+                    }}
                   >
                     {menu.icon}
                   </span>
+
                   <span
                     className={`transition-all duration-300 ${
                       !open
                         ? "opacity-0 translate-x-28 absolute"
                         : "opacity-100 translate-x-0 relative"
                     }`}
-                    style={{ color: "#111827" }}
+                    style={{
+                      color: "#111827",
+                    }}
                   >
                     {menu.title}
                   </span>
@@ -401,10 +659,15 @@ Sent from Fathom Marine Dashboard`;
           })}
         </ul>
 
-        {/* Management Header */}
+        {/* ===================================================
+            MANAGEMENT HEADER
+        ==================================================== */}
+
         <div
           className={`transition-all duration-300 overflow-hidden ${
-            !open ? "h-0 opacity-0" : "h-auto opacity-100"
+            !open
+              ? "h-0 opacity-0"
+              : "h-auto opacity-100"
           }`}
         >
           <h1
@@ -415,36 +678,67 @@ Sent from Fathom Marine Dashboard`;
           </h1>
         </div>
 
+        {/* ===================================================
+            MANAGEMENT MENUS
+        ==================================================== */}
+
         <ul className="space-y-1.5">
           {managementMenus.map((menu, index) => {
             const active = isActive(menu.route);
+
             return (
               <li key={index}>
                 <button
                   className={itemBaseClass}
-                  style={active ? activeStyle : { color: theme.text }}
-                  onClick={() => navigate(`/${menu.route}`)}
+                  style={
+                    active
+                      ? activeStyle
+                      : { color: theme.text }
+                  }
+                  onClick={() =>
+                    navigate(`/${menu.route}`)
+                  }
                   onMouseEnter={(e) => {
-                    if (!active) e.currentTarget.style.backgroundColor = theme.hoverBg;
+                    if (!active) {
+                      e.currentTarget.style.backgroundColor =
+                        theme.hoverBg;
+                    }
                   }}
                   onMouseLeave={(e) => {
-                    if (!active) e.currentTarget.style.backgroundColor = "transparent";
+                    if (!active) {
+                      e.currentTarget.style.backgroundColor =
+                        "transparent";
+                    }
                   }}
                 >
-                  {active && <span style={activeLeftBarStyle as React.CSSProperties} />}
+                  {active && (
+                    <span
+                      style={
+                        activeLeftBarStyle as React.CSSProperties
+                      }
+                    />
+                  )}
+
                   <span
                     className="transition-colors duration-150 shrink-0"
-                    style={{ color: active ? "#2563EB" : theme.icon }}
+                    style={{
+                      color: active
+                        ? "#2563EB"
+                        : theme.icon,
+                    }}
                   >
                     {menu.icon}
                   </span>
+
                   <span
                     className={`transition-all duration-300 ${
                       !open
                         ? "opacity-0 translate-x-28 absolute"
                         : "opacity-100 translate-x-0 relative"
                     }`}
-                    style={{ color: "#111827" }}
+                    style={{
+                      color: "#111827",
+                    }}
                   >
                     {menu.title}
                   </span>
@@ -454,10 +748,15 @@ Sent from Fathom Marine Dashboard`;
           })}
         </ul>
 
-        {/* --- HELP SECTION --- */}
+        {/* ===================================================
+            HELP HEADER
+        ==================================================== */}
+
         <div
           className={`transition-all duration-300 overflow-hidden ${
-            !open ? "h-0 opacity-0" : "h-auto opacity-100"
+            !open
+              ? "h-0 opacity-0"
+              : "h-auto opacity-100"
           }`}
         >
           <h1
@@ -468,35 +767,49 @@ Sent from Fathom Marine Dashboard`;
           </h1>
         </div>
 
+        {/* ===================================================
+            SUPPORT MENU
+        ==================================================== */}
+
         <ul className="space-y-1.5">
           {supportMenus.map((menu, index) => {
             return (
               <li key={index}>
                 <button
                   className={itemBaseClass}
-                  style={{ color: theme.text }}
-                  // Direct href for mailto
-                  onClick={() => (window.location.href = menu.route)}
+                  style={{
+                    color: theme.text,
+                  }}
+                  onClick={() =>
+                    (window.location.href = menu.route)
+                  }
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = theme.hoverBg;
+                    e.currentTarget.style.backgroundColor =
+                      theme.hoverBg;
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = "transparent";
+                    e.currentTarget.style.backgroundColor =
+                      "transparent";
                   }}
                 >
                   <span
                     className="transition-colors duration-150 shrink-0"
-                    style={{ color: theme.icon }}
+                    style={{
+                      color: theme.icon,
+                    }}
                   >
                     {menu.icon}
                   </span>
+
                   <span
                     className={`transition-all duration-300 ${
                       !open
                         ? "opacity-0 translate-x-28 absolute"
                         : "opacity-100 translate-x-0 relative"
                     }`}
-                    style={{ color: "#111827" }}
+                    style={{
+                      color: "#111827",
+                    }}
                   >
                     {menu.title}
                   </span>
@@ -506,19 +819,41 @@ Sent from Fathom Marine Dashboard`;
           })}
         </ul>
       </div>
-      {/* SIGN OUT */}
-      <div className="p-3" style={{ borderTop: `1px solid ${theme.divider}` }}>
+
+      {/* =====================================================
+          SIGN OUT
+      ====================================================== */}
+
+      <div
+        className="p-3"
+        style={{
+          borderTop: `1px solid ${theme.divider}`,
+        }}
+      >
         <button
           onClick={handleSignOut}
           className={`w-full flex items-center gap-x-3 px-4 py-3 text-[15px] font-semibold rounded-lg transition-colors duration-150 group overflow-hidden ${
             !open ? "justify-center" : ""
           }`}
-          style={{ color: "#DC2626" }}
-          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#FEF2F2")}
-          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+          style={{
+            color: "#DC2626",
+          }}
+          onMouseEnter={(e) =>
+            (e.currentTarget.style.backgroundColor =
+              "#FEF2F2")
+          }
+          onMouseLeave={(e) =>
+            (e.currentTarget.style.backgroundColor =
+              "transparent")
+          }
         >
           <span className="shrink-0">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -527,9 +862,12 @@ Sent from Fathom Marine Dashboard`;
               />
             </svg>
           </span>
+
           <span
             className={`whitespace-nowrap transition-all duration-300 ${
-              !open ? "opacity-0 translate-x-28 absolute" : "opacity-100 translate-x-0 relative"
+              !open
+                ? "opacity-0 translate-x-28 absolute"
+                : "opacity-100 translate-x-0 relative"
             }`}
           >
             Sign out
@@ -537,7 +875,10 @@ Sent from Fathom Marine Dashboard`;
         </button>
       </div>
 
-      {/* USER PROFILE */}
+      {/* =====================================================
+          USER PROFILE
+      ====================================================== */}
+
       <div
         onClick={() => navigate("/profile")}
         className={`flex items-center gap-x-3 px-4 py-4 cursor-pointer transition-colors duration-150 whitespace-nowrap overflow-hidden shrink-0 ${
@@ -547,18 +888,32 @@ Sent from Fathom Marine Dashboard`;
           borderTop: `1px solid ${theme.divider}`,
           background: "#FFFFFF",
         }}
-        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = theme.hoverBg)}
-        onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#FFFFFF")}
+        onMouseEnter={(e) =>
+          (e.currentTarget.style.backgroundColor =
+            theme.hoverBg)
+        }
+        onMouseLeave={(e) =>
+          (e.currentTarget.style.backgroundColor =
+            "#FFFFFF")
+        }
       >
         <div className="w-9 h-9 rounded-full bg-slate-200 shrink-0 overflow-hidden">
-          <img src="https://www.gravatar.com/avatar/?d=mp" alt="user" />
+          <img
+            src="https://www.gravatar.com/avatar/?d=mp"
+            alt="user"
+          />
         </div>
+
         <div
           className={`leading-4 transition-all duration-300 ${
-            !open ? "opacity-0 w-0" : "opacity-100 w-auto"
+            !open
+              ? "opacity-0 w-0"
+              : "opacity-100 w-auto"
           }`}
         >
-          <h4 className="font-semibold text-slate-900 text-sm">{user}</h4>
+          <h4 className="font-semibold text-slate-900 text-sm">
+            {user}
+          </h4>
         </div>
       </div>
     </div>

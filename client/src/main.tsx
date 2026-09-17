@@ -41,70 +41,98 @@ import IncidentDashboard from './features/incident/component/IncidentDashboard.t
 import AIAssistant from './pages/AIAssistant.tsx';
 import MeetingCalendar from './features/training/components/MeetingCalendar.tsx';
 import ImmersiveTraining from './pages/ImmersiveTraining.tsx';
+// Training Dashboard
+import TrainingDashboard from './pages/TrainingDashboard.tsx';
+import TrainingActivityByShipPage from "@/features/trainingDashboard/pages/TrainingActivityByShipPage";
+import TrainingActivityByRankPage from "@/features/trainingDashboard/pages/TrainingActivityByRankPage";
+import ShipSeafarersPage from './features/trainingDashboard/pages/ShipSeafarerPage.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
         {/* Public routes */}
-        <Route path='/login' element={<Login/>}/>
-        <Route path='/register' element={<Register/>}/>
-        <Route path='/forgot-password' element={<ForgotPassword/>}/>
-        
+        <Route path='/login' element={<Login />} />
+        <Route path='/register' element={<Register />} />
+        <Route path='/forgot-password' element={<ForgotPassword />} />
+
         {/* 2. Wrap all authenticated routes with ProtectedRoute */}
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<App />}>
-            <Route index element={<Navigate to="/login" replace/>} />
+            <Route index element={<Navigate to="/login" replace />} />
 
             {/* Main routes */}
-            <Route path='dashboard' element={<Dashboard/>}/>
+            <Route path='dashboard' element={<Dashboard />} />
             {/**Training Routes */}
-            <Route path='training' element={<Training/>}/>
-            <Route path='training/createMeeting' element={<CreateMeeting/>}/>
-            <Route path='training/createTraining' element={<CreateTraining/>}/>
-            <Route path='training/edit/:id' element={<EditCourse/>}/>
-            <Route path='training/view/:id' element={<TrainingViewer/>}/>
-            <Route path='training/calendar' element={<MeetingCalendar/>}/>
-            <Route path='immersive' element={<ImmersiveTraining/>}/>
-            
-            <Route path='assessment' element={<Assessment/>}/>
+            <Route path='training' element={<Training />} />
+            <Route path='training/createMeeting' element={<CreateMeeting />} />
+            <Route path='training/createTraining' element={<CreateTraining />} />
+            <Route path='training/edit/:id' element={<EditCourse />} />
+            <Route path='training/view/:id' element={<TrainingViewer />} />
+            <Route path='training/calendar' element={<MeetingCalendar />} />
+            <Route path='immersive' element={<ImmersiveTraining />} />
+
+            {/* Training Dashboard Routes */}
+
+            <Route
+              path="training-dashboard"
+              element={<TrainingDashboard />}
+            />
+
+            <Route
+              path="/training/dashboard/ships"
+              element={<TrainingActivityByShipPage />}
+            />
+            <Route
+              path="/training/dashboard/ranks"
+              element={<TrainingActivityByRankPage />}
+            />
+            <Route
+              path="/training/dashboard/ships/:shipId"
+              element={<ShipSeafarersPage />}
+            />
+
+
+
+
+            <Route path='assessment' element={<Assessment />} />
             <Route path="/assessments/create" element={<CreateAssessment />} />
             <Route path="/assessments/edit/:assessment_id" element={<EditAssessment />} />
-            <Route path="/assessments/:assessment_id/take" element={<StartAssessment/>}/>
-            
+            <Route path="/assessments/:assessment_id/take" element={<StartAssessment />} />
 
-            <Route path='certificates' element={<Certificates/>}/>
-            <Route path='certificates/issue' element={<IssueCertificate/>}/>
-            
-            <Route path='meetings' element={<Meetings/>}/>
 
-            <Route path ='incidents' element={<IncidentReporting/>}/>
-            <Route path ='incidents/report' element={<ReportIncident/>}/>
-            <Route path='incidents/:id/dashboard' element={<IncidentDashboard/>}/>
-            
+            <Route path='certificates' element={<Certificates />} />
+            <Route path='certificates/issue' element={<IssueCertificate />} />
+
+            <Route path='meetings' element={<Meetings />} />
+
+            <Route path='incidents' element={<IncidentReporting />} />
+            <Route path='incidents/report' element={<ReportIncident />} />
+            <Route path='incidents/:id/dashboard' element={<IncidentDashboard />} />
+
             {/* Management Routes */}
-            <Route path='crew' element={<Crew/>}/>
-            <Route path='crew/:id' element={<CrewLogs/>}/>
-            
-            <Route path='ships' element={<Ships/>}/>
-            <Route path='ships/:shipId' element={<EditShips/>}/>
-            <Route path='ships/addCompany' element={<AddCompany/>}/>
-            <Route path='ships/editCompany/:id' element={<EditCompany/>}/>
-            <Route path='ships/manageShip/:companyId' element={<ManageShips/>}/>
-            <Route path='ships/manageShip/:companyId/addShip' element={<AddShip/>}/>
-            <Route path="/ships/:shipId/crew" element={<ViewCrewByShip />} />
-            
-            <Route path='analytics' element={<Analytics/>}/>
+            <Route path='crew' element={<Crew />} />
+            <Route path='crew/:id' element={<CrewLogs />} />
 
-            
+            <Route path='ships' element={<Ships />} />
+            <Route path='ships/:shipId' element={<EditShips />} />
+            <Route path='ships/addCompany' element={<AddCompany />} />
+            <Route path='ships/editCompany/:id' element={<EditCompany />} />
+            <Route path='ships/manageShip/:companyId' element={<ManageShips />} />
+            <Route path='ships/manageShip/:companyId/addShip' element={<AddShip />} />
+            <Route path="/ships/:shipId/crew" element={<ViewCrewByShip />} />
+
+            <Route path='analytics' element={<Analytics />} />
+
+
             {/*Chat*/}
-            <Route path='chat' element={<Chat/>}/>
-            
+            <Route path='chat' element={<Chat />} />
+
             {/* User Routes */}
-            <Route path='profile' element={<Profile/>}/>
+            <Route path='profile' element={<Profile />} />
 
             {/**Competancy matrix */}
-            <Route path='competency-matrix' element={<CompetencyMatrix/>}/>
+            <Route path='competency-matrix' element={<CompetencyMatrix />} />
             {/**AI Assistant */}
             <Route path="/ai-assistant" element={<AIAssistant />} />
             {/* 404 not found route */}
