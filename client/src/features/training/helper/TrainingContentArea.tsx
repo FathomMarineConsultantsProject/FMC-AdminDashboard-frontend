@@ -12,6 +12,8 @@ interface ContentAreaProps {
 const getEmbedUrl = (url: string | null | undefined): string => {
     if (!url) return '';
 
+    
+
     // Convert YouTube URLs
     const ytRegExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
     const ytMatch = url.match(ytRegExp);
@@ -35,6 +37,7 @@ const TrainingContentArea: React.FC<ContentAreaProps> = ({ activeContent }) => {
     const [signedUrl, setSignedUrl] = useState<string | null>(null);
     const [isLoadingMedia, setIsLoadingMedia] = useState<boolean>(false);
 
+    const isSuperAdmin = localStorage.getItem('role') === 'super_admin';
     // Every time the active content changes, fetch its secure signed URL
     useEffect(() => {
         const loadSecureUrl = async () => {
@@ -114,21 +117,60 @@ const TrainingContentArea: React.FC<ContentAreaProps> = ({ activeContent }) => {
                 );
 
             case 'document':
-            case 'ppt':
                 return (
-                    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-12 text-center flex flex-col items-center justify-center min-h-[400px]">
-                        <span className="text-6xl mb-4">{activeContent.content_type === 'ppt' ? '📊' : '📄'}</span>
-                        <h3 className="text-xl font-bold text-slate-800 mb-2">Document Ready</h3>
-
+                    <div className="w-full h-full flex flex-col">
                         {signedUrl ? (
-                            <div className="flex gap-4 mt-6">
+                            <iframe
+                                src={signedUrl}
+                                title={displayTitle}
+                                className="w-full h-[75vh] border-0"
+                            />
+                        ) : (
+                            <div className="flex items-center justify-center h-[75vh]">
+                                <p>Loading document...</p>
+                            </div>
+                        )}
 
-                                <a href={signedUrl} download className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-3 px-6 rounded-lg border border-slate-300 transition-colors">
+                        {isSuperAdmin && signedUrl && (
+                            <div className="flex justify-center mt-4">
+                                <a
+                                    href={signedUrl}
+                                    download
+                                    className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                                >
                                     ⬇️ Download File
                                 </a>
                             </div>
+                        )}
+                    </div>
+                );
+
+            case 'ppt':
+                return (
+                    <div className="w-full h-full flex flex-col">
+                        {signedUrl ? (
+                            <iframe
+                                src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(signedUrl)}`}
+                                title={displayTitle}
+                                className="w-full h-[75vh] border-0"
+                                allowFullScreen
+                            />
                         ) : (
-                            <p className="text-slate-400 mt-4">No document file attached.</p>
+                            <div className="flex items-center justify-center h-[75vh]">
+                                <p>Loading presentation...</p>
+                            </div>
+                        )}
+
+                        {isSuperAdmin && signedUrl && (
+                            <div className="flex justify-center mt-4">
+                                <a
+                                    href={signedUrl}
+                                    download
+                                    className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                                >
+                                    ⬇️ Download File
+                                </a>
+                            </div>
                         )}
                     </div>
                 );
