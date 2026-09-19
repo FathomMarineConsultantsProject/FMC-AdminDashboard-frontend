@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import CrewTableRow from "./CrewTableRow";
 import { CrewMember } from "@/types/crew";
-import { fetchShipOptions } from "./api"; 
+import { fetchShipOptions } from "./api";
 
 
 export interface ShipOption {
@@ -13,11 +13,11 @@ interface CrewTableProps {
     data: CrewMember[];
     onStatusChange: (dbId: string, newFrontendStatus: string) => void;
     onBulkStatusChange: (ids: string[], newFrontendStatus: string) => void;
-    
+
     onBulkEmbarkationChange: (ids: string[], embarkationDate: string, disembarkationDate: string) => void;
 
     onBulkShipChange: (ids: string[], shipId: string) => void;
-    currentUserRoleId: number | string; 
+    currentUserRoleId: number | string;
     currentUserCompanyId: string | null;
 }
 
@@ -32,7 +32,7 @@ const CrewTable: React.FC<CrewTableProps> = ({
 }) => {
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [sortActiveFirst, setSortActiveFirst] = useState(false);
-    
+    const [sortStatus, setSortStatus] = useState(false);
 
     const [ships, setShips] = useState<ShipOption[]>([]);
     const [selectedShipId, setSelectedShipId] = useState<string>("");
@@ -81,12 +81,12 @@ const CrewTable: React.FC<CrewTableProps> = ({
     // ADD HANDLER FOR MASS DATES
     const handleMassEmbarkationChange = () => {
         if (selectedIds.length === 0) return;
-        
+
         // Ensure at least one date is selected before firing
-        if (!bulkEmbarkationDate && !bulkDisembarkationDate) return; 
+        if (!bulkEmbarkationDate && !bulkDisembarkationDate) return;
 
         onBulkEmbarkationChange(selectedIds, bulkEmbarkationDate, bulkDisembarkationDate);
-        
+
         // Reset selections after action
         setSelectedIds([]);
         setBulkEmbarkationDate("");
@@ -96,21 +96,37 @@ const CrewTable: React.FC<CrewTableProps> = ({
     const handleMassShipChange = () => {
         if (selectedIds.length === 0 || !selectedShipId) return;
         onBulkShipChange(selectedIds, selectedShipId);
-        
+
         // Reset selections after action
         setSelectedIds([]);
         setSelectedShipId("");
     };
-    
+
     const sortedData = useMemo(() => {
-        if (!sortActiveFirst) return data;
-        
-        return [...data].sort((a, b) => {
-            const aIsActive = a.hasRecentActivity ? 1 : 0; 
-            const bIsActive = b.hasRecentActivity ? 1 : 0;
-            return bIsActive - aIsActive; 
-        });
-    }, [data, sortActiveFirst]);
+        let result = [...data];
+
+        // Sort by Status
+        if (sortStatus) {
+            result.sort((a, b) => {
+                const aIsActive = a.status === "Active" ? 1 : 0;
+                const bIsActive = b.status === "Active" ? 1 : 0;
+
+                return bIsActive - aIsActive;
+            });
+        }
+
+        // Sort by Activity
+        if (sortActiveFirst) {
+            result.sort((a, b) => {
+                const aIsActive = a.hasRecentActivity ? 1 : 0;
+                const bIsActive = b.hasRecentActivity ? 1 : 0;
+
+                return bIsActive - aIsActive;
+            });
+        }
+
+        return result;
+    }, [data, sortStatus, sortActiveFirst]);
 
     return (
         <div className="bg-white overflow-hidden">
@@ -150,7 +166,7 @@ const CrewTable: React.FC<CrewTableProps> = ({
                         </div>
 
                         <div className="h-6 w-px bg-blue-200 hidden sm:block"></div>
-                        
+
                         {/* --- SHIP ASSIGNMENT CONTROLS --- */}
                         <div className="flex items-center gap-2 bg-white p-1 rounded-lg border border-blue-200 shadow-sm">
                             <select
@@ -207,29 +223,54 @@ const CrewTable: React.FC<CrewTableProps> = ({
                                     className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
                                 />
                             </th>
-                            
+
                             <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Rank</th>
                             <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Full Name</th>
                             <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase text-blue-600">Ship</th>
                             <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Seafarer ID</th>
                             <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Voyages</th>
-                            <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Status</th>
+                            <th
+                                className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase text-center cursor-pointer hover:bg-slate-200 transition-colors group"
+                                onClick={() => setSortStatus(!sortStatus)}
+                                title="Toggle sorting by status"
+                            >
+                                <div className="flex items-center justify-center gap-1.5">
+                                    Status
+
+                                    <svg
+                                        className={`w-3.5 h-3.5 transition-colors ${sortStatus
+                                                ? "text-blue-600"
+                                                : "text-slate-400 group-hover:text-slate-600"
+                                            }`}
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"
+                                        />
+                                    </svg>
+                                </div>
+                            </th>
                             <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Embarkation</th>
                             <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Disembarkation</th>
                             <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Quick Actions</th>
                             <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Username</th>
-                            
-                            <th 
+
+                            <th
                                 className="px-6 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase text-center cursor-pointer hover:bg-slate-200 transition-colors group"
                                 onClick={() => setSortActiveFirst(!sortActiveFirst)}
                                 title="Toggle sorting by active logs"
                             >
                                 <div className="flex items-center justify-center gap-1.5">
                                     Activity
-                                    <svg 
-                                        className={`w-3.5 h-3.5 transition-colors ${sortActiveFirst ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'}`} 
-                                        fill="none" 
-                                        viewBox="0 0 24 24" 
+                                    <svg
+                                        className={`w-3.5 h-3.5 transition-colors ${sortActiveFirst ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'}`}
+                                        fill="none"
+                                        viewBox="0 0 24 24"
                                         stroke="currentColor"
                                     >
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
