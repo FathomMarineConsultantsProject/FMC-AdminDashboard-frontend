@@ -41,15 +41,30 @@ const Sidebar: React.FC = () => {
   const canViewReports = isSuperAdmin || isAdmin;
 
   // =========================================================
+  // COMPANY RESTRICTION
+  // =========================================================
+
+  const companyId = localStorage.getItem("company_id");
+
+  // This company cannot see:
+  // Competency Matrix
+  // Report
+  // Analytics
+  // AI Assistant
+  const BLOCKED_COMPANY_ID =
+    "0f1f99ce-3b0e-4d22-b5a2-b9f72dba023e";
+
+  const canViewRestrictedMenus =
+    companyId !== BLOCKED_COMPANY_ID;
+
+  // =========================================================
   // SUPPORT
   // =========================================================
 
   const SUPPORT_EMAIL = "contact@fathommarineconsultants.com";
 
-  // Enhanced Email Template for Bug Reporting
   const emailSubject = "Support Request: [Brief Description Here]";
 
-  // Using encodeURIComponent safely handles new lines and special characters
   const emailBody = `Please fill out the details below to help us resolve your issue quickly.
 
 ------------------------------------------------------------
@@ -69,7 +84,6 @@ User: ${user || "Guest"}
 Time: ${new Date().toLocaleString()}
 Sent from Fathom Marine Dashboard`;
 
-  // Construct Dynamic Mailto Link
   const mailtoLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
     emailSubject
   )}&body=${encodeURIComponent(emailBody)}`;
@@ -79,25 +93,20 @@ Sent from Fathom Marine Dashboard`;
   // =========================================================
 
   const theme = {
-    // Sidebar background
     top: "#FFFFFF",
     bottom: "#FFFFFF",
 
-    // Active item
     activeStart: "#EAF2FF",
     activeEnd: "#EAF2FF",
     activeLeftBar: "#3B82F6",
 
-    // Text + icons
     text: "#111827",
     textActive: "#111827",
     icon: "#64748B",
 
-    // Hover
     hoverBg: "#F3F4F6",
     divider: "#E5E7EB",
 
-    // Toggle button
     toggleBg: "#FFFFFF",
     toggleBorder: "#E5E7EB",
   };
@@ -278,7 +287,6 @@ Sent from Fathom Marine Dashboard`;
           viewBox="0 0 24 24"
           stroke="currentColor"
         >
-          {/* Waves */}
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -286,7 +294,6 @@ Sent from Fathom Marine Dashboard`;
             d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 3.25-2 6-2s3.5 2 6 2c1.3 0 1.9-.5 2.5-1"
           />
 
-          {/* Ship Hull */}
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -294,7 +301,6 @@ Sent from Fathom Marine Dashboard`;
             d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76"
           />
 
-          {/* Ship Cabin */}
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -302,7 +308,6 @@ Sent from Fathom Marine Dashboard`;
             d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"
           />
 
-          {/* Masts / Smokestacks */}
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -313,33 +318,42 @@ Sent from Fathom Marine Dashboard`;
       ),
     },
 
-    {
-      title: "Competency Matrix",
-      route: "competency-matrix",
-      icon: (
-        <svg
-          className="w-5 h-5 shrink-0"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.8}
-            d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
-          />
-        </svg>
-      ),
-    },
+    // =========================================================
+    // COMPETENCY MATRIX
+    // Hidden only for the blocked company
+    // =========================================================
+
+    ...(canViewRestrictedMenus
+      ? [
+          {
+            title: "Competency Matrix",
+            route: "competency-matrix",
+            icon: (
+              <svg
+                className="w-5 h-5 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.8}
+                  d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+                />
+              </svg>
+            ),
+          },
+        ]
+      : []),
 
     // =========================================================
     // REPORT
-    // Visible to Super Admin + Admin
-    // Placed ABOVE Analytics
+    // Original behavior: Super Admin + Admin
+    // Additional restriction: blocked company
     // =========================================================
 
-    ...(canViewReports
+    ...(canViewReports && canViewRestrictedMenus
       ? [
           {
             title: "Report",
@@ -365,27 +379,36 @@ Sent from Fathom Marine Dashboard`;
 
     // =========================================================
     // ANALYTICS
+    // Hidden only for the blocked company
     // =========================================================
 
-    {
-      title: "Analytics",
-      route: "analytics",
-      icon: (
-        <svg
-          className="w-5 h-5 shrink-0"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.8}
-            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-          />
-        </svg>
-      ),
-    },
+    ...(canViewRestrictedMenus
+      ? [
+          {
+            title: "Analytics",
+            route: "analytics",
+            icon: (
+              <svg
+                className="w-5 h-5 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.8}
+                  d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                />
+              </svg>
+            ),
+          },
+        ]
+      : []),
+
+    // =========================================================
+    // TEAM CHAT
+    // =========================================================
 
     {
       title: "Team Chat",
@@ -407,30 +430,39 @@ Sent from Fathom Marine Dashboard`;
       ),
     },
 
-    {
-      title: "AI Assistant",
-      route: "ai-assistant",
-      icon: (
-        <svg
-          className="w-5 h-5 shrink-0"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.8}
-            d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 001.423-1.423z"
-          />
-        </svg>
-      ),
-      badge: (
-        <span className="bg-purple-100 text-purple-700 text-[10px] font-bold px-2 py-0.5 rounded-full ml-2">
-          AI
-        </span>
-      ),
-    },
+    // =========================================================
+    // AI ASSISTANT
+    // Hidden only for the blocked company
+    // =========================================================
+
+    ...(canViewRestrictedMenus
+      ? [
+          {
+            title: "AI Assistant",
+            route: "ai-assistant",
+            icon: (
+              <svg
+                className="w-5 h-5 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.8}
+                  d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 001.423-1.423z"
+                />
+              </svg>
+            ),
+            badge: (
+              <span className="bg-purple-100 text-purple-700 text-[10px] font-bold px-2 py-0.5 rounded-full ml-2">
+                AI
+              </span>
+            ),
+          },
+        ]
+      : []),
   ];
 
   // =========================================================
@@ -570,9 +602,7 @@ Sent from Fathom Marine Dashboard`;
       ====================================================== */}
 
       <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar px-3 py-4">
-        {/* ===================================================
-            MAIN HEADER
-        ==================================================== */}
+        {/* MAIN HEADER */}
 
         <div
           className={`transition-all duration-300 overflow-hidden ${
@@ -589,9 +619,7 @@ Sent from Fathom Marine Dashboard`;
           </h1>
         </div>
 
-        {/* ===================================================
-            MAIN MENUS
-        ==================================================== */}
+        {/* MAIN MENUS */}
 
         <ul className="space-y-1.5">
           {mainMenus.map((menu, index) => {
@@ -659,9 +687,7 @@ Sent from Fathom Marine Dashboard`;
           })}
         </ul>
 
-        {/* ===================================================
-            MANAGEMENT HEADER
-        ==================================================== */}
+        {/* MANAGEMENT HEADER */}
 
         <div
           className={`transition-all duration-300 overflow-hidden ${
@@ -678,9 +704,7 @@ Sent from Fathom Marine Dashboard`;
           </h1>
         </div>
 
-        {/* ===================================================
-            MANAGEMENT MENUS
-        ==================================================== */}
+        {/* MANAGEMENT MENUS */}
 
         <ul className="space-y-1.5">
           {managementMenus.map((menu, index) => {
@@ -748,9 +772,7 @@ Sent from Fathom Marine Dashboard`;
           })}
         </ul>
 
-        {/* ===================================================
-            HELP HEADER
-        ==================================================== */}
+        {/* HELP HEADER */}
 
         <div
           className={`transition-all duration-300 overflow-hidden ${
@@ -767,9 +789,7 @@ Sent from Fathom Marine Dashboard`;
           </h1>
         </div>
 
-        {/* ===================================================
-            SUPPORT MENU
-        ==================================================== */}
+        {/* SUPPORT MENU */}
 
         <ul className="space-y-1.5">
           {supportMenus.map((menu, index) => {
