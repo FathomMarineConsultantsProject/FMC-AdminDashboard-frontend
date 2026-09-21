@@ -283,7 +283,7 @@ export const sendCrewCredentials = async (id: string, email: string) => {
     }
 }
 
-export const sendBulkCrewCredentials = async (userIds: string[], email: string) => {
+export const sendBulkCrewCredentialsToSingleUser = async (userIds: string[], email: string) => {
 
     try {
         const payload = {
@@ -324,8 +324,7 @@ export const regenerateUserPassword = async(userId: string) =>{
     }
 }
 
-// import api from "@/config/axios"; // Make sure your axios instance is imported!
-// import axios from "axios";
+
 
 export const createUser = async (userData: any) => {
     try {
@@ -343,5 +342,47 @@ export const createUser = async (userData: any) => {
             throw new Error(error.response?.data?.error || "Failed to create user. Please try again.");
         }
         throw new Error("An unexpected error occurred while creating the user.");
+    }
+};
+
+
+//send bulk credentials to multiple users
+
+export const sendBulkCrewCredentials = async (
+    userIds: string[],
+    emails: string[]
+) => {
+    try {
+        const response = await api.post(
+            "/api/users/send-credentials/multiple",
+            {
+                user_ids: userIds,
+                emails: emails,
+            }
+        );
+
+        return response.data;
+
+    } catch (error) {
+        console.error(
+            "sendBulkCrewCredentials error:",
+            error
+        );
+
+        if (axios.isAxiosError(error)) {
+            throw new Error(
+                error.response?.data?.error ||
+                error.message ||
+                "Failed to send bulk credentials."
+            );
+        }
+
+        if (error instanceof Error) {
+            throw error;
+        }
+
+        throw new Error(
+            "Failed to send bulk credentials."
+        );
     }
 };
