@@ -297,3 +297,74 @@ export interface RawAssessmentResult {
     is_passed: boolean | null;
     updated_at: string | Date;
 }
+
+
+export interface AssessmentAttemptQuestion {
+    attempt_question_id: string;
+    question_id: string;
+    question_text: string;
+    question_type: 'mcq_single' | 'mcq_multiple' | 'subjective';
+    marks: string;
+    question_order: number;
+    is_required: boolean;
+    options: CandidateOption[];
+}
+
+export interface StartAssessmentAttemptResponse {
+    success: boolean;
+    message: string;
+    data: {
+        attempt_id: string;
+        assessment_id: string;
+        status: string;
+        attempt_number: number;
+        started_at: string;
+    };
+}
+
+
+export interface AssessmentAttemptInfo {
+    attempt_id: string;
+    assessment_id: string;
+    user_id: number;
+    status: string;
+    total_questions: number;
+    attempt_number: number;
+
+    title: string;
+
+    assessment_type:
+        | 'mcq_single'
+        | 'mcq_multiple'
+        | 'subjective';
+
+    duration_minutes: number | null;
+    instructions: string;
+}
+
+export interface GetAssessmentAttemptQuestionsResponse {
+    success: boolean;
+
+    data: {
+        attempt: AssessmentAttemptInfo;
+        questions: AssessmentAttemptQuestion[];
+    };
+}
+
+export interface CheckAssessmentAttemptAnswerResponse {
+    success: boolean;
+    message: string;
+    data: {
+        question_id: string;
+        is_correct: boolean | null;
+        marks_awarded: number;
+        correct_option_ids: string[];
+        status: string;
+    };
+}
+
+export interface SubmitAssessmentAttemptResponse {
+    success: boolean;
+    message: string;
+    data: AssessmentAttempt;
+}
