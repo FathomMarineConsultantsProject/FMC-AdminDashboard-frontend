@@ -1,8 +1,8 @@
 import api from "../../config/axios";
 import axios from "axios";
 
-import { CreateAssessmentPayload, AssessmentSummary, GetAllResponse, AssessmentQuestionPayload, AssessmentOptionPayload, UpdateAssessmentSettingsPayload, AssessmentDetail, GetAssessmentByIdResponse, AssessmentAttemptResult, GetUserResultsResponse, StartAssessmentResponse, SubmitAssessmentPayload, SubmitAssessmentResponse, GetAssessmentQuestionsResponse, AnalyticsData, AnalyticsResponse, AssessmentAttemptQuestion,
-StartAssessmentAttemptResponse,
+import { CreateAssessmentPayload, AssessmentSummary, GetAllResponse, AssessmentQuestionPayload, AssessmentOptionPayload, UpdateAssessmentSettingsPayload, AssessmentDetail, GetAssessmentByIdResponse, AssessmentAttemptResult, GetUserResultsResponse, StartAssessmentResponse, SubmitAssessmentPayload, SubmitAssessmentResponse, GetAssessmentQuestionsResponse, AnalyticsData, AnalyticsResponse,
+
 GetAssessmentAttemptQuestionsResponse,
 CheckAssessmentAttemptAnswerResponse,
 SubmitAssessmentAttemptResponse } from "./types";
@@ -252,59 +252,20 @@ export const getAssignedAssessments = async () => {
 export const startAssessmentAttempt = async (
     assessmentId: string
 ) => {
-
-    console.log(
-        "🔵 API FUNCTION assessmentId:",
-        assessmentId
-    );
-
     const url =
         `/assessments/${assessmentId}/attempts/start`;
 
-    console.log(
-        "🔵 API URL:",
-        url
-    );
-
     try {
-
         const response = await api.post(url);
-
-        console.log(
-            "🟢 API SUCCESS:",
-            response.data
-        );
-
         return response.data;
-
     } catch (error) {
-
-        console.error(
-            "🔴 API FAILED:",
-            error
-        );
-
         if (axios.isAxiosError(error)) {
-
-            console.error(
-                "🔴 Axios response:",
-                error.response?.data
-            );
-
-            console.error(
-                "🔴 Axios request URL:",
-                error.config?.url
-            );
-
             throw error.response?.data || error;
         }
 
         throw error;
     }
 };
-
-
-
 
 
 export const getAssessmentAttemptQuestions = async (
