@@ -1,16 +1,19 @@
 import api from "../../config/axios";
 import axios from "axios";
 
-import { CreateAssessmentPayload, AssessmentSummary, GetAllResponse,AssessmentQuestionPayload, AssessmentOptionPayload, UpdateAssessmentSettingsPayload, AssessmentDetail, GetAssessmentByIdResponse, AssessmentAttemptResult, GetUserResultsResponse, StartAssessmentResponse, SubmitAssessmentPayload, SubmitAssessmentResponse, GetAssessmentQuestionsResponse, AnalyticsData, AnalyticsResponse} from "./types";
+import { CreateAssessmentPayload, AssessmentSummary, GetAllResponse, AssessmentQuestionPayload, AssessmentOptionPayload, UpdateAssessmentSettingsPayload, AssessmentDetail, GetAssessmentByIdResponse, AssessmentAttemptResult, GetUserResultsResponse, StartAssessmentResponse, SubmitAssessmentPayload, SubmitAssessmentResponse, GetAssessmentQuestionsResponse, AnalyticsData, AnalyticsResponse, AssessmentAttemptQuestion,
+StartAssessmentAttemptResponse,
+GetAssessmentAttemptQuestionsResponse,
+CheckAssessmentAttemptAnswerResponse,
+SubmitAssessmentAttemptResponse } from "./types";
 
-export const createAssessment = async(payload:CreateAssessmentPayload)=>{
+export const createAssessment = async (payload: CreateAssessmentPayload) => {
     try {
         const response = await api.post('/assessments', payload);
         console.log("Assessment Created Successfully:", response.data);
         return response.data;
     } catch (error) {
-        if(axios.isAxiosError(error))
-        {
+        if (axios.isAxiosError(error)) {
             console.error("Failed to create assessment", error.response?.data || error.message);
             throw error.response?.data || error;
         }
@@ -20,13 +23,12 @@ export const createAssessment = async(payload:CreateAssessmentPayload)=>{
 }
 
 
-export const getAllAssessment = async(): Promise<AssessmentSummary[]>=>{
+export const getAllAssessment = async (): Promise<AssessmentSummary[]> => {
     try {
         const response = await api.get<GetAllResponse>('/assessments');
         return response.data.data;
     } catch (error) {
-        if(axios.isAxiosError(error))
-        {
+        if (axios.isAxiosError(error)) {
             console.error("Failed to fetch the assessment", error.response?.data || error.message);
             throw error.response?.data || error;
         }
@@ -44,7 +46,7 @@ export const uploadAssessmentExcel = async (formData: FormData) => {
         });
         return response.data;
     } catch (error) {
-        if(axios.isAxiosError(error)) {
+        if (axios.isAxiosError(error)) {
             throw error.response?.data || error;
         }
         throw error;
@@ -52,14 +54,13 @@ export const uploadAssessmentExcel = async (formData: FormData) => {
 }
 
 //Editing Assessment
-export const editBasicInfo = async(id: string, payload: UpdateAssessmentSettingsPayload) =>{
+export const editBasicInfo = async (id: string, payload: UpdateAssessmentSettingsPayload) => {
     try {
         const response = await api.put(`/assessments/${id}`, payload);
         console.log("Assessment Settings updated: ", response.data);
         return response.data;
     } catch (error) {
-        if(axios.isAxiosError(error))
-        {
+        if (axios.isAxiosError(error)) {
             console.error("Failed to update assessment settings", error.response?.data || error.message);
             throw error.response?.data || error;
         }
@@ -67,13 +68,13 @@ export const editBasicInfo = async(id: string, payload: UpdateAssessmentSettings
     }
 }
 
-export const updateAssessmentQuestions = async (id: string, questions: AssessmentQuestionPayload[])=> {
+export const updateAssessmentQuestions = async (id: string, questions: AssessmentQuestionPayload[]) => {
     try {
-        const response = await api.put(`/assessments/${id}/questions`, {questions});
+        const response = await api.put(`/assessments/${id}/questions`, { questions });
         console.log("Assessment Questions Updated:", response.data);
         return response.data;
     } catch (error) {
-        if(axios.isAxiosError(error)) {
+        if (axios.isAxiosError(error)) {
             console.error("Failed to update assessment questions", error.response?.data || error.message);
             throw error.response?.data || error;
         }
@@ -88,7 +89,7 @@ export const updateQuestionOptions = async (questionId: string, options: Assessm
         console.log("Question Options Updated:", response.data);
         return response.data;
     } catch (error) {
-        if(axios.isAxiosError(error)) {
+        if (axios.isAxiosError(error)) {
             console.error("Failed to update question options", error.response?.data || error.message);
             throw error.response?.data || error;
         }
@@ -98,13 +99,13 @@ export const updateQuestionOptions = async (questionId: string, options: Assessm
 
 //Delete
 //Delete Assessment Option by id
-export const deleteAssessmentOption = async(optionId: string)=>{
+export const deleteAssessmentOption = async (optionId: string) => {
     try {
         const response = await api.delete(`/assessments/options/${optionId}`);
         console.log("Option Deleted Successfully:", response.data);
         return response.data;
     } catch (error) {
-        if(axios.isAxiosError(error)) {
+        if (axios.isAxiosError(error)) {
             console.error("Failed to delete option", error.response?.data || error.message);
             throw error.response?.data || error;
         }
@@ -113,13 +114,13 @@ export const deleteAssessmentOption = async(optionId: string)=>{
 }
 
 //Delete and individual question bt id
-export const deleteAssessmentQuestion = async(questionId: string) =>{
+export const deleteAssessmentQuestion = async (questionId: string) => {
     try {
         const response = await api.delete(`/assessments/questions/${questionId}`);
         console.log("Question Deleted Successfully:", response.data);
         return response.data;
     } catch (error) {
-        if(axios.isAxiosError(error)) {
+        if (axios.isAxiosError(error)) {
             console.error("Failed to delete question", error.response?.data || error.message);
             throw error.response?.data || error;
         }
@@ -128,15 +129,14 @@ export const deleteAssessmentQuestion = async(questionId: string) =>{
 }
 
 //Delete assessment by ID
-export const deleteAssessment = async(assessmentId: string) =>{
+export const deleteAssessment = async (assessmentId: string) => {
     try {
         const response = await api.delete(`/assessments/${assessmentId}`);
         console.log("Assessment Deleted Successfully:", response.data);
         return response.data;
     } catch (error) {
-        if(axios.isAxiosError(error))
-        {
-            console.error("Failed to delete assessment", error.response?.data ||error.message);
+        if (axios.isAxiosError(error)) {
+            console.error("Failed to delete assessment", error.response?.data || error.message);
             throw error.response?.data || error;
         }
         throw error;
@@ -144,12 +144,12 @@ export const deleteAssessment = async(assessmentId: string) =>{
 }
 
 //Fetch single Assessment by id
-export const getAssessmentById = async(id:string):Promise<AssessmentDetail> =>{
+export const getAssessmentById = async (id: string): Promise<AssessmentDetail> => {
     try {
         const response = await api.get<GetAssessmentByIdResponse>(`/assessments/${id}`);
         return response.data.data;
     } catch (error) {
-        if(axios.isAxiosError(error)) {
+        if (axios.isAxiosError(error)) {
             console.error("Failed to fetch assessment details", error.response?.data || error.message);
             throw error.response?.data || error;
         }
@@ -188,7 +188,7 @@ export const startAssessment = async (assessmentId: string): Promise<StartAssess
 }
 
 //Submit the completed assessment
-export const submitAssessment = async(assessmentId: string, payload: SubmitAssessmentPayload): Promise<SubmitAssessmentResponse>=>{
+export const submitAssessment = async (assessmentId: string, payload: SubmitAssessmentPayload): Promise<SubmitAssessmentResponse> => {
     try {
         const response = await api.post<SubmitAssessmentResponse>(`/assessments/${assessmentId}/submit`, payload);
         console.log("Assessment submitted successfully:", response.data.message);
@@ -220,16 +220,16 @@ export const getAssessmentQuestionsForCandidate = async (
     }
 }
 
-export const getAssessmentsAnalytics= async():Promise<AnalyticsData>=>{
+export const getAssessmentsAnalytics = async (): Promise<AnalyticsData> => {
     try {
         const response = await api.get<AnalyticsResponse>('/assessments/analytics/users');
         return response.data.data;
-    } catch (error:unknown) {
+    } catch (error: unknown) {
         console.error("Failed to fetch analytics:", error);
-        if(error instanceof Error){
+        if (error instanceof Error) {
             throw error;
-        } else if(typeof error ==='object' && error!==null && 'message' in error){
-            throw new Error(String((error as {message: string}).message));
+        } else if (typeof error === 'object' && error !== null && 'message' in error) {
+            throw new Error(String((error as { message: string }).message));
         }
         throw new Error("An unknown error occurred while fetching analytics.");
     }
@@ -241,9 +241,139 @@ export const getAssignedAssessments = async () => {
         const response = await api.get('/assessments/assigned');
         // Adjust this depending on how your axios interceptor is set up, 
         // usually it's response.data.data based on your backend controller
-        return response.data.data || []; 
+        return response.data.data || [];
     } catch (error) {
         console.error("Failed to fetch assigned assessments", error);
+        throw error;
+    }
+};
+
+//----------------------------------------
+export const startAssessmentAttempt = async (
+    assessmentId: string
+) => {
+
+    console.log(
+        "🔵 API FUNCTION assessmentId:",
+        assessmentId
+    );
+
+    const url =
+        `/assessments/${assessmentId}/attempts/start`;
+
+    console.log(
+        "🔵 API URL:",
+        url
+    );
+
+    try {
+
+        const response = await api.post(url);
+
+        console.log(
+            "🟢 API SUCCESS:",
+            response.data
+        );
+
+        return response.data;
+
+    } catch (error) {
+
+        console.error(
+            "🔴 API FAILED:",
+            error
+        );
+
+        if (axios.isAxiosError(error)) {
+
+            console.error(
+                "🔴 Axios response:",
+                error.response?.data
+            );
+
+            console.error(
+                "🔴 Axios request URL:",
+                error.config?.url
+            );
+
+            throw error.response?.data || error;
+        }
+
+        throw error;
+    }
+};
+
+
+
+
+
+export const getAssessmentAttemptQuestions = async (
+    assessmentId: string,
+    attemptId: string
+): Promise<GetAssessmentAttemptQuestionsResponse['data']> => {
+    try {
+        const response =
+            await api.get<GetAssessmentAttemptQuestionsResponse>(
+                `/assessments/${assessmentId}/attempts/${attemptId}/questions`
+            );
+
+        return response.data.data;
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            throw error.response?.data || error;
+        }
+
+        throw error;
+    }
+};
+
+
+
+export const checkAssessmentAttemptAnswer = async (
+    assessmentId: string,
+    attemptId: string,
+    payload: {
+        question_id: string;
+        selected_option_id?: string;
+        selected_option_ids?: string[];
+        answer_text?: string;
+    }
+): Promise<CheckAssessmentAttemptAnswerResponse> => {
+    try {
+        const response =
+            await api.post<CheckAssessmentAttemptAnswerResponse>(
+                `/assessments/${assessmentId}/attempts/${attemptId}/answer`,
+                payload
+            );
+
+        return response.data;
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            throw error.response?.data || error;
+        }
+
+        throw error;
+    }
+};
+
+
+
+export const submitAssessmentAttempt = async (
+    assessmentId: string,
+    attemptId: string
+): Promise<SubmitAssessmentAttemptResponse> => {
+    try {
+        const response =
+            await api.post<SubmitAssessmentAttemptResponse>(
+                `/assessments/${assessmentId}/attempts/${attemptId}/submit`
+            );
+
+        return response.data;
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            throw error.response?.data || error;
+        }
+
         throw error;
     }
 };

@@ -90,7 +90,7 @@ const EditAssessment = () => {
         try {
             await deleteAssessment(assessment_id);
             setShowDeleteModal(false);
-            navigate('/assessments', { replace: true });
+            navigate('/assessment', { replace: true });
         } catch (error) {
             console.error(error); // FIXED: Used the error variable
             setMessage({ text: "Failed to delete assessment.", type: "error" });
