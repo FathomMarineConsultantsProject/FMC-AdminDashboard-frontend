@@ -367,8 +367,27 @@ export interface GetAssessmentAttemptQuestionsResponse {
 
 export interface CheckAssessmentAttemptAnswerResponse {
     success: boolean;
+
     data: {
         question_id: string;
+
+        is_correct: boolean | null;
+
+        marks_awarded: number;
+
+        correct_option_id: string | null;
+
+        correct_option_text: string | null;
+
+        correct_option_ids: string[];
+
+        correct_options: {
+            option_id: string;
+            option_text: string;
+        }[];
+
+        explanation: string | null;
+
         status: string;
     };
 }

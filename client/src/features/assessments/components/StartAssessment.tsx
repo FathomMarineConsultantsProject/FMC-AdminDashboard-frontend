@@ -16,7 +16,8 @@ import {
 type AnswerValue = string | string[];
 
 interface AnswerResult {
-    status: string;
+    is_correct: boolean | null;
+    correct_option_ids: string[];
 }
 
 const StartAssessment = () => {
@@ -27,9 +28,9 @@ const StartAssessment = () => {
 
     const initialized = useRef(false);
 
-    // -----------------------------
-    // Assessment
-    // -----------------------------
+    // ============================================================
+    // ASSESSMENT
+    // ============================================================
 
     const [assessmentInfo, setAssessmentInfo] =
         useState<CandidateAssessmentInfo | null>(null);
@@ -40,9 +41,9 @@ const StartAssessment = () => {
     const [attemptId, setAttemptId] =
         useState<string | null>(null);
 
-    // -----------------------------
-    // Current question
-    // -----------------------------
+    // ============================================================
+    // CURRENT QUESTION
+    // ============================================================
 
     const [currentIndex, setCurrentIndex] =
         useState(0);
@@ -53,9 +54,9 @@ const StartAssessment = () => {
     const [answerResult, setAnswerResult] =
         useState<AnswerResult | null>(null);
 
-    // -----------------------------
+    // ============================================================
     // UI
-    // -----------------------------
+    // ============================================================
 
     const [isLoading, setIsLoading] =
         useState(true);
@@ -69,288 +70,165 @@ const StartAssessment = () => {
     const [error, setError] =
         useState<string | null>(null);
 
-    // -----------------------------
-    // Start assessment
-    // -----------------------------
+    // ============================================================
+    // START ASSESSMENT
+    // ============================================================
 
     useEffect(() => {
-    if (!assessment_id || initialized.current) {
-        return;
-    }
-
-    initialized.current = true;
-
-    const initializeAssessment = async () => {
-        console.log(
-            "========== START ASSESSMENT DEBUG =========="
-        );
-
-        console.log(
-            "📍 Current URL:",
-            window.location.href
-        );
-
-        console.log(
-            "📍 assessment_id from route:",
-            assessment_id
-        );
-
-        try {
-            setIsLoading(true);
-            setError(null);
-
-            // -----------------------------------------
-            // 1. Validate assessment ID
-            // -----------------------------------------
-
-            if (!assessment_id) {
-                console.error(
-                    "❌ assessment_id is missing"
-                );
-
-                setError(
-                    "Assessment ID is missing from the URL."
-                );
-
-                return;
-            }
-
-            console.log(
-                "✅ Assessment ID exists:",
-                assessment_id
-            );
-
-            // -----------------------------------------
-            // 2. Create assessment attempt
-            // -----------------------------------------
-
-            console.log(
-                "➡️ Calling startAssessmentAttempt()"
-            );
-
-            console.log(
-                "➡️ Assessment ID being sent:",
-                assessment_id
-            );
-
-            const attemptResponse =
-                await startAssessmentAttempt(
-                    assessment_id
-                );
-
-            console.log(
-                "✅ startAssessmentAttempt() response:",
-                attemptResponse
-            );
-
-            // -----------------------------------------
-            // 3. Get attempt ID
-            // -----------------------------------------
-
-            const newAttemptId =
-                attemptResponse?.data?.attempt_id;
-
-            console.log(
-                "🆔 New attempt ID:",
-                newAttemptId
-            );
-
-            if (!newAttemptId) {
-                console.error(
-                    "❌ No attempt_id returned from backend"
-                );
-
-                setError(
-                    "Assessment attempt could not be created."
-                );
-
-                return;
-            }
-
-            setAttemptId(newAttemptId);
-
-            // -----------------------------------------
-            // 4. Get questions for this attempt
-            // -----------------------------------------
-
-            console.log(
-                "➡️ Calling getAssessmentAttemptQuestions()"
-            );
-
-            console.log(
-                "➡️ Assessment ID:",
-                assessment_id
-            );
-
-            console.log(
-                "➡️ Attempt ID:",
-                newAttemptId
-            );
-
-            const questionData =
-                await getAssessmentAttemptQuestions(
-                    assessment_id,
-                    newAttemptId
-                );
-
-            console.log(
-                "✅ getAssessmentAttemptQuestions() response:",
-                questionData
-            );
-
-            // -----------------------------------------
-            // 5. Backend returns `attempt`
-            //    and `questions`
-            // -----------------------------------------
-
-            console.log(
-                "📋 Attempt information:",
-                questionData?.attempt
-            );
-
-            console.log(
-                "❓ Questions received:",
-                questionData?.questions
-            );
-
-            console.log(
-                "❓ Number of questions:",
-                questionData?.questions?.length
-            );
-
-            // -----------------------------------------
-            // 6. Validate attempt information
-            // -----------------------------------------
-
-            const attempt =
-                questionData?.attempt;
-
-            if (!attempt) {
-                console.error(
-                    "❌ Attempt information is missing from backend response"
-                );
-
-                setError(
-                    "Assessment information could not be loaded."
-                );
-
-                return;
-            }
-
-            // -----------------------------------------
-            // 7. Convert backend attempt data
-            //    into CandidateAssessmentInfo
-            // -----------------------------------------
-
-            const assessmentInfo = {
-                assessment_id:
-                    attempt.assessment_id,
-
-                title:
-                    attempt.title,
-
-                assessment_type:
-                    attempt.assessment_type,
-
-                duration_minutes:
-                    attempt.duration_minutes,
-
-                instructions:
-                    attempt.instructions,
-
-                randomize_questions:
-                    false
-            };
-
-            console.log(
-                "📋 Constructed assessment information:",
-                assessmentInfo
-            );
-
-            // -----------------------------------------
-            // 8. Store assessment and questions
-            // -----------------------------------------
-
-            setAssessmentInfo(
-                assessmentInfo
-            );
-
-            setQuestions(
-                questionData.questions
-            );
-
-            console.log(
-                "🎉 Assessment initialized successfully"
-            );
-
-            console.log(
-                "========== END ASSESSMENT DEBUG =========="
-            );
-
-        } catch (err: any) {
-
-            console.error(
-                "❌❌❌ FAILED TO INITIALIZE ASSESSMENT ❌❌❌"
-            );
-
-            console.error(
-                "Full error:",
-                err
-            );
-
-            console.error(
-                "Error message:",
-                err?.message
-            );
-
-            console.error(
-                "Backend error:",
-                err?.response?.data
-            );
-
-            console.error(
-                "Backend message:",
-                err?.response?.data?.message
-            );
-
-            console.error(
-                "Error status:",
-                err?.response?.status
-            );
-
-            console.error(
-                "Error response:",
-                err?.response
-            );
-
-            console.error(
-                "Assessment ID when error occurred:",
-                assessment_id
-            );
-
-            setError(
-                err?.response?.data?.message ||
-                err?.message ||
-                "Failed to start assessment."
-            );
-
-        } finally {
-
-            console.log(
-                "⏹️ initializeAssessment finished"
-            );
-
-            setIsLoading(false);
+        if (!assessment_id || initialized.current) {
+            return;
         }
-    };
 
-    initializeAssessment();
+        initialized.current = true;
 
-}, [assessment_id]);
+        const initializeAssessment = async () => {
+            try {
+                setIsLoading(true);
+                setError(null);
 
-    // -----------------------------
-    // Current question
-    // -----------------------------
+                // ------------------------------------------------
+                // 1. Validate assessment ID
+                // ------------------------------------------------
+
+                if (!assessment_id) {
+                    setError(
+                        'Assessment ID is missing from the URL.'
+                    );
+
+                    return;
+                }
+
+                // ------------------------------------------------
+                // 2. Start new attempt
+                // ------------------------------------------------
+
+                const attemptResponse =
+                    await startAssessmentAttempt(
+                        assessment_id
+                    );
+
+                /*
+                 * Backend response:
+                 *
+                 * {
+                 *     success: true,
+                 *     data: {
+                 *         attempt_id: "..."
+                 *     }
+                 * }
+                 */
+
+                const newAttemptId =
+                    attemptResponse?.data?.attempt_id ??
+                    attemptResponse?.attempt_id;
+
+                if (!newAttemptId) {
+                    setError(
+                        'Assessment attempt could not be created.'
+                    );
+
+                    return;
+                }
+
+                setAttemptId(newAttemptId);
+
+                // ------------------------------------------------
+                // 3. Get questions for this attempt
+                // ------------------------------------------------
+
+                const questionData =
+                    await getAssessmentAttemptQuestions(
+                        assessment_id,
+                        newAttemptId
+                    );
+
+                // ------------------------------------------------
+                // 4. Validate attempt
+                // ------------------------------------------------
+
+                const attempt =
+                    questionData?.attempt;
+
+                if (!attempt) {
+                    setError(
+                        'Assessment information could not be loaded.'
+                    );
+
+                    return;
+                }
+
+                // ------------------------------------------------
+                // 5. Construct assessment information
+                // ------------------------------------------------
+
+                const assessmentInfo = {
+                    assessment_id:
+                        attempt.assessment_id,
+
+                    title:
+                        attempt.title,
+
+                    assessment_type:
+                        attempt.assessment_type,
+
+                    duration_minutes:
+                        attempt.duration_minutes,
+
+                    instructions:
+                        attempt.instructions,
+
+                    randomize_questions:
+                        false
+                };
+
+                setAssessmentInfo(
+                    assessmentInfo
+                );
+
+                // ------------------------------------------------
+                // 6. Store questions
+                // ------------------------------------------------
+
+                /*
+                 * IMPORTANT:
+                 *
+                 * Do NOT shuffle questions or options here.
+                 *
+                 * The backend has already created the attempt
+                 * and persisted the question order.
+                 *
+                 * AI-generated questions also continue using
+                 * their database question_id / option_id values.
+                 */
+
+                setQuestions(
+                    questionData.questions
+                );
+
+            } catch (err: any) {
+                console.error(
+                    'Failed to initialize assessment:',
+                    err
+                );
+
+                setError(
+                    err?.message ||
+                    err?.response?.data?.message ||
+                    'Failed to start assessment.'
+                );
+
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        initializeAssessment();
+
+    }, [assessment_id]);
+
+    // ============================================================
+    // CURRENT QUESTION
+    // ============================================================
 
     const currentQuestion =
         questions[currentIndex];
@@ -363,9 +241,9 @@ const StartAssessment = () => {
             ? answers[currentQuestion.question_id]
             : undefined;
 
-    // -----------------------------
-    // Select single option
-    // -----------------------------
+    // ============================================================
+    // SINGLE CHOICE
+    // ============================================================
 
     const handleSingleChoice = (
         optionId: string
@@ -376,14 +254,15 @@ const StartAssessment = () => {
 
         setAnswers(prev => ({
             ...prev,
+
             [currentQuestion.question_id]:
                 optionId
         }));
     };
 
-    // -----------------------------
-    // Select multiple options
-    // -----------------------------
+    // ============================================================
+    // MULTIPLE CHOICE
+    // ============================================================
 
     const handleMultipleChoice = (
         optionId: string,
@@ -406,6 +285,7 @@ const StartAssessment = () => {
             if (checked) {
                 return {
                     ...prev,
+
                     [currentQuestion.question_id]:
                         [...existing, optionId]
                 };
@@ -413,6 +293,7 @@ const StartAssessment = () => {
 
             return {
                 ...prev,
+
                 [currentQuestion.question_id]:
                     existing.filter(
                         id => id !== optionId
@@ -421,9 +302,9 @@ const StartAssessment = () => {
         });
     };
 
-    // -----------------------------
-    // Subjective answer
-    // -----------------------------
+    // ============================================================
+    // SUBJECTIVE
+    // ============================================================
 
     const handleSubjectiveAnswer = (
         value: string
@@ -434,14 +315,15 @@ const StartAssessment = () => {
 
         setAnswers(prev => ({
             ...prev,
+
             [currentQuestion.question_id]:
                 value
         }));
     };
 
-    // -----------------------------
-    // Validate answer
-    // -----------------------------
+    // ============================================================
+    // CHECK WHETHER USER ANSWERED
+    // ============================================================
 
     const hasAnswer = () => {
         if (!currentQuestion) {
@@ -480,9 +362,9 @@ const StartAssessment = () => {
         );
     };
 
-    // -----------------------------
-    // Save & Next / Save & Submit
-    // -----------------------------
+    // ============================================================
+    // SAVE ANSWER
+    // ============================================================
 
     const handleSaveAndNext = async () => {
         if (
@@ -515,7 +397,10 @@ const StartAssessment = () => {
                 answer_text?: string;
             };
 
-            // Multiple choice
+            // ------------------------------------------------
+            // MULTIPLE CHOICE
+            // ------------------------------------------------
+
             if (
                 currentQuestion.question_type ===
                 'mcq_multiple'
@@ -527,9 +412,13 @@ const StartAssessment = () => {
                     selected_option_ids:
                         answer as string[]
                 };
+            }
 
-            // Single choice
-            } else if (
+            // ------------------------------------------------
+            // SINGLE CHOICE
+            // ------------------------------------------------
+
+            else if (
                 currentQuestion.question_type ===
                 'mcq_single'
             ) {
@@ -540,9 +429,13 @@ const StartAssessment = () => {
                     selected_option_id:
                         answer as string
                 };
+            }
 
-            // Subjective
-            } else {
+            // ------------------------------------------------
+            // SUBJECTIVE
+            // ------------------------------------------------
+
+            else {
                 payload = {
                     question_id:
                         currentQuestion.question_id,
@@ -552,9 +445,9 @@ const StartAssessment = () => {
                 };
             }
 
-            // -----------------------------
-            // Save answer + evaluate
-            // -----------------------------
+            // ------------------------------------------------
+            // SAVE + EVALUATE ANSWER
+            // ------------------------------------------------
 
             const response =
                 await checkAssessmentAttemptAnswer(
@@ -563,7 +456,93 @@ const StartAssessment = () => {
                     payload
                 );
 
-            setAnswerResult({ status: response.data.status });
+            /*
+             * IMPORTANT:
+             *
+             * checkAssessmentAttemptAnswer() returns:
+             *
+             * response.data
+             *
+             * which is the backend response:
+             *
+             * {
+             *     success: true,
+             *     data: {
+             *         is_correct: false,
+             *         correct_option_ids: [...]
+             *     }
+             * }
+             *
+             * Therefore:
+             *
+             * response.data
+             *
+             * is the actual evaluation object.
+             */
+
+            const result =
+                response?.data;
+
+            if (!result) {
+                throw new Error(
+                    'Answer evaluation response is missing.'
+                );
+            }
+
+            // ------------------------------------------------
+            // NORMALIZE CORRECT OPTION IDS
+            // ------------------------------------------------
+
+            let correctOptionIds: string[] = [];
+
+            if (
+                Array.isArray(
+                    result.correct_option_ids
+                )
+            ) {
+                correctOptionIds =
+                    result.correct_option_ids.map(
+                        (id: unknown) =>
+                            String(id)
+                    );
+            }
+
+            /*
+             * Fallback:
+             *
+             * If backend returns:
+             *
+             * correct_option_id
+             *
+             * instead of:
+             *
+             * correct_option_ids
+             */
+
+            else if (
+                result.correct_option_id
+            ) {
+                correctOptionIds = [
+                    String(
+                        result.correct_option_id
+                    )
+                ];
+            }
+
+            // ------------------------------------------------
+            // STORE RESULT
+            // ------------------------------------------------
+
+            setAnswerResult({
+                is_correct:
+                    typeof result.is_correct ===
+                    'boolean'
+                        ? result.is_correct
+                        : null,
+
+                correct_option_ids:
+                    correctOptionIds
+            });
 
         } catch (err: any) {
             console.error(
@@ -572,8 +551,8 @@ const StartAssessment = () => {
             );
 
             setError(
-                err?.response?.data?.message ||
                 err?.message ||
+                err?.response?.data?.message ||
                 'Failed to save answer.'
             );
 
@@ -582,18 +561,18 @@ const StartAssessment = () => {
         }
     };
 
-    // -----------------------------
-    // Move to next question
-    // -----------------------------
+    // ============================================================
+    // NEXT / SUBMIT
+    // ============================================================
 
     const handleNext = async () => {
         if (!answerResult) {
             return;
         }
 
-        // -----------------------------
-        // Last question
-        // -----------------------------
+        // ------------------------------------------------
+        // LAST QUESTION
+        // ------------------------------------------------
 
         if (isLastQuestion) {
             if (!assessment_id || !attemptId) {
@@ -609,9 +588,7 @@ const StartAssessment = () => {
                     attemptId
                 );
 
-                navigate(
-                    `/assessment`
-                );
+                navigate('/assessment');
 
             } catch (err: any) {
                 console.error(
@@ -620,8 +597,8 @@ const StartAssessment = () => {
                 );
 
                 setError(
-                    err?.response?.data?.message ||
                     err?.message ||
+                    err?.response?.data?.message ||
                     'Failed to submit assessment.'
                 );
 
@@ -632,36 +609,41 @@ const StartAssessment = () => {
             return;
         }
 
-        // -----------------------------
-        // Move to next question
-        // -----------------------------
+        // ------------------------------------------------
+        // NEXT QUESTION
+        // ------------------------------------------------
 
-        setCurrentIndex(prev => prev + 1);
+        setCurrentIndex(
+            prev => prev + 1
+        );
 
         setAnswerResult(null);
     };
 
-    // -----------------------------
-    // Loading
-    // -----------------------------
+    // ============================================================
+    // LOADING
+    // ============================================================
 
     if (isLoading) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-slate-50">
+
                 <div className="text-slate-600 font-semibold">
                     Starting assessment...
                 </div>
+
             </div>
         );
     }
 
-    // -----------------------------
-    // Error
-    // -----------------------------
+    // ============================================================
+    // INITIALIZATION ERROR
+    // ============================================================
 
     if (error && !currentQuestion) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
+
                 <div className="bg-white p-8 rounded-xl shadow-sm border border-red-200 max-w-lg w-full text-center">
 
                     <h2 className="text-xl font-bold text-slate-900 mb-3">
@@ -682,13 +664,14 @@ const StartAssessment = () => {
                     </button>
 
                 </div>
+
             </div>
         );
     }
 
-    // -----------------------------
-    // No assessment / question
-    // -----------------------------
+    // ============================================================
+    // NO QUESTION
+    // ============================================================
 
     if (
         !assessmentInfo ||
@@ -696,6 +679,7 @@ const StartAssessment = () => {
     ) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
+
                 <div className="bg-white p-8 rounded-xl shadow-sm border border-slate-200 max-w-lg w-full text-center">
 
                     <h2 className="text-xl font-bold text-slate-900 mb-3">
@@ -716,20 +700,23 @@ const StartAssessment = () => {
                     </button>
 
                 </div>
+
             </div>
         );
     }
 
-    // -----------------------------
-    // Render
-    // -----------------------------
+    // ============================================================
+    // UI
+    // ============================================================
 
     return (
         <div className="min-h-screen bg-slate-50 p-6 md:p-10">
 
             <div className="max-w-3xl mx-auto">
 
-                {/* Header */}
+                {/* =================================================
+                    HEADER
+                ================================================= */}
 
                 <div className="bg-white rounded-xl border border-slate-200 p-6 mb-6">
 
@@ -769,7 +756,9 @@ const StartAssessment = () => {
 
                 </div>
 
-                {/* Error */}
+                {/* =================================================
+                    ERROR
+                ================================================= */}
 
                 {error && (
                     <div className="mb-4 p-4 bg-red-100 border border-red-200 text-red-700 rounded-lg">
@@ -777,9 +766,13 @@ const StartAssessment = () => {
                     </div>
                 )}
 
-                {/* Question */}
+                {/* =================================================
+                    QUESTION
+                ================================================= */}
 
                 <div className="bg-white rounded-xl border border-slate-200 p-6 md:p-8">
+
+                    {/* Question title */}
 
                     <div className="mb-6">
 
@@ -799,7 +792,9 @@ const StartAssessment = () => {
 
                     </div>
 
-                    {/* MCQ */}
+                    {/* =================================================
+                        MCQ OPTIONS
+                    ================================================= */}
 
                     {currentQuestion.question_type !==
                         'subjective' && (
@@ -808,6 +803,10 @@ const StartAssessment = () => {
 
                             {currentQuestion.options.map(
                                 option => {
+
+                                    // ----------------------------------
+                                    // Is selected?
+                                    // ----------------------------------
 
                                     const isSelected =
                                         currentQuestion.question_type ===
@@ -821,13 +820,43 @@ const StartAssessment = () => {
                                                 option.option_id
                                             );
 
+                                    // ----------------------------------
+                                    // Is this the correct option?
+                                    // ----------------------------------
+
+                                    const isCorrectOption =
+                                        answerResult !== null &&
+                                        answerResult.correct_option_ids.includes(
+                                            String(
+                                                option.option_id
+                                            )
+                                        );
+
+                                    // ----------------------------------
+                                    // Is this selected option wrong?
+                                    // ----------------------------------
+
+                                    const isWrongSelectedOption =
+                                        answerResult?.is_correct ===
+                                            false &&
+                                        isSelected &&
+                                        !isCorrectOption;
+
                                     return (
                                         <label
                                             key={
                                                 option.option_id
                                             }
-                                            className="flex items-center gap-3 p-4 rounded-lg border border-slate-200"
+                                            className={`flex items-center gap-3 p-4 rounded-lg border transition ${
+                                                isCorrectOption
+                                                    ? 'border-green-500 bg-green-50'
+                                                    : isWrongSelectedOption
+                                                        ? 'border-red-500 bg-red-50'
+                                                        : 'border-slate-200'
+                                            }`}
                                         >
+
+                                            {/* Input */}
 
                                             <input
                                                 type={
@@ -865,10 +894,31 @@ const StartAssessment = () => {
                                                 className="w-5 h-5"
                                             />
 
-                                            <span className="font-medium text-slate-700">
-                                                {option.option_text}
+                                            {/* Option text */}
+
+                                            <span className="font-medium text-slate-700 flex-1">
+                                                {
+                                                    option.option_text
+                                                }
                                             </span>
 
+                                            {/* Correct label */}
+
+                                            {answerResult &&
+                                                isCorrectOption && (
+                                                    <span className="text-green-600 font-bold text-sm">
+                                                        ✓ Correct
+                                                    </span>
+                                                )}
+
+                                            {/* Wrong label */}
+
+                                            {answerResult &&
+                                                isWrongSelectedOption && (
+                                                    <span className="text-red-600 font-bold text-sm">
+                                                        ✕ Wrong
+                                                    </span>
+                                                )}
 
                                         </label>
                                     );
@@ -878,17 +928,21 @@ const StartAssessment = () => {
                         </div>
                     )}
 
-                    {/* Subjective */}
+                    {/* =================================================
+                        SUBJECTIVE
+                    ================================================= */}
 
                     {currentQuestion.question_type ===
                         'subjective' && (
 
                         <textarea
                             rows={7}
-                            disabled={!!answerResult}
+                            disabled={
+                                !!answerResult
+                            }
                             value={
                                 typeof currentAnswer ===
-                                'string'
+                                    'string'
                                     ? currentAnswer
                                     : ''
                             }
@@ -903,15 +957,130 @@ const StartAssessment = () => {
 
                     )}
 
+                    {/* =================================================
+                        RESULT
+                    ================================================= */}
+
                     {answerResult && (
-                        <div className="mt-6 p-5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700">
-                            Answer saved.
+
+                        <div className="mt-6">
+
+                            {/* ==========================================
+                                CORRECT
+                            ========================================== */}
+
+                            {answerResult.is_correct === true && (
+
+                                <div className="p-5 rounded-lg border border-green-200 bg-green-50">
+
+                                    <p className="text-lg font-bold text-green-700">
+                                        ✓ Correct
+                                    </p>
+
+                                    <p className="mt-1 text-sm text-green-700">
+                                        Your answer is correct.
+                                    </p>
+
+                                </div>
+
+                            )}
+
+                            {/* ==========================================
+                                WRONG
+                            ========================================== */}
+
+                            {answerResult.is_correct === false && (
+
+                                <div className="p-5 rounded-lg border border-red-200 bg-red-50">
+
+                                    <p className="text-lg font-bold text-red-700">
+                                        ✕ Wrong
+                                    </p>
+
+                                    <p className="mt-1 text-sm text-red-700">
+                                        Your answer is incorrect.
+                                    </p>
+
+                                    {/* Correct answer */}
+
+                                    {currentQuestion.question_type !==
+                                        'subjective' && (
+
+                                        <div className="mt-4">
+
+                                            <p className="font-semibold text-slate-800">
+                                                Correct answer:
+                                            </p>
+
+                                            <div className="mt-2 space-y-2">
+
+                                                {currentQuestion.options
+                                                    .filter(
+                                                        option =>
+                                                            answerResult.correct_option_ids.includes(
+                                                                String(
+                                                                    option.option_id
+                                                                )
+                                                            )
+                                                    )
+                                                    .map(
+                                                        option => (
+                                                            <div
+                                                                key={
+                                                                    option.option_id
+                                                                }
+                                                                className="p-3 bg-green-100 border border-green-200 rounded-lg text-green-800 font-medium"
+                                                            >
+                                                                ✓{' '}
+                                                                {
+                                                                    option.option_text
+                                                                }
+                                                            </div>
+                                                        )
+                                                    )}
+
+                                            </div>
+
+                                        </div>
+
+                                    )}
+
+                                </div>
+
+                            )}
+
+                            {/* ==========================================
+                                SUBJECTIVE
+                            ========================================== */}
+
+                            {answerResult.is_correct === null && (
+
+                                <div className="p-5 rounded-lg border border-blue-200 bg-blue-50">
+
+                                    <p className="text-lg font-bold text-blue-700">
+                                        ✓ Answer submitted
+                                    </p>
+
+                                    <p className="mt-1 text-sm text-blue-700">
+                                        Your answer has been submitted
+                                        for review.
+                                    </p>
+
+                                </div>
+
+                            )}
+
                         </div>
+
                     )}
 
-                    {/* Button */}
+                    {/* =================================================
+                        BUTTON
+                    ================================================= */}
 
                     <div className="mt-8 flex justify-end">
+
+                        {/* Save & Next */}
 
                         {!answerResult ? (
 
@@ -919,28 +1088,40 @@ const StartAssessment = () => {
                                 onClick={
                                     handleSaveAndNext
                                 }
-                                disabled={isSaving}
+                                disabled={
+                                    isSaving
+                                }
                                 className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg disabled:opacity-50"
                             >
+
                                 {isSaving
                                     ? 'Saving...'
                                     : isLastQuestion
                                         ? 'Save & Submit'
                                         : 'Save & Next'}
+
                             </button>
 
                         ) : (
 
+                            /* Next / Submit */
+
                             <button
-                                onClick={handleNext}
-                                disabled={isSubmitting}
+                                onClick={
+                                    handleNext
+                                }
+                                disabled={
+                                    isSubmitting
+                                }
                                 className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg disabled:opacity-50"
                             >
+
                                 {isSubmitting
                                     ? 'Submitting...'
                                     : isLastQuestion
                                         ? 'Submit Assessment'
                                         : 'Next'}
+
                             </button>
 
                         )}
