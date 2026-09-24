@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
+import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import { createAssessment, uploadAssessmentExcel } from '../api';
+import { createAssessment, uploadAssessmentExcel, generateAssessmentQuestions } from '../api';
 import SingleChoice from './SingleChoice';
 import MultipleChoice from './MultipleChoice';
 import Subjective from './Subjective';
@@ -51,7 +52,45 @@ const CreateAssessment = () => {
     ]);
 
     const [isSaving, setIsSaving] = useState(false);
+    const [isGenerating, setIsGenerating] = useState(false);
+    const [questionCount, setQuestionCount] = useState<number | ''>(10);
     const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+    const handleGenerate = async () => {
+        if (!assessmentTitle.trim() || !Number.isInteger(questionCount) || Number(questionCount) < 1 || Number(questionCount) > 30) {
+            setMessage({ text: 'Enter a title and a Questions value from 1 to 30.', type: 'error' });
+            return;
+        }
+        setIsGenerating(true);
+        setMessage(null);
+        try {
+            const generated = await generateAssessmentQuestions({
+                title: assessmentTitle,
+                description: assessmentDescription,
+                assessment_type: settings.assessment_type as 'mcq_single' | 'mcq_multiple' | 'subjective',
+                question_count: Number(questionCount),
+                difficulty_level: settings.difficulty_level,
+                category: settings.category
+            });
+            if (!Array.isArray(generated) || generated.length !== questionCount) throw new Error('Generated questions did not match the requested format.');
+            const mapped: AssessmentQuestion[] = generated.map(q => {
+                const id = crypto.randomUUID();
+                if (settings.assessment_type === 'subjective') return { id, text: q.question_text };
+                const options = q.options?.map(o => o.option_text) || [];
+                const correct = q.options?.flatMap((o, index) => o.is_correct ? [index] : []) || [];
+                if (options.length < 2 || (settings.assessment_type === 'mcq_single' ? correct.length !== 1 : correct.length < 1)) throw new Error('Generated questions did not match the requested format.');
+                return settings.assessment_type === 'mcq_single'
+                    ? { id, text: q.question_text, options, correctOptionIndex: correct[0] }
+                    : { id, text: q.question_text, options, correctOptionsIndices: correct };
+            });
+            setQuestions(mapped);
+        } catch (error) {
+            const serverError = axios.isAxiosError(error) ? error.response?.data?.error : null;
+            setMessage({ text: typeof serverError === 'string' ? serverError : error instanceof Error ? error.message : 'Unable to generate assessment questions.', type: 'error' });
+        } finally {
+            setIsGenerating(false);
+        }
+    };
 
     // --- State Reset Handler ---
     const handleTypeChange = (newType: string) => {
@@ -194,7 +233,7 @@ const CreateAssessment = () => {
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
                     Back
                 </button>
-                <button onClick={handleSave} disabled={isSaving} className="bg-blue-600 text-white px-8 py-2.5 rounded-full font-bold shadow-md hover:bg-blue-500 disabled:opacity-50 transition-colors">
+                <button onClick={handleSave} disabled={isSaving || isGenerating} className="bg-blue-600 text-white px-8 py-2.5 rounded-full font-bold shadow-md hover:bg-blue-500 disabled:opacity-50 transition-colors">
                     {isSaving ? "Saving..." : "Save Assessment"}
                 </button>
             </div>
@@ -234,11 +273,12 @@ const CreateAssessment = () => {
                     className="w-full text-lg text-slate-600 border-b border-transparent hover:border-slate-300 focus:border-blue-600 focus:outline-none pb-1 transition-colors placeholder:text-slate-300 mb-8"
                 />
 
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-6 pt-6 border-t border-slate-100">
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-6 pt-6 border-t border-slate-100">
                     <div>
                         <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Type</label>
                         <select
                             value={settings.assessment_type}
+                            disabled={isGenerating}
                             onChange={(e) => handleTypeChange(e.target.value)}
                             className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 focus:ring-2 focus:ring-blue-500 font-bold text-blue-700"
                         >
@@ -263,8 +303,20 @@ const CreateAssessment = () => {
                         <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Passing %</label>
                         <input type="number" placeholder="80" value={settings.passing_percentage} onChange={(e) => setSettings({ ...settings, passing_percentage: e.target.value === '' ? '' : Number(e.target.value) })} className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 focus:ring-2 focus:ring-blue-500" />
                     </div>
+                    <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Questions</label>
+                        <input type="number" min={1} max={30} value={questionCount} onChange={(e) => setQuestionCount(e.target.value === '' ? '' : Number(e.target.value))} className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 focus:ring-2 focus:ring-blue-500" />
+                    </div>
                 </div>
             </div>
+
+            {creationMethod === 'manual' && (
+                <div className="w-full max-w-4xl mb-6 flex justify-end">
+                    <button type="button" onClick={handleGenerate} disabled={isGenerating || isSaving} className="bg-blue-600 text-white px-6 py-2.5 rounded-full font-bold disabled:opacity-50">
+                        {isGenerating ? 'Generating...' : 'Generate with AI'}
+                    </button>
+                </div>
+            )}
 
             {/* --- EXCEL UPLOAD ZONE --- */}
             {creationMethod === 'excel' && (

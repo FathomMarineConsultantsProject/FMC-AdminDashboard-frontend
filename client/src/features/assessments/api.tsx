@@ -1,4 +1,10 @@
 import api from "../../config/axios";
+import type { GenerateAssessmentPayload, GeneratedAssessmentQuestion } from "./types";
+
+export const generateAssessmentQuestions = async (payload: GenerateAssessmentPayload): Promise<GeneratedAssessmentQuestion[]> => {
+    const response = await api.post<{ questions: GeneratedAssessmentQuestion[] }>('/ai/generate-assessment', payload);
+    return response.data.questions;
+};
 import axios from "axios";
 
 import { CreateAssessmentPayload, AssessmentSummary, GetAllResponse, AssessmentQuestionPayload, AssessmentOptionPayload, UpdateAssessmentSettingsPayload, AssessmentDetail, GetAssessmentByIdResponse, AssessmentAttemptResult, GetUserResultsResponse, StartAssessmentResponse, SubmitAssessmentPayload, SubmitAssessmentResponse, GetAssessmentQuestionsResponse, AnalyticsData, AnalyticsResponse,

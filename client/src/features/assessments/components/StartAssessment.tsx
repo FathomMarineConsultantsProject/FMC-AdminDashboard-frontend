@@ -16,8 +16,7 @@ import {
 type AnswerValue = string | string[];
 
 interface AnswerResult {
-    is_correct: boolean | null;
-    correct_option_ids: string[];
+    status: string;
 }
 
 const StartAssessment = () => {
@@ -564,16 +563,7 @@ const StartAssessment = () => {
                     payload
                 );
 
-            const result =
-                response.data;
-
-            setAnswerResult({
-                is_correct:
-                    result.is_correct,
-
-                correct_option_ids:
-                    result.correct_option_ids || []
-            });
+            setAnswerResult({ status: response.data.status });
 
         } catch (err: any) {
             console.error(
@@ -831,30 +821,12 @@ const StartAssessment = () => {
                                                 option.option_id
                                             );
 
-                                    const isCorrect =
-                                        answerResult?.correct_option_ids.includes(
-                                            option.option_id
-                                        );
-
                                     return (
                                         <label
                                             key={
                                                 option.option_id
                                             }
-                                            className={`
-                                                flex items-center gap-3 p-4 rounded-lg border cursor-pointer
-                                                transition-colors
-                                                ${
-                                                    answerResult &&
-                                                    isCorrect
-                                                        ? 'border-green-500 bg-green-50'
-                                                        : answerResult &&
-                                                            isSelected &&
-                                                            !answerResult.is_correct
-                                                            ? 'border-red-500 bg-red-50'
-                                                            : 'border-slate-200 hover:bg-slate-50'
-                                                }
-                                            `}
+                                            className="flex items-center gap-3 p-4 rounded-lg border border-slate-200"
                                         >
 
                                             <input
@@ -897,14 +869,6 @@ const StartAssessment = () => {
                                                 {option.option_text}
                                             </span>
 
-                                            {answerResult &&
-                                                isCorrect && (
-
-                                                    <span className="ml-auto text-green-600 font-semibold">
-                                                        Correct answer
-                                                    </span>
-
-                                                )}
 
                                         </label>
                                     );
@@ -939,106 +903,10 @@ const StartAssessment = () => {
 
                     )}
 
-                    {/* Result */}
-
                     {answerResult && (
-
-                        <div
-                            className={`
-                                mt-6 p-5 rounded-lg border
-                                ${
-                                    answerResult.is_correct ===
-                                    true
-                                        ? 'bg-green-50 border-green-200'
-                                        : answerResult.is_correct ===
-                                            false
-                                            ? 'bg-red-50 border-red-200'
-                                            : 'bg-yellow-50 border-yellow-200'
-                                }
-                            `}
-                        >
-
-                            {/* Correct */}
-
-                            {answerResult.is_correct ===
-                                true && (
-
-                                <div>
-
-                                    <p className="text-lg font-bold text-green-700">
-                                        ✅ Correct
-                                    </p>
-
-                                    <p className="text-green-700 mt-1">
-                                        Your answer is correct.
-                                    </p>
-
-                                </div>
-
-                            )}
-
-                            {/* Wrong */}
-
-                            {answerResult.is_correct ===
-                                false && (
-
-                                <div>
-
-                                    <p className="text-lg font-bold text-red-700">
-                                        ❌ Wrong
-                                    </p>
-
-                                    <p className="text-red-700 mt-2 font-semibold">
-                                        Correct answer:
-                                    </p>
-
-                                    <div className="mt-1 text-red-700">
-
-                                        {currentQuestion.options
-                                            .filter(option =>
-                                                answerResult.correct_option_ids.includes(
-                                                    option.option_id
-                                                )
-                                            )
-                                            .map(option => (
-
-                                                <div
-                                                    key={
-                                                        option.option_id
-                                                    }
-                                                >
-                                                    • {option.option_text}
-                                                </div>
-
-                                            ))}
-
-                                    </div>
-
-                                </div>
-
-                            )}
-
-                            {/* Subjective */}
-
-                            {answerResult.is_correct ===
-                                null && (
-
-                                <div>
-
-                                    <p className="text-lg font-bold text-yellow-700">
-                                        ✓ Answer Submitted
-                                    </p>
-
-                                    <p className="text-yellow-700 mt-1">
-                                        Your answer has been submitted for review.
-                                    </p>
-
-                                </div>
-
-                            )}
-
+                        <div className="mt-6 p-5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700">
+                            Answer saved.
                         </div>
-
                     )}
 
                     {/* Button */}
