@@ -4,6 +4,20 @@ export interface AssessmentOptionPayload {
     option_order: number;
 }
 
+export interface GenerateAssessmentPayload {
+    title: string;
+    description: string;
+    assessment_type: 'mcq_single' | 'mcq_multiple' | 'subjective';
+    question_count: number;
+    difficulty_level: string;
+    category?: string;
+}
+
+export interface GeneratedAssessmentQuestion {
+    question_text: string;
+    options?: { option_text: string; is_correct: boolean }[];
+}
+
 export interface AssessmentQuestionPayload {
     question_text: string;
     question_type: 'mcq_single' | 'mcq_multiple' | 'subjective';
@@ -353,12 +367,8 @@ export interface GetAssessmentAttemptQuestionsResponse {
 
 export interface CheckAssessmentAttemptAnswerResponse {
     success: boolean;
-    message: string;
     data: {
         question_id: string;
-        is_correct: boolean | null;
-        marks_awarded: number;
-        correct_option_ids: string[];
         status: string;
     };
 }
