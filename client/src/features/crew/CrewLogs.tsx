@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import api from '@/config/axios';
-import { fetchAllShips } from './api';
+import { fetchShipOptions } from './api';
 import * as XLSX from 'xlsx';
 
 interface UnifiedLog {
@@ -93,9 +93,9 @@ const CrewLogs = () => {
                         `/users/${id}`
                     ),
 
-                    fetchAllShips(),
+                    fetchShipOptions(),
                 ]);
-
+                
                 setLogs(
                     logsResponse.data.data || []
                 );
