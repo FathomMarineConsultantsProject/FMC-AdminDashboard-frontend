@@ -46,11 +46,9 @@ const Sidebar: React.FC = () => {
 
   const companyId = localStorage.getItem("company_id");
 
-  // This company cannot see:
-  // Competency Matrix
-  // Report
-  // Analytics
-  // AI Assistant
+  // This company has restricted access
+  // Restricted tabs will be visible,
+  // but clicking them will redirect to /subscription
   const BLOCKED_COMPANY_ID =
     "0f1f99ce-3b0e-4d22-b5a2-b9f72dba023e";
 
@@ -58,12 +56,41 @@ const Sidebar: React.FC = () => {
     companyId !== BLOCKED_COMPANY_ID;
 
   // =========================================================
+  // RESTRICTED ROUTES
+  // =========================================================
+
+  const restrictedRoutes = [
+    "competency-matrix",
+    "training-dashboard",
+    "analytics",
+    "ai-assistant",
+  ];
+
+  // =========================================================
+  // MENU CLICK
+  // =========================================================
+
+  const handleMenuClick = (route: string) => {
+    if (
+      !canViewRestrictedMenus &&
+      restrictedRoutes.includes(route)
+    ) {
+      navigate("/subscription");
+      return;
+    }
+
+    navigate(`/${route}`);
+  };
+
+  // =========================================================
   // SUPPORT
   // =========================================================
 
-  const SUPPORT_EMAIL = "contact@fathommarineconsultants.com";
+  const SUPPORT_EMAIL =
+    "contact@fathommarineconsultants.com";
 
-  const emailSubject = "Support Request: [Brief Description Here]";
+  const emailSubject =
+    "Support Request: [Brief Description Here]";
 
   const emailBody = `Please fill out the details below to help us resolve your issue quickly.
 
@@ -172,12 +199,14 @@ Sent from Fathom Marine Dashboard`;
             strokeWidth={1.8}
             d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"
           />
+
           <polyline
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth={1.8}
             points="3.27 6.96 12 12.01 20.73 6.96"
           />
+
           <line
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -320,40 +349,37 @@ Sent from Fathom Marine Dashboard`;
 
     // =========================================================
     // COMPETENCY MATRIX
-    // Hidden only for the blocked company
+    // Visible for everyone
+    // Restricted company -> /subscription
     // =========================================================
 
-    ...(canViewRestrictedMenus
-      ? [
-          {
-            title: "Competency Matrix",
-            route: "competency-matrix",
-            icon: (
-              <svg
-                className="w-5 h-5 shrink-0"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.8}
-                  d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
-                />
-              </svg>
-            ),
-          },
-        ]
-      : []),
+    {
+      title: "Competency Matrix",
+      route: "competency-matrix",
+      icon: (
+        <svg
+          className="w-5 h-5 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.8}
+            d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+          />
+        </svg>
+      ),
+    },
 
     // =========================================================
     // REPORT
     // Original behavior: Super Admin + Admin
-    // Additional restriction: blocked company
+    // Restricted company -> /subscription
     // =========================================================
 
-    ...(canViewReports && canViewRestrictedMenus
+    ...(canViewReports
       ? [
           {
             title: "Report",
@@ -379,32 +405,29 @@ Sent from Fathom Marine Dashboard`;
 
     // =========================================================
     // ANALYTICS
-    // Hidden only for the blocked company
+    // Visible for everyone
+    // Restricted company -> /subscription
     // =========================================================
 
-    ...(canViewRestrictedMenus
-      ? [
-          {
-            title: "Analytics",
-            route: "analytics",
-            icon: (
-              <svg
-                className="w-5 h-5 shrink-0"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.8}
-                  d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-                />
-              </svg>
-            ),
-          },
-        ]
-      : []),
+    {
+      title: "Analytics",
+      route: "analytics",
+      icon: (
+        <svg
+          className="w-5 h-5 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.8}
+            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+          />
+        </svg>
+      ),
+    },
 
     // =========================================================
     // TEAM CHAT
@@ -432,37 +455,34 @@ Sent from Fathom Marine Dashboard`;
 
     // =========================================================
     // AI ASSISTANT
-    // Hidden only for the blocked company
+    // Visible for everyone
+    // Restricted company -> /subscription
     // =========================================================
 
-    ...(canViewRestrictedMenus
-      ? [
-          {
-            title: "AI Assistant",
-            route: "ai-assistant",
-            icon: (
-              <svg
-                className="w-5 h-5 shrink-0"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.8}
-                  d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 001.423-1.423z"
-                />
-              </svg>
-            ),
-            badge: (
-              <span className="bg-purple-100 text-purple-700 text-[10px] font-bold px-2 py-0.5 rounded-full ml-2">
-                AI
-              </span>
-            ),
-          },
-        ]
-      : []),
+    {
+      title: "AI Assistant",
+      route: "ai-assistant",
+      icon: (
+        <svg
+          className="w-5 h-5 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.8}
+            d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 001.423-1.423z"
+          />
+        </svg>
+      ),
+      badge: (
+        <span className="bg-purple-100 text-purple-700 text-[10px] font-bold px-2 py-0.5 rounded-full ml-2">
+          AI
+        </span>
+      ),
+    },
   ];
 
   // =========================================================
@@ -634,9 +654,7 @@ Sent from Fathom Marine Dashboard`;
                       ? activeStyle
                       : { color: theme.text }
                   }
-                  onClick={() =>
-                    navigate(`/${menu.route}`)
-                  }
+                  onClick={() => handleMenuClick(menu.route)}
                   onMouseEnter={(e) => {
                     if (!active) {
                       e.currentTarget.style.backgroundColor =
@@ -719,9 +737,7 @@ Sent from Fathom Marine Dashboard`;
                       ? activeStyle
                       : { color: theme.text }
                   }
-                  onClick={() =>
-                    navigate(`/${menu.route}`)
-                  }
+                  onClick={() => handleMenuClick(menu.route)}
                   onMouseEnter={(e) => {
                     if (!active) {
                       e.currentTarget.style.backgroundColor =
@@ -765,6 +781,12 @@ Sent from Fathom Marine Dashboard`;
                     }}
                   >
                     {menu.title}
+
+                    {menu.badge && (
+                      <span className="inline-flex">
+                        {menu.badge}
+                      </span>
+                    )}
                   </span>
                 </button>
               </li>

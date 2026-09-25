@@ -46,6 +46,8 @@ import TrainingDashboard from './pages/TrainingDashboard.tsx';
 import TrainingActivityByShipPage from "@/features/trainingDashboard/pages/TrainingActivityByShipPage";
 import TrainingActivityByRankPage from "@/features/trainingDashboard/pages/TrainingActivityByRankPage";
 import ShipSeafarersPage from './features/trainingDashboard/pages/ShipSeafarerPage.tsx';
+//subscription
+import Subscription from './pages/Subscription.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -136,6 +138,8 @@ createRoot(document.getElementById('root')!).render(
             {/**AI Assistant */}
             <Route path="/ai-assistant" element={<AIAssistant />} />
             {/* 404 not found route */}
+
+            <Route path="/subscription" element={<Subscription />} />
             <Route path="*" element={<div>Page Not Found</div>} />
           </Route>
         </Route>

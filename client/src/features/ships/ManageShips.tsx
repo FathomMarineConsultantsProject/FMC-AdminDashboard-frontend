@@ -11,7 +11,7 @@ import { Ships } from '@/types/ship';
 import axios from 'axios';
 
 // IMPORTANT: Adjust the path to wherever you saved the AddUserModal component
-import { AddUserModal } from './AddUserModal'; 
+import { AddUserModal } from './AddUserModal';
 
 const ManageShips = () => {
   const navigate = useNavigate();
@@ -22,6 +22,8 @@ const ManageShips = () => {
   const numericRoleId = roleString.includes('super') ? 1 : roleString.includes('admin') ? 2 : 3;
   const userCompanyId = localStorage.getItem('company_id');
 
+  const canAddShip = numericRoleId === 1 || numericRoleId === 2;
+  
   // --- UI state ---
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +35,7 @@ const ManageShips = () => {
   const [itemsPerPage] = useState(10);
   const [totalItems, setTotalItems] = useState(0);
 
+  
   // --- Data state ---
   const [ships, setShips] = useState<Ships[]>([]);
   const [companyName, setCompanyName] = useState<string>('Loading...');
@@ -117,7 +120,7 @@ const ManageShips = () => {
           // Admin/Subadmin restrictions
           const comps = await fetchCompanyOptions();
           const myComp = comps.find((c: any) => String(c.company_id) === String(userCompanyId));
-          
+
           if (myComp) {
             setCompaniesList([myComp]); // Lock dropdown to their own company
           } else if (userCompanyId) {
@@ -151,7 +154,7 @@ const ManageShips = () => {
   };
 
   const handleEdit = (shipId: string) => navigate(`/ships/${shipId}`);
-  
+
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>, shipId: string) => {
     if (e.target.files && e.target.files[0]) {
       setSelectedFiles((prev) => ({ ...prev, [shipId]: e.target.files![0] }));
@@ -161,7 +164,7 @@ const ManageShips = () => {
   const handleUpload = async (shipId: string) => {
     const file = selectedFiles[shipId];
     const targetCompanyId = companyId || localStorage.getItem('company_id');
-    
+
     if (!file) return alert("Please select file first");
     if (!targetCompanyId) {
       alert("System Error: Company ID is missing. Cannot upload.");
@@ -196,7 +199,7 @@ const ManageShips = () => {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" />
-      </div> 
+      </div>
     );
   }
 
@@ -205,7 +208,7 @@ const ManageShips = () => {
   return (
     <div className="min-h-screen bg-slate-50 p-4 md:p-8">
       <div className="mx-auto max-w-7xl space-y-8">
-        
+
         {/* Header */}
         <div className="flex flex-col sm:flex-row items-center justify-between px-8 py-5 rounded-xl shadow-lg bg-white gap-4">
           <h1 className="text-2xl font-bold text-black tracking-tight text-center sm:text-left">
@@ -213,19 +216,21 @@ const ManageShips = () => {
           </h1>
 
           <div className="flex items-center gap-3">
-            {/* New Add Crew Member Button */}
-            <button
-              onClick={() => setIsAddUserModalOpen(true)}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-sm flex items-center gap-2"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-              Add User
+            {canAddShip && (
+              <button onClick={() => navigate(`/ships/manageShip/${companyId}/addShip`)} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-sm flex items-center gap-2">
+                <span className="text-base">🛳️</span>
+                Add Ship
+              </button>
+            )}
+
+            <button onClick={() => setIsAddUserModalOpen(true)} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-sm flex items-center gap-2">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+              Add Crew
             </button>
-            
-            <button
-              onClick={() => navigate(-1)}
-              className="bg-slate-100 hover:bg-slate-200 text-black px-4 py-2 rounded-lg text-sm font-medium transition-all border border-slate-200"
-            >
+
+            <button onClick={() => navigate(-1)} className="bg-slate-100 hover:bg-slate-200 text-black px-4 py-2 rounded-lg text-sm font-medium transition-all border border-slate-200">
               ← Back
             </button>
           </div>
@@ -289,7 +294,7 @@ const ManageShips = () => {
                     <td className="px-6 py-4 align-middle text-sm text-slate-700 text-center whitespace-nowrap">
                       {ship.owner}
                     </td>
-                    
+
                     <td className="px-6 py-4 align-middle whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-center gap-3 w-full">
                         <label className="inline-flex items-center gap-2 cursor-pointer max-w-[220px] px-3 py-2 rounded-lg border border-slate-200 bg-white shadow-sm hover:bg-slate-50 transition select-none" title={selectedFiles[ship.ship_id] ? selectedFiles[ship.ship_id].name : 'Choose file'}>
@@ -372,16 +377,16 @@ const ManageShips = () => {
       </div>
 
       {/* --- ADD USER MODAL --- */}
-      <AddUserModal 
-          isOpen={isAddUserModalOpen} 
-          onClose={() => setIsAddUserModalOpen(false)} 
-          onSuccess={() => {
-              // Action upon successful creation
-              alert("User successfully added!");
-          }}
-          companies={companiesList}
-          ships={shipsList}
-          currentUserRoleId={numericRoleId}
+      <AddUserModal
+        isOpen={isAddUserModalOpen}
+        onClose={() => setIsAddUserModalOpen(false)}
+        onSuccess={() => {
+          // Action upon successful creation
+          alert("User successfully added!");
+        }}
+        companies={companiesList}
+        ships={shipsList}
+        currentUserRoleId={numericRoleId}
       />
     </div>
   );

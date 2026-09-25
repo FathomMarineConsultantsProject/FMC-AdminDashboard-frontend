@@ -16,6 +16,10 @@ const TeamChat = () => {
     // We rely on the username stored in localStorage to detect if a message is "ours"
     const myUserName = localStorage.getItem('username') || '';
 
+    const companyId = localStorage.getItem('company_id');
+
+    const showSubscriptionMessage =
+        companyId === '0f1f99ce-3b0e-4d22-b5a2-b9f72dba023e';
     //  Initial Load: Fetch Inbox
     useEffect(() => {
         const loadConversations = async () => {
@@ -33,7 +37,7 @@ const TeamChat = () => {
 
                 setConversations(mappedConvs);
                 if (mappedConvs.length > 0) {
-                    setActiveRoomId(mappedConvs[0].id); 
+                    setActiveRoomId(mappedConvs[0].id);
                 }
             } catch (error) {
                 console.error("Failed to load inbox", error);
@@ -59,7 +63,7 @@ const TeamChat = () => {
                     senderName: m.sender_name || 'Unknown',
                     content: m.content,
                     timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                    isMine: m.sender_name === myUserName 
+                    isMine: m.sender_name === myUserName
                 }));
                 setMessages(mappedMessages);
 
@@ -173,13 +177,23 @@ const TeamChat = () => {
                     <h1 className="text-2xl font-extrabold text-slate-900">Team Communication</h1>
                     <p className="text-sm text-slate-500 mt-1">Multi-platform maritime communication system</p>
                 </div>
+                {showSubscriptionMessage && (
+                    <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 mb-6">
+                        <p className="text-sm font-semibold text-amber-900">
+                            Subscription Expiring
+                        </p>
 
+                        <p className="text-sm text-amber-700 mt-1">
+                            Your subscription will expire on <strong>9th October</strong>.
+                        </p>
+                    </div>
+                )}
                 <div className="flex bg-white rounded-lg p-1 border border-slate-200 shadow-sm w-full">
                     <button
                         onClick={() => setActiveTab('live')}
                         className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${activeTab === 'live'
-                                ? 'bg-white text-slate-900 shadow-sm border border-slate-100'
-                                : 'text-slate-500 hover:text-slate-700'
+                            ? 'bg-white text-slate-900 shadow-sm border border-slate-100'
+                            : 'text-slate-500 hover:text-slate-700'
                             }`}
                     >
                         Live Chat
@@ -187,8 +201,8 @@ const TeamChat = () => {
                     <button
                         onClick={() => setActiveTab('integration')}
                         className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${activeTab === 'integration'
-                                ? 'bg-white text-slate-900 shadow-sm border border-slate-100'
-                                : 'text-slate-500 hover:text-slate-700'
+                            ? 'bg-white text-slate-900 shadow-sm border border-slate-100'
+                            : 'text-slate-500 hover:text-slate-700'
                             }`}
                     >
                         Platform Integration
@@ -196,8 +210,8 @@ const TeamChat = () => {
                     <button
                         onClick={() => setActiveTab('emergency')}
                         className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${activeTab === 'emergency'
-                                ? 'bg-white text-slate-900 shadow-sm border border-slate-100'
-                                : 'text-slate-500 hover:text-slate-700'
+                            ? 'bg-white text-slate-900 shadow-sm border border-slate-100'
+                            : 'text-slate-500 hover:text-slate-700'
                             }`}
                     >
                         Emergency Comms
