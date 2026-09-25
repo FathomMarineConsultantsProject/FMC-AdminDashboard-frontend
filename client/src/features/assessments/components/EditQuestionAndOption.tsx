@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
+import axios from 'axios';
 import { AssessmentQuestionDetail,  AssessmentQuestionPayload, AssessmentOptionPayload} from '../types'
 import {  
     updateAssessmentQuestions, 
     updateQuestionOptions,  
     deleteAssessmentQuestion, 
-    deleteAssessmentOption 
+    deleteAssessmentOption,
+    regenerateAssessmentQuestion
 } from '../api'; 
 import { AssessmentOptionDetail } from '../types'; 
 
@@ -12,20 +14,50 @@ interface EditQuestionAndOptionProps {
     assessmentId: string;
     assessmentType: 'mcq_single' | 'mcq_multiple' | 'subjective';
     initialQuestions: AssessmentQuestionDetail[];
+    context: { title: string; description: string; difficulty_level: string; category: string };
 }
 
 const EditQuestionAndOption: React.FC<EditQuestionAndOptionProps> = ({ 
     assessmentId, 
     assessmentType, 
-    initialQuestions 
+    initialQuestions,
+    context
 }) => {
     const [questions, setQuestions] = useState<AssessmentQuestionDetail[]>(initialQuestions || []);
     const [isSaving, setIsSaving] = useState(false);
+    const [regenerating, setRegenerating] = useState<number[]>([]);
+    const [regenerateError, setRegenerateError] = useState<{ index: number; text: string } | null>(null);
     const [message, setMessage] = useState<{ text: string, type: 'success' | 'error' } | null>(null);
 
     const showMessage = (text: string, type: 'success' | 'error') => {
         setMessage({ text, type });
         setTimeout(() => setMessage(null), 4000); 
+    };
+
+    const handleRegenerate = async (qIndex: number) => {
+        const current = questions[qIndex];
+        setRegenerating(previous => [...previous, qIndex]);
+        setRegenerateError(null);
+        try {
+            const generated = await regenerateAssessmentQuestion({
+                ...context,
+                assessment_type: assessmentType,
+                current_question: current.question_text
+            });
+            setQuestions(previous => previous.map(q => q !== current ? q : {
+                ...q,
+                question_text: generated.question_text,
+                options: assessmentType === 'subjective' ? [] : (generated.options || []).map((option, optionIndex) => ({
+                    option_id: '', question_id: q.question_id, option_text: option.option_text,
+                    is_correct: option.is_correct, option_order: optionIndex + 1
+                }))
+            }));
+        } catch (error) {
+            const serverError = axios.isAxiosError(error) ? error.response?.data?.error : null;
+            setRegenerateError({ index: qIndex, text: typeof serverError === 'string' ? serverError : 'Could not regenerate this question.' });
+        } finally {
+            setRegenerating(previous => previous.filter(index => index !== qIndex));
+        }
     };
 
     // --- 1. EDITING STATE ---
@@ -232,6 +264,11 @@ const EditQuestionAndOption: React.FC<EditQuestionAndOptionProps> = ({
                                 <span className="bg-slate-200 text-slate-700 w-7 h-7 rounded-full flex items-center justify-center text-sm">{qIndex + 1}</span>
                                 Question Editor
                             </h3>
+                            <div className="flex items-center gap-2">
+                            <button type="button" onClick={() => handleRegenerate(qIndex)} disabled={regenerating.includes(qIndex)}
+                                className="text-sm font-semibold text-blue-700 px-3 py-1.5 rounded-lg hover:bg-blue-50 disabled:opacity-50">
+                                {regenerating.includes(qIndex) ? 'Regenerating...' : 'Regenerate'}
+                            </button>
                             <button 
                                 onClick={() => removeQuestion(qIndex, q.question_id)}
                                 className="text-slate-400 hover:text-red-600 transition-colors p-1.5 rounded-lg hover:bg-red-50"
@@ -239,7 +276,10 @@ const EditQuestionAndOption: React.FC<EditQuestionAndOptionProps> = ({
                             >
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                             </button>
+                            </div>
                         </div>
+
+                        {regenerateError?.index === qIndex && <p role="alert" className="text-sm text-red-600 mb-4">{regenerateError.text}</p>}
 
                         <div className="flex flex-col md:flex-row gap-5 mb-6">
                             <div className="flex-1">

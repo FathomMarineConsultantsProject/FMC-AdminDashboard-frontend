@@ -1,6 +1,11 @@
 import api from "@/config/axios";
-import { IncidentFormData, IncidentList, RawIncident } from "./types";
+import { IncidentFormData, IncidentList, RawIncident, IncidentFillSuggestions } from "./types";
 import axios from "axios";
+
+export const fillIncidentReport = async (incident_type: string): Promise<IncidentFillSuggestions> => {
+    const response = await api.post<{ suggestions: IncidentFillSuggestions }>('/ai/fill-incident-report', { incident_type });
+    return response.data.suggestions;
+};
 
 export const getIncidents = async():Promise<IncidentList[]>=>{
     try {

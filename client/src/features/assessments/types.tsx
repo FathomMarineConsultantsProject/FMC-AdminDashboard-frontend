@@ -13,6 +13,10 @@ export interface GenerateAssessmentPayload {
     category?: string;
 }
 
+export interface RegenerateQuestionPayload extends Omit<GenerateAssessmentPayload, 'question_count'> {
+    current_question: string;
+}
+
 export interface GeneratedAssessmentQuestion {
     question_text: string;
     options?: { option_text: string; is_correct: boolean }[];
