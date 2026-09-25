@@ -1,10 +1,10 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getAllAssessment, getAssignedAssessments } from '../features/assessments/api'; // <-- Imported new function
+import { getAllAssessment, getAssignedAssessments,deleteAssessment } from '../features/assessments/api'; 
 import { AssessmentSummary } from '../features/assessments/types';
 import AssessmentResults from '../features/assessments/AssessmentResults';
 import AssessmentAnalytics from '../features/assessments/AssessmentAnalytics';
-
+import { ConfirmDeleteModal } from '@/components/layout/ConfirmDeleteModal';
 // Import the Assign Modal
 import AssignAssessmentModal from '@/features/assessments/AssignAssessmentModal';
 
@@ -19,6 +19,17 @@ const Assessment = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
+    const [deleteModalData, setDeleteModalData] = useState<{
+        isOpen: boolean;
+        assessmentId: string | null;
+        assessmentName: string;
+    }>({
+        isOpen: false,
+        assessmentId: null,
+        assessmentName: '',
+    });
+
+    const [isDeleting, setIsDeleting] = useState(false);
     // --- Modal State ---
     const [assignModalData, setAssignModalData] = useState<{ isOpen: boolean; assessmentId: string | null }>({
         isOpen: false,
@@ -63,6 +74,45 @@ const Assessment = () => {
         fetchAssessments();
     }, [canAssign]); // <-- Added canAssign to dependency array
 
+    const handleDeleteAssessment = async () => {
+        if (!deleteModalData.assessmentId) return;
+
+        setIsDeleting(true);
+
+        try {
+            await deleteAssessment(deleteModalData.assessmentId);
+
+            setAssessmentList(prev =>
+                prev.filter(
+                    assessment =>
+                        assessment.assessment_id !== deleteModalData.assessmentId
+                )
+            );
+
+            setMessage({
+                text: 'Assessment deleted successfully.',
+                type: 'success',
+            });
+
+            setDeleteModalData({
+                isOpen: false,
+                assessmentId: null,
+                assessmentName: '',
+            });
+        } catch (error) {
+            console.error(error);
+
+            setMessage({
+                text:
+                    error instanceof Error
+                        ? error.message
+                        : 'Failed to delete assessment.',
+                type: 'error',
+            });
+        } finally {
+            setIsDeleting(false);
+        }
+    };
     // --- Filter Logic ---
     const safeAssessmentList = Array.isArray(assessmentList) ? assessmentList : [];
 
@@ -130,7 +180,7 @@ const Assessment = () => {
                     </button>
                 )}
             </div>
-            
+
             {activeTab === 'browse' && (
                 <>
                     {/* Filter Section */}
@@ -169,7 +219,7 @@ const Assessment = () => {
                                         <div className="w-10 h-10 rounded bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
                                             {assessment.assessment_type === 'mcq_multiple' ? '✅' : assessment.assessment_type === 'mcq_single' ? '🔘' : '✍️'}
                                         </div>
-                                        
+
                                         {/* BUTTON GROUP (Assign & Edit) - ONLY VISIBLE TO ADMINS */}
                                         <div className="flex items-center gap-1">
                                             {canAssign && (
@@ -193,6 +243,33 @@ const Assessment = () => {
                                                 >
                                                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                                    </svg>
+                                                </button>
+                                            )}
+                                            {canAssign && (
+                                                <button
+                                                    onClick={() =>
+                                                        setDeleteModalData({
+                                                            isOpen: true,
+                                                            assessmentId: String(assessment.assessment_id),
+                                                            assessmentName: assessment.title,
+                                                        })
+                                                    }
+                                                    className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                                                    title="Delete Assessment"
+                                                >
+                                                    <svg
+                                                        className="w-5 h-5"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        viewBox="0 0 24 24"
+                                                    >
+                                                        <path
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                            strokeWidth={2}
+                                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                                                        />
                                                     </svg>
                                                 </button>
                                             )}
@@ -228,7 +305,7 @@ const Assessment = () => {
                                             <span className="text-slate-400 font-medium">Questions</span>
                                             <span className="font-semibold">{assessment.question_count}</span>
                                         </div>
-                                        
+
                                         {/* Display Due Date if it exists (for Assigned users) */}
                                         {!canAssign && assessment.due_date && (
                                             <div className="flex justify-between items-center pt-2 border-t border-slate-200 mt-2">
@@ -241,19 +318,18 @@ const Assessment = () => {
                                     </div>
 
                                     {/* Action Button */}
-                                    <button 
-                                        className={`w-full py-2.5 font-medium rounded-lg transition-colors ${
-                                            assessment.is_completed 
-                                                ? 'bg-emerald-100 text-emerald-700 cursor-not-allowed' 
-                                                : 'bg-blue-600 hover:bg-blue-700 text-white'
-                                        }`} 
+                                    <button
+                                        className={`w-full py-2.5 font-medium rounded-lg transition-colors ${assessment.is_completed
+                                            ? 'bg-emerald-100 text-emerald-700 cursor-not-allowed'
+                                            : 'bg-blue-600 hover:bg-blue-700 text-white'
+                                            }`}
                                         onClick={() => !assessment.is_completed && navigate(`/assessments/${assessment.assessment_id}/take`)}
                                         disabled={assessment.is_completed}
                                     >
-                                        {assessment.is_completed 
-                                            ? 'Completed ✓' 
-                                            : assessment.attempt_status === 'in_progress' 
-                                                ? 'Resume Assessment' 
+                                        {assessment.is_completed
+                                            ? 'Completed ✓'
+                                            : assessment.attempt_status === 'in_progress'
+                                                ? 'Resume Assessment'
                                                 : 'Start Assessment'}
                                     </button>
 
@@ -267,29 +343,42 @@ const Assessment = () => {
                     </div>
                 </>
             )}
-        
-        {/**My Result Tab */}
-        {activeTab === 'results' && (
-            <div>
-                <AssessmentResults/>
-            </div>
-        )}
 
-        {/**Analytics Tab */}
-        {activeTab === 'analytics' && canAssign && (
-            <div>
-                <AssessmentAnalytics/>
-            </div>
-        )}
+            {/**My Result Tab */}
+            {activeTab === 'results' && (
+                <div>
+                    <AssessmentResults />
+                </div>
+            )}
 
-        {/* ASSIGNMENT MODAL COMPONENT */}
-        {assignModalData.isOpen && assignModalData.assessmentId && (
-            <AssignAssessmentModal 
-                assessmentId={assignModalData.assessmentId} 
-                onClose={() => setAssignModalData({ isOpen: false, assessmentId: null })} 
+            {/**Analytics Tab */}
+            {activeTab === 'analytics' && canAssign && (
+                <div>
+                    <AssessmentAnalytics />
+                </div>
+            )}
+
+            {/* ASSIGNMENT MODAL COMPONENT */}
+            {assignModalData.isOpen && assignModalData.assessmentId && (
+                <AssignAssessmentModal
+                    assessmentId={assignModalData.assessmentId}
+                    onClose={() => setAssignModalData({ isOpen: false, assessmentId: null })}
+                />
+            )}
+            <ConfirmDeleteModal
+                isOpen={deleteModalData.isOpen}
+                onClose={() =>
+                    setDeleteModalData({
+                        isOpen: false,
+                        assessmentId: null,
+                        assessmentName: '',
+                    })
+                }
+                onConfirm={handleDeleteAssessment}
+                itemName={deleteModalData.assessmentName}
+                isDeleting={isDeleting}
             />
-        )}
-    </div>
+        </div>
     );
 }
 
