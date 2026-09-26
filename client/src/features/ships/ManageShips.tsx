@@ -142,7 +142,7 @@ const ManageShips = () => {
     const confirmed = window.confirm(`Are you sure you want to delete ${shipName}?`);
     if (!confirmed) return;
 
-    try {
+    try { 
       setError(null);
       await deleteShip(shipId);
       setShips((prev) => prev.filter((s) => s.ship_id !== shipId));
