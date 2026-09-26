@@ -31,6 +31,7 @@ export interface AssessmentQuestionPayload {
 }
 
 export interface CreateAssessmentPayload {
+    course_id?: string;
     title: string;
     description: string;
     assessment_type: 'mcq_single' | 'mcq_multiple' | 'subjective',
@@ -62,6 +63,14 @@ export interface FormattedQuestion {
 }
 
 export interface AssessmentSummary {
+    can_take?: boolean;
+    linked_course_id?: string | null;
+    allow_multiple_attempts?: boolean;
+    max_attempts?: number;
+    attempt_count?: number;
+    is_completed?: boolean;
+    attempt_status?: string;
+    due_date?: string;
     assessment_id: string; 
     title: string;
     description: string;

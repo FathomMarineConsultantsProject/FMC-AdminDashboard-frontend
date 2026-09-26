@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { fetchCourseById, markCourseCompletionStatus , getCourseCompletionStatus } from '../api';
+import { fetchCourseById, markCourseCompletionStatus , getCourseCompletionStatus, fetchCourseAssessment, generateCourseAssessment } from '../api';
+import type { CourseAssessmentLink } from '../api';
 import TrainingSidebar from '../helper/TrainingSidebar';
 import TrainingContentArea from '../helper/TrainingContentArea';
 import { RawBackendContent } from '../types';
@@ -9,6 +10,7 @@ interface ViewerCourseData {
     id: string;
     title: string;
     description:string;
+    department?: string;
     content_mode: string;
     contents: RawBackendContent[];
 }
@@ -28,6 +30,15 @@ const TrainingViewer = () => {
 
     const [isCompleted, setIsCompleted] = useState(false);
     const [isCompleting, setIsCompleting] = useState(false);
+    const [assessmentLink, setAssessmentLink] = useState<CourseAssessmentLink | null>(null);
+    const [showGenerate, setShowGenerate] = useState(false);
+    const [generationError, setGenerationError] = useState('');
+    const [isGenerating, setIsGenerating] = useState(false);
+    const [assessmentType, setAssessmentType] = useState<'mcq_single' | 'mcq_multiple' | 'subjective'>('mcq_single');
+    const [questionCount, setQuestionCount] = useState(10);
+    const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
+    const [passingPercentage, setPassingPercentage] = useState(70);
+    const [maxAttempts, setMaxAttempts] = useState(2);
 
     useEffect(() => {
         const loadCourse = async () => {
@@ -36,6 +47,8 @@ const TrainingViewer = () => {
                 const data = await fetchCourseById(id);
                 const courseData = data.course || data;
                 setCourse(courseData);
+                try { setAssessmentLink(await fetchCourseAssessment(id)); }
+                catch (assessmentError) { console.error('Could not load course assessment:', assessmentError); }
                 
                 // Auto-select the first item on load
                 if (courseData.contents && courseData.contents.length > 0) {
@@ -67,6 +80,8 @@ const TrainingViewer = () => {
         try {
             await markCourseCompletionStatus(id);
             setIsCompleted(true);
+            try { setAssessmentLink(await fetchCourseAssessment(id)); }
+            catch (assessmentError) { console.error('Could not refresh course assessment:', assessmentError); }
             alert("Congratulations! Course marked as completed.");
         } catch (error) {
             console.error("Error marking complete:", error);
@@ -74,6 +89,36 @@ const TrainingViewer = () => {
         } finally {
             setIsCompleting(false);
         }
+    };
+
+    const handleGenerateAssessment = async () => {
+        if (!id || !course) return;
+        if (!Number.isInteger(questionCount) || questionCount < 1 || questionCount > 30 ||
+            !Number.isInteger(passingPercentage) || passingPercentage < 1 || passingPercentage > 100 ||
+            !Number.isInteger(maxAttempts) || maxAttempts < 2) {
+            setGenerationError('Enter 1–30 questions, a passing percentage from 1–100, and at least 2 attempts.');
+            return;
+        }
+        setIsGenerating(true);
+        setGenerationError('');
+        try {
+            const draft = await generateCourseAssessment(id, {
+                assessment_type: assessmentType, question_count: questionCount, difficulty_level: difficulty
+            });
+            navigate('/assessments/create', { state: { courseAssessmentDraft: {
+                courseId: id, title: `${course.title} Assessment`,
+                description: `Assessment for ${course.title}.`,
+                assessment_type: assessmentType, difficulty_level: difficulty,
+                category: course.department || 'training',
+                passing_percentage: passingPercentage, max_attempts: maxAttempts,
+                questions: draft.questions
+            } } });
+        } catch (error: unknown) {
+            const message = error && typeof error === 'object' && 'response' in error
+                ? (error as { response?: { data?: { message?: string; error?: string } } }).response?.data
+                : null;
+            setGenerationError(message?.message || message?.error || 'Assessment generation failed. Please try again.');
+        } finally { setIsGenerating(false); }
     };
 
     if (isLoading) {
@@ -147,6 +192,14 @@ const TrainingViewer = () => {
         />
     </div>
 )}
+                    {assessmentLink && (assessmentLink.can_generate || assessmentLink.assessment) && (
+                        <div className="bg-white border-t border-slate-200 px-8 py-3 flex items-center gap-3 text-sm">
+                            {assessmentLink.can_generate && <button onClick={() => setShowGenerate(true)} className="bg-blue-600 text-white px-4 py-2 rounded-md font-medium">Generate Assessment</button>}
+                            {assessmentLink.assessment && assessmentLink.can_take && <button onClick={() => navigate(`/assessments/${assessmentLink.assessment!.assessment_id}/take`)} className="bg-blue-600 text-white px-4 py-2 rounded-md font-medium">Take Assessment</button>}
+                            {assessmentLink.assessment && !assessmentLink.can_take && <span className="text-slate-600">{assessmentLink.locked_reason}</span>}
+                            {assessmentLink.assessment && assessmentLink.can_manage && <button onClick={() => navigate(`/assessments/edit/${assessmentLink.assessment!.assessment_id}`)} className="border border-slate-300 px-4 py-2 rounded-md font-medium text-slate-700">Edit Assessment</button>}
+                        </div>
+                    )}
                     
                     
                 </div>
@@ -162,6 +215,18 @@ const TrainingViewer = () => {
                 </div>
                 
             </div>
+            {showGenerate && <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Generate Assessment">
+                <div className="bg-white rounded-lg border border-slate-200 w-full max-w-md p-5 space-y-4">
+                    <h2 className="text-lg font-semibold text-slate-900">Generate Assessment</h2>
+                    <label className="block text-sm">Assessment Type<select className="block w-full mt-1 border rounded-md p-2" value={assessmentType} onChange={e => setAssessmentType(e.target.value as typeof assessmentType)}><option value="mcq_single">Single Choice</option><option value="mcq_multiple">Multiple Choice</option><option value="subjective">Subjective</option></select></label>
+                    <label className="block text-sm">Question Count<input className="block w-full mt-1 border rounded-md p-2" type="number" min="1" max="30" value={questionCount} onChange={e => setQuestionCount(Number(e.target.value))} /></label>
+                    <label className="block text-sm">Difficulty<select className="block w-full mt-1 border rounded-md p-2" value={difficulty} onChange={e => setDifficulty(e.target.value as typeof difficulty)}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
+                    <label className="block text-sm">Passing Percentage<input className="block w-full mt-1 border rounded-md p-2" type="number" min="1" max="100" value={passingPercentage} onChange={e => setPassingPercentage(Number(e.target.value))} /></label>
+                    <label className="block text-sm">Maximum Attempts<input className="block w-full mt-1 border rounded-md p-2" type="number" min="2" value={maxAttempts} onChange={e => setMaxAttempts(Number(e.target.value))} /></label>
+                    {generationError && <p className="text-sm text-red-700">{generationError}</p>}
+                    <div className="flex justify-end gap-2"><button disabled={isGenerating} onClick={() => setShowGenerate(false)} className="border border-slate-300 px-4 py-2 rounded-md">Cancel</button><button disabled={isGenerating} onClick={handleGenerateAssessment} className="bg-blue-600 text-white px-4 py-2 rounded-md disabled:opacity-50">{isGenerating ? 'Generating...' : 'Confirm'}</button></div>
+                </div>
+            </div>}
         </div>
     );
 };

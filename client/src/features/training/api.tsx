@@ -274,6 +274,29 @@ export const fetchCourseById = async (courseId: string | number) => {
     }
 };
 
+export interface CourseAssessmentLink {
+    assessment: { assessment_id: string; title: string; is_published: boolean } | null;
+    can_generate: boolean;
+    can_manage: boolean;
+    can_take: boolean;
+    completed: boolean;
+    locked_reason: string | null;
+}
+
+export const fetchCourseAssessment = async (courseId: string): Promise<CourseAssessmentLink> => {
+    const response = await api.get(`/api/courses/${courseId}/assessment`);
+    return response.data;
+};
+
+export const generateCourseAssessment = async (courseId: string, settings: {
+    assessment_type: 'mcq_single' | 'mcq_multiple' | 'subjective';
+    question_count: number;
+    difficulty_level: 'easy' | 'medium' | 'hard';
+}) => {
+    const response = await api.post(`/api/courses/${courseId}/generate-assessment`, settings);
+    return response.data as { questions: import('../assessments/types').GeneratedAssessmentQuestion[] };
+};
+
 export const updateCourseOutline = async (courseId: string | number, payload: CoursePayload) => {
     try {
         

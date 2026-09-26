@@ -318,15 +318,16 @@ const Assessment = () => {
                                     </div>
 
                                     {/* Action Button */}
+                                    {assessment.linked_course_id && !assessment.can_take && <p className="text-sm text-slate-600 mb-2">Complete the linked training to take this assessment.</p>}
                                     <button
-                                        className={`w-full py-2.5 font-medium rounded-lg transition-colors ${assessment.is_completed
+                                        className={`w-full py-2.5 font-medium rounded-lg transition-colors ${(assessment.linked_course_id ? !assessment.can_take || (assessment.attempt_count || 0) >= (assessment.max_attempts || 1) : assessment.is_completed)
                                             ? 'bg-emerald-100 text-emerald-700 cursor-not-allowed'
                                             : 'bg-blue-600 hover:bg-blue-700 text-white'
                                             }`}
-                                        onClick={() => !assessment.is_completed && navigate(`/assessments/${assessment.assessment_id}/take`)}
-                                        disabled={assessment.is_completed}
+                                        onClick={() => navigate(`/assessments/${assessment.assessment_id}/take`)}
+                                        disabled={assessment.linked_course_id ? !assessment.can_take || (assessment.attempt_count || 0) >= (assessment.max_attempts || 1) : assessment.is_completed}
                                     >
-                                        {assessment.is_completed
+                                        {assessment.linked_course_id && !assessment.can_take ? 'Locked' : assessment.linked_course_id && (assessment.attempt_count || 0) >= (assessment.max_attempts || 1) ? 'Maximum Attempts Reached' : assessment.linked_course_id ? 'Take Assessment' : assessment.is_completed
                                             ? 'Completed ✓'
                                             : assessment.attempt_status === 'in_progress'
                                                 ? 'Resume Assessment'
