@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { fetchShipOptions, postIncident } from './api';
+import { fetchShipOptions, postIncident, fillIncidentReport } from './api';
+import axios from 'axios';
 
 // Defined a quick interface for the ships dropdown
 interface Ship {
@@ -30,6 +31,38 @@ const ReportIncident = () => {
 
     const [ships, setShips] = useState<Ship[]>([]);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isFilling, setIsFilling] = useState(false);
+    const [fillError, setFillError] = useState('');
+
+    const handleFill = async () => {
+        if (!formData.type) { setFillError('Select an incident type first.'); return; }
+        setIsFilling(true);
+        setFillError('');
+        try {
+            const suggestions = await fillIncidentReport(formData.type);
+            const now = new Date();
+            const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            setFormData(previous => ({
+                ...previous,
+                title: previous.title || suggestions.title,
+                severity: previous.severity || suggestions.severity,
+                priority: previous.priority || suggestions.priority,
+                location: previous.location || suggestions.location_on_ship,
+                dateOccured: previous.dateOccured || today,
+                description: previous.description || suggestions.description,
+                immediateAction: previous.immediateAction || suggestions.immediate_action,
+                rootCause: previous.rootCause || suggestions.root_cause,
+                lessonLearned: previous.lessonLearned || suggestions.lesson_learned,
+                correctiveActions: previous.correctiveActions || suggestions.corrective_action,
+                preventiveActions: previous.preventiveActions || suggestions.preventive_action
+            }));
+        } catch (error) {
+            const serverError = axios.isAxiosError(error) ? error.response?.data?.error : null;
+            setFillError(typeof serverError === 'string' ? serverError : 'Could not fill the report.');
+        } finally {
+            setIsFilling(false);
+        }
+    };
 
     
     useEffect(() => {
@@ -107,7 +140,14 @@ const ReportIncident = () => {
 
                     {/* Type */}
                     <div>
-                        <label className="block text-sm font-bold text-slate-700 mb-2">Incident Type</label>
+                        <div className="flex items-center justify-between mb-2">
+                            <label className="block text-sm font-bold text-slate-700">Incident Type</label>
+                            <button type="button" onClick={handleFill} disabled={isFilling || !formData.type}
+                                className="text-sm font-semibold text-blue-700 px-3 py-1 rounded-lg hover:bg-blue-50 disabled:opacity-50">
+                                {isFilling ? 'Filling...' : 'Fill'}
+                            </button>
+                        </div>
+                        {fillError && <p role="alert" className="text-sm text-red-600 mb-2">{fillError}</p>}
                         <select name="type" value={formData.type} onChange={handleChange} required className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all appearance-none">
                             <option value="">Select Incident Type</option>
                             <option value="Equipment Failure">Equipment Failure</option>
