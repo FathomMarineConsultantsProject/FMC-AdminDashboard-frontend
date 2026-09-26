@@ -38,3 +38,16 @@ export interface IncidentFormData {
     preventiveActions: string;
     shipId?: number | string;
 }
+
+export interface IncidentFillSuggestions {
+    title: string;
+    severity: string;
+    priority: string;
+    location_on_ship: string;
+    description: string;
+    immediate_action: string;
+    root_cause: string;
+    lesson_learned: string;
+    corrective_action: string;
+    preventive_action: string;
+}

@@ -217,8 +217,8 @@ const EditAssessment = () => {
             </div>
 
             {/**Edit and delete questionnaire and options */}
-            <div>
-                <EditQuestionAndOption assessmentId={assessment_id || ''} initialQuestions={questions} assessmentType={settings.assessment_type}/>
+            <div className="w-full max-w-4xl">
+                <EditQuestionAndOption assessmentId={assessment_id || ''} initialQuestions={questions} assessmentType={settings.assessment_type} context={{ title: settings.title, description: settings.description, difficulty_level: settings.difficulty_level, category: settings.category }}/>
             </div>
         </div>
     )
