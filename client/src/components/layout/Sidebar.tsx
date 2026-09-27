@@ -41,21 +41,6 @@ const Sidebar: React.FC = () => {
   const canViewReports = isSuperAdmin || isAdmin;
 
   // =========================================================
-  // COMPANY RESTRICTION
-  // =========================================================
-
-  const companyId = localStorage.getItem("company_id");
-
-  // This company has restricted access
-  // Restricted tabs will be visible,
-  // but clicking them will redirect to /subscription
-  const BLOCKED_COMPANY_ID =
-    "0f1f99ce-3b0e-4d22-b5a2-b9f72dba023e";
-
-  const canViewRestrictedMenus =
-    companyId !== BLOCKED_COMPANY_ID;
-
-  // =========================================================
   // RESTRICTED ROUTES
   // =========================================================
 
@@ -71,14 +56,6 @@ const Sidebar: React.FC = () => {
   // =========================================================
 
   const handleMenuClick = (route: string) => {
-    if (
-      !canViewRestrictedMenus &&
-      restrictedRoutes.includes(route)
-    ) {
-      navigate("/subscription");
-      return;
-    }
-
     navigate(`/${route}`);
   };
 
@@ -101,9 +78,9 @@ DESCRIPTION:
 [Please describe what happened and what you expected to happen]
 
 STEPS TO REPRODUCE (If applicable):
-1. 
-2. 
-3. 
+1.
+2.
+3.
 
 ------------------------------------------------------------
 CONTEXT (Do not edit below this line):
@@ -348,9 +325,37 @@ Sent from Fathom Marine Dashboard`;
     },
 
     // =========================================================
+    // SUBSCRIPTION MANAGEMENT
+    // Super Admin only
+    // =========================================================
+
+    ...(isSuperAdmin
+      ? [
+          {
+            title: "Subscription Management",
+            route: "subscription-management",
+            icon: (
+              <svg
+                className="w-5 h-5 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.8}
+                  d="M3 7h18M3 11h18M7 15h10M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"
+                />
+              </svg>
+            ),
+          },
+        ]
+      : []),
+
+    // =========================================================
     // COMPETENCY MATRIX
     // Visible for everyone
-    // Restricted company -> /subscription
     // =========================================================
 
     {
@@ -375,8 +380,7 @@ Sent from Fathom Marine Dashboard`;
 
     // =========================================================
     // REPORT
-    // Original behavior: Super Admin + Admin
-    // Restricted company -> /subscription
+    // Super Admin + Admin
     // =========================================================
 
     ...(canViewReports
@@ -406,7 +410,6 @@ Sent from Fathom Marine Dashboard`;
     // =========================================================
     // ANALYTICS
     // Visible for everyone
-    // Restricted company -> /subscription
     // =========================================================
 
     {
@@ -456,7 +459,6 @@ Sent from Fathom Marine Dashboard`;
     // =========================================================
     // AI ASSISTANT
     // Visible for everyone
-    // Restricted company -> /subscription
     // =========================================================
 
     {
@@ -626,9 +628,7 @@ Sent from Fathom Marine Dashboard`;
 
         <div
           className={`transition-all duration-300 overflow-hidden ${
-            !open
-              ? "h-0 opacity-0"
-              : "h-auto opacity-100"
+            !open ? "h-0 opacity-0" : "h-auto opacity-100"
           }`}
         >
           <h1
@@ -709,9 +709,7 @@ Sent from Fathom Marine Dashboard`;
 
         <div
           className={`transition-all duration-300 overflow-hidden ${
-            !open
-              ? "h-0 opacity-0"
-              : "h-auto opacity-100"
+            !open ? "h-0 opacity-0" : "h-auto opacity-100"
           }`}
         >
           <h1
@@ -798,9 +796,7 @@ Sent from Fathom Marine Dashboard`;
 
         <div
           className={`transition-all duration-300 overflow-hidden ${
-            !open
-              ? "h-0 opacity-0"
-              : "h-auto opacity-100"
+            !open ? "h-0 opacity-0" : "h-auto opacity-100"
           }`}
         >
           <h1
