@@ -156,3 +156,67 @@ export const generateIncidentDashboard = async (incidentId: string) => {
         throw error;
     }
 };
+
+// Get single incident for editing
+export const getIncidentById = async (incidentId: string) => {
+    try {
+        const response = await api.get(`/incidents/${incidentId}`);
+        return response.data;
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            console.error(
+                "Failed to fetch incident",
+                error.response?.data || error.message
+            );
+            throw error.response?.data || error;
+        }
+
+        console.error("Unexpected error:", error);
+        throw error;
+    }
+};
+
+
+// Update incident
+export const updateIncident = async (
+    incidentId: string,
+    data: IncidentFormData
+) => {
+    try {
+        const payload = {
+            title: data.title,
+            description: data.description,
+            incident_type: data.type,
+            severity: data.severity,
+            priority: data.priority,
+            location_on_ship: data.location,
+            immediate_action: data.immediateAction,
+            root_cause: data.rootCause,
+            lesson_learned: data.lessonLearned,
+            corrective_action: data.correctiveActions,
+            preventive_action: data.preventiveActions,
+            occurred_at: data.dateOccured
+                ? new Date(data.dateOccured).toISOString()
+                : null,
+        };
+
+        
+        const response = await api.put(
+            `/incidents/${incidentId}`,
+            payload
+        );
+
+        return response.data;
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            console.error(
+                "Failed to update incident",
+                error.response?.data || error.message
+            );
+            throw error.response?.data || error;
+        }
+
+        console.error("Unexpected error:", error);
+        throw error;
+    }
+};

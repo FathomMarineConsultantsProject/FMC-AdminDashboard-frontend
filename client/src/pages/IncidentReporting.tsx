@@ -56,7 +56,7 @@ const IncidentReporting = () => {
         fetchIncident();
     }, []);
 
-    
+
     //Opens modal for deletion
     const promptDelete = (incidentId: string) => {
         setIncidentToDelete(incidentId);
@@ -274,26 +274,63 @@ const IncidentReporting = () => {
                                                 <td className="px-6 py-4 whitespace-nowrap text-center">
                                                     <div className="flex items-center justify-center gap-3">
 
-                                                        {/* AI GENERATION (Admins & Superadmins) */}
+                                                        {/* EDIT */}
+                                                        <button
+                                                            onClick={() => navigate(`/incidents/${id}/edit`)}
+                                                            className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+                                                            title="Edit Incident"
+                                                        >
+                                                            <svg
+                                                                className="w-5 h-5"
+                                                                fill="none"
+                                                                viewBox="0 0 24 24"
+                                                                stroke="currentColor"
+                                                            >
+                                                                <path
+                                                                    strokeLinecap="round"
+                                                                    strokeLinejoin="round"
+                                                                    strokeWidth={2}
+                                                                    d="M16.862 3.487a2.25 2.25 0 013.182 3.182L8.25 18.563 3.75 20.25l1.687-4.5L16.862 3.487z"
+                                                                />
+                                                            </svg>
+                                                        </button>
+
+                                                        {/* AI */}
                                                         <AiActionCell
                                                             incidentId={id}
                                                             hasAnalysis={!!typedInc.ai_dashboard_data}
                                                             onSuccessRefresh={fetchIncident}
-                                                            onError={(msg) => setMessage({ text: msg, type: 'error' })}
+                                                            onError={(msg) =>
+                                                                setMessage({
+                                                                    text: msg,
+                                                                    type: 'error'
+                                                                })
+                                                            }
                                                         />
 
-                                                        {/* DELETE (Superadmins Only) */}
+                                                        {/* DELETE */}
                                                         {isSuperAdmin && (
                                                             <button
                                                                 onClick={() => promptDelete(id)}
                                                                 className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
                                                                 title="Delete Incident"
                                                             >
-                                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                                <svg
+                                                                    className="w-5 h-5"
+                                                                    fill="none"
+                                                                    viewBox="0 0 24 24"
+                                                                    stroke="currentColor"
+                                                                >
+                                                                    <path
+                                                                        strokeLinecap="round"
+                                                                        strokeLinejoin="round"
+                                                                        strokeWidth={2}
+                                                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                                                                    />
                                                                 </svg>
                                                             </button>
                                                         )}
+
                                                     </div>
                                                 </td>
                                             )}

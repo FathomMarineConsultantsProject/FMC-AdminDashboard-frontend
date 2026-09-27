@@ -7,10 +7,10 @@ import "./index.css";
 import App from "./App.tsx";
 
 import {
-    BrowserRouter,
-    Routes,
-    Route,
-    Navigate,
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
 } from "react-router-dom";
 
 import Login from "./pages/Login.tsx";
@@ -102,341 +102,346 @@ import SubscriptionGuard from "./features/subscription/SubscriptionGuard.tsx";
 import SubscriptionManagement from "./pages/SubscriptionManagement.tsx";
 
 createRoot(document.getElementById("root")!).render(
-    <StrictMode>
-        <BrowserRouter>
-            <Routes>
+  <StrictMode>
+    <BrowserRouter>
+      <Routes>
 
-                {/* =====================================================
+        {/* =====================================================
                     PUBLIC ROUTES
                 ===================================================== */}
 
-                <Route
-                    path="/login"
-                    element={<Login />}
-                />
+        <Route
+          path="/login"
+          element={<Login />}
+        />
 
-                <Route
-                    path="/register"
-                    element={<Register />}
-                />
+        <Route
+          path="/register"
+          element={<Register />}
+        />
 
-                <Route
-                    path="/forgot-password"
-                    element={<ForgotPassword />}
-                />
+        <Route
+          path="/forgot-password"
+          element={<ForgotPassword />}
+        />
 
-                {/* =====================================================
+        {/* =====================================================
                     AUTHENTICATED ROUTES
                 ===================================================== */}
 
-                <Route element={<ProtectedRoute />}>
+        <Route element={<ProtectedRoute />}>
 
-                    <Route
-                        path="/"
-                        element={<App />}
-                    >
+          <Route
+            path="/"
+            element={<App />}
+          >
 
-                        <Route
-                            index
-                            element={
-                                <Navigate
-                                    to="/login"
-                                    replace
-                                />
-                            }
-                        />
+            <Route
+              index
+              element={
+                <Navigate
+                  to="/login"
+                  replace
+                />
+              }
+            />
 
-                        {/* =================================================
+            {/* =================================================
                             MAIN ROUTES
                         ================================================= */}
 
-                        <Route
-                            path="dashboard"
-                            element={<Dashboard />}
-                        />
+            <Route
+              path="dashboard"
+              element={<Dashboard />}
+            />
 
-                        {/* =================================================
+            {/* =================================================
                             TRAINING ROUTES
                         ================================================= */}
 
-                        <Route
-                            path="training"
-                            element={<Training />}
-                        />
+            <Route
+              path="training"
+              element={<Training />}
+            />
 
-                        <Route
-                            path="training/createMeeting"
-                            element={<CreateMeeting />}
-                        />
+            <Route
+              path="training/createMeeting"
+              element={<CreateMeeting />}
+            />
 
-                        <Route
-                            path="training/createTraining"
-                            element={<CreateTraining />}
-                        />
+            <Route
+              path="training/createTraining"
+              element={<CreateTraining />}
+            />
 
-                        <Route
-                            path="training/edit/:id"
-                            element={<EditCourse />}
-                        />
+            <Route
+              path="training/edit/:id"
+              element={<EditCourse />}
+            />
 
-                        <Route
-                            path="training/view/:id"
-                            element={<TrainingViewer />}
-                        />
+            <Route
+              path="training/view/:id"
+              element={<TrainingViewer />}
+            />
 
-                        <Route
-                            path="training/calendar"
-                            element={<MeetingCalendar />}
-                        />
+            <Route
+              path="training/calendar"
+              element={<MeetingCalendar />}
+            />
 
-                        <Route
-                            path="immersive"
-                            element={<ImmersiveTraining />}
-                        />
+            <Route
+              path="immersive"
+              element={<ImmersiveTraining />}
+            />
 
-                        {/* =================================================
+            {/* =================================================
                             TRAINING DASHBOARD
                             SUBSCRIPTION PROTECTED
                         ================================================= */}
 
-                        <Route
-                            path="training-dashboard"
-                            element={
-                                <SubscriptionGuard>
-                                    <TrainingDashboard />
-                                </SubscriptionGuard>
-                            }
-                        />
+            <Route
+              path="training-dashboard"
+              element={
+                <SubscriptionGuard>
+                  <TrainingDashboard />
+                </SubscriptionGuard>
+              }
+            />
 
-                        <Route
-                            path="training/dashboard/ships"
-                            element={
-                                <SubscriptionGuard>
-                                    <TrainingActivityByShipPage />
-                                </SubscriptionGuard>
-                            }
-                        />
+            <Route
+              path="training/dashboard/ships"
+              element={
+                <SubscriptionGuard>
+                  <TrainingActivityByShipPage />
+                </SubscriptionGuard>
+              }
+            />
 
-                        <Route
-                            path="training/dashboard/ranks"
-                            element={
-                                <SubscriptionGuard>
-                                    <TrainingActivityByRankPage />
-                                </SubscriptionGuard>
-                            }
-                        />
+            <Route
+              path="training/dashboard/ranks"
+              element={
+                <SubscriptionGuard>
+                  <TrainingActivityByRankPage />
+                </SubscriptionGuard>
+              }
+            />
 
-                        <Route
-                            path="training/dashboard/ships/:shipId"
-                            element={
-                                <SubscriptionGuard>
-                                    <ShipSeafarersPage />
-                                </SubscriptionGuard>
-                            }
-                        />
+            <Route
+              path="training/dashboard/ships/:shipId"
+              element={
+                <SubscriptionGuard>
+                  <ShipSeafarersPage />
+                </SubscriptionGuard>
+              }
+            />
 
-                        {/* =================================================
+            {/* =================================================
                             ASSESSMENT
                         ================================================= */}
 
-                        <Route
-                            path="assessment"
-                            element={<Assessment />}
-                        />
+            <Route
+              path="assessment"
+              element={<Assessment />}
+            />
 
-                        <Route
-                            path="assessments/create"
-                            element={<CreateAssessment />}
-                        />
+            <Route
+              path="assessments/create"
+              element={<CreateAssessment />}
+            />
 
-                        <Route
-                            path="assessments/edit/:assessment_id"
-                            element={<EditAssessment />}
-                        />
+            <Route
+              path="assessments/edit/:assessment_id"
+              element={<EditAssessment />}
+            />
 
-                        <Route
-                            path="assessments/:assessment_id/take"
-                            element={<StartAssessment />}
-                        />
+            <Route
+              path="assessments/:assessment_id/take"
+              element={<StartAssessment />}
+            />
 
-                        {/* =================================================
+            {/* =================================================
                             CERTIFICATES
                         ================================================= */}
 
-                        <Route
-                            path="certificates"
-                            element={<Certificates />}
-                        />
+            <Route
+              path="certificates"
+              element={<Certificates />}
+            />
 
-                        <Route
-                            path="certificates/issue"
-                            element={<IssueCertificate />}
-                        />
+            <Route
+              path="certificates/issue"
+              element={<IssueCertificate />}
+            />
 
-                        {/* =================================================
+            {/* =================================================
                             MEETINGS
                         ================================================= */}
 
-                        <Route
-                            path="meetings"
-                            element={<Meetings />}
-                        />
+            <Route
+              path="meetings"
+              element={<Meetings />}
+            />
 
-                        {/* =================================================
+            {/* =================================================
                             INCIDENTS
                         ================================================= */}
 
-                        <Route
-                            path="incidents"
-                            element={<IncidentReporting />}
-                        />
+            <Route
+              path="incidents"
+              element={<IncidentReporting />}
+            />
 
-                        <Route
-                            path="incidents/report"
-                            element={<ReportIncident />}
-                        />
+            <Route
+              path="incidents/report"
+              element={<ReportIncident />}
+            />
 
-                        <Route
-                            path="incidents/:id/dashboard"
-                            element={<IncidentDashboard />}
-                        />
+            <Route
+              path="incidents/:id/dashboard"
+              element={<IncidentDashboard />}
+            />
 
-                        {/* =================================================
+            <Route
+              path="/incidents/:id/edit"
+              element={<ReportIncident />}
+            />
+
+            {/* =================================================
                             MANAGEMENT ROUTES
                         ================================================= */}
 
-                        <Route
-                            path="crew"
-                            element={<Crew />}
-                        />
+            <Route
+              path="crew"
+              element={<Crew />}
+            />
 
-                        <Route
-                            path="crew/:id"
-                            element={<CrewLogs />}
-                        />
+            <Route
+              path="crew/:id"
+              element={<CrewLogs />}
+            />
 
-                        <Route
-                            path="ships"
-                            element={<Ships />}
-                        />
+            <Route
+              path="ships"
+              element={<Ships />}
+            />
 
-                        <Route
-                            path="ships/:shipId"
-                            element={<EditShips />}
-                        />
+            <Route
+              path="ships/:shipId"
+              element={<EditShips />}
+            />
 
-                        <Route
-                            path="ships/addCompany"
-                            element={<AddCompany />}
-                        />
+            <Route
+              path="ships/addCompany"
+              element={<AddCompany />}
+            />
 
-                        <Route
-                            path="ships/editCompany/:id"
-                            element={<EditCompany />}
-                        />
+            <Route
+              path="ships/editCompany/:id"
+              element={<EditCompany />}
+            />
 
-                        <Route
-                            path="ships/manageShip/:companyId"
-                            element={<ManageShips />}
-                        />
+            <Route
+              path="ships/manageShip/:companyId"
+              element={<ManageShips />}
+            />
 
-                        <Route
-                            path="ships/manageShip/:companyId/addShip"
-                            element={<AddShip />}
-                        />
+            <Route
+              path="ships/manageShip/:companyId/addShip"
+              element={<AddShip />}
+            />
 
-                        <Route
-                            path="ships/:shipId/crew"
-                            element={<ViewCrewByShip />}
-                        />
+            <Route
+              path="ships/:shipId/crew"
+              element={<ViewCrewByShip />}
+            />
 
-                        {/* =================================================
+            {/* =================================================
                             ANALYTICS
                             SUBSCRIPTION PROTECTED
                         ================================================= */}
 
-                        <Route
-                            path="analytics"
-                            element={
-                                <SubscriptionGuard>
-                                    <Analytics />
-                                </SubscriptionGuard>
-                            }
-                        />
+            <Route
+              path="analytics"
+              element={
+                <SubscriptionGuard>
+                  <Analytics />
+                </SubscriptionGuard>
+              }
+            />
 
-                        {/* =================================================
+            {/* =================================================
                             CHAT
                         ================================================= */}
 
-                        <Route
-                            path="chat"
-                            element={<Chat />}
-                        />
+            <Route
+              path="chat"
+              element={<Chat />}
+            />
 
-                        {/* =================================================
+            {/* =================================================
                             PROFILE
                         ================================================= */}
 
-                        <Route
-                            path="profile"
-                            element={<Profile />}
-                        />
+            <Route
+              path="profile"
+              element={<Profile />}
+            />
 
-                        {/* =================================================
+            {/* =================================================
                             COMPETENCY MATRIX
                             SUBSCRIPTION PROTECTED
                         ================================================= */}
 
-                        <Route
-                            path="competency-matrix"
-                            element={
-                                <SubscriptionGuard>
-                                    <CompetencyMatrix />
-                                </SubscriptionGuard>
-                            }
-                        />
+            <Route
+              path="competency-matrix"
+              element={
+                <SubscriptionGuard>
+                  <CompetencyMatrix />
+                </SubscriptionGuard>
+              }
+            />
 
-                        {/* =================================================
+            {/* =================================================
                             AI ASSISTANT
                             SUBSCRIPTION PROTECTED
                         ================================================= */}
 
-                        <Route
-                            path="ai-assistant"
-                            element={
-                                <SubscriptionGuard>
-                                    <AIAssistant />
-                                </SubscriptionGuard>
-                            }
-                        />
+            <Route
+              path="ai-assistant"
+              element={
+                <SubscriptionGuard>
+                  <AIAssistant />
+                </SubscriptionGuard>
+              }
+            />
 
-                        {/* =================================================
+            {/* =================================================
                             SUBSCRIPTION MANAGEMENT
                         ================================================= */}
 
-                        <Route
-                            path="subscription-management"
-                            element={<SubscriptionManagement />}
-                        />
+            <Route
+              path="subscription-management"
+              element={<SubscriptionManagement />}
+            />
 
-                        {/* =================================================
+            {/* =================================================
                             404
                         ================================================= */}
 
-                        <Route
-                            path="*"
-                            element={
-                                <div>
-                                    Page Not Found
-                                </div>
-                            }
-                        />
+            <Route
+              path="*"
+              element={
+                <div>
+                  Page Not Found
+                </div>
+              }
+            />
 
-                    </Route>
+          </Route>
 
-                </Route>
+        </Route>
 
-            </Routes>
-        </BrowserRouter>
-    </StrictMode>
+      </Routes>
+    </BrowserRouter>
+  </StrictMode>
 );

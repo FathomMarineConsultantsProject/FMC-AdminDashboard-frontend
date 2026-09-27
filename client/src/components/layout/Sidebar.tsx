@@ -11,6 +11,17 @@ interface MenuItem {
 
 const Sidebar: React.FC = () => {
   const [open, setOpen] = useState<boolean>(true);
+
+  // New Products dropdown
+  const [showNewProducts, setShowNewProducts] =
+    useState<boolean>(false);
+
+  const [newProductsPosition, setNewProductsPosition] =
+    useState({
+      top: 0,
+      left: 0,
+    });
+
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -55,8 +66,37 @@ const Sidebar: React.FC = () => {
   // MENU CLICK
   // =========================================================
 
-  const handleMenuClick = (route: string) => {
+  const handleMenuClick = (
+    route: string,
+    event?: React.MouseEvent<HTMLButtonElement>
+  ) => {
+    // New Products should open a side list
+    if (route === "new-products") {
+      if (event) {
+        const rect =
+          event.currentTarget.getBoundingClientRect();
+
+        setNewProductsPosition({
+          top: rect.top,
+          left: rect.right + 8,
+        });
+      }
+
+      setShowNewProducts((prev) => !prev);
+      return;
+    }
+
     navigate(`/${route}`);
+  };
+
+  // =========================================================
+  // OPEN NEW PRODUCT
+  // =========================================================
+
+  const openNewProduct = (url: string) => {
+    window.open(url, "_blank", "noopener,noreferrer");
+
+    setShowNewProducts(false);
   };
 
   // =========================================================
@@ -154,7 +194,7 @@ Sent from Fathom Marine Dashboard`;
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth={1.8}
-            d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5"
+            d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5"
           />
         </svg>
       ),
@@ -458,7 +498,6 @@ Sent from Fathom Marine Dashboard`;
 
     // =========================================================
     // AI ASSISTANT
-    // Visible for everyone
     // =========================================================
 
     {
@@ -483,6 +522,30 @@ Sent from Fathom Marine Dashboard`;
         <span className="bg-purple-100 text-purple-700 text-[10px] font-bold px-2 py-0.5 rounded-full ml-2">
           AI
         </span>
+      ),
+    },
+
+    // =========================================================
+    // NEW PRODUCTS
+    // =========================================================
+
+    {
+      title: "New Products",
+      route: "new-products",
+      icon: (
+        <svg
+          className="w-5 h-5 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.8}
+            d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+          />
+        </svg>
       ),
     },
   ];
@@ -586,7 +649,10 @@ Sent from Fathom Marine Dashboard`;
         }}
       >
         <button
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            setOpen(!open);
+            setShowNewProducts(false);
+          }}
           className={`p-2 rounded-lg cursor-pointer transition-colors ${
             !open && "rotate-180"
           }`}
@@ -595,10 +661,12 @@ Sent from Fathom Marine Dashboard`;
             border: `1px solid ${theme.toggleBorder}`,
           }}
           onMouseEnter={(e) =>
-            (e.currentTarget.style.backgroundColor = theme.hoverBg)
+            (e.currentTarget.style.backgroundColor =
+              theme.hoverBg)
           }
           onMouseLeave={(e) =>
-            (e.currentTarget.style.backgroundColor = theme.toggleBg)
+            (e.currentTarget.style.backgroundColor =
+              theme.toggleBg)
           }
         >
           <svg
@@ -624,11 +692,15 @@ Sent from Fathom Marine Dashboard`;
       ====================================================== */}
 
       <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar px-3 py-4">
-        {/* MAIN HEADER */}
+        {/* =====================================================
+            MAIN HEADER
+        ====================================================== */}
 
         <div
           className={`transition-all duration-300 overflow-hidden ${
-            !open ? "h-0 opacity-0" : "h-auto opacity-100"
+            !open
+              ? "h-0 opacity-0"
+              : "h-auto opacity-100"
           }`}
         >
           <h1
@@ -639,7 +711,9 @@ Sent from Fathom Marine Dashboard`;
           </h1>
         </div>
 
-        {/* MAIN MENUS */}
+        {/* =====================================================
+            MAIN MENUS
+        ====================================================== */}
 
         <ul className="space-y-1.5">
           {mainMenus.map((menu, index) => {
@@ -654,7 +728,12 @@ Sent from Fathom Marine Dashboard`;
                       ? activeStyle
                       : { color: theme.text }
                   }
-                  onClick={() => handleMenuClick(menu.route)}
+                  onClick={(event) =>
+                    handleMenuClick(
+                      menu.route,
+                      event
+                    )
+                  }
                   onMouseEnter={(e) => {
                     if (!active) {
                       e.currentTarget.style.backgroundColor =
@@ -705,11 +784,15 @@ Sent from Fathom Marine Dashboard`;
           })}
         </ul>
 
-        {/* MANAGEMENT HEADER */}
+        {/* =====================================================
+            MANAGEMENT HEADER
+        ====================================================== */}
 
         <div
           className={`transition-all duration-300 overflow-hidden ${
-            !open ? "h-0 opacity-0" : "h-auto opacity-100"
+            !open
+              ? "h-0 opacity-0"
+              : "h-auto opacity-100"
           }`}
         >
           <h1
@@ -720,14 +803,21 @@ Sent from Fathom Marine Dashboard`;
           </h1>
         </div>
 
-        {/* MANAGEMENT MENUS */}
+        {/* =====================================================
+            MANAGEMENT MENUS
+        ====================================================== */}
 
         <ul className="space-y-1.5">
           {managementMenus.map((menu, index) => {
             const active = isActive(menu.route);
+            const isNewProducts =
+              menu.route === "new-products";
 
             return (
-              <li key={index}>
+              <li
+                key={index}
+                className="relative overflow-visible"
+              >
                 <button
                   className={itemBaseClass}
                   style={
@@ -735,7 +825,12 @@ Sent from Fathom Marine Dashboard`;
                       ? activeStyle
                       : { color: theme.text }
                   }
-                  onClick={() => handleMenuClick(menu.route)}
+                  onClick={(event) =>
+                    handleMenuClick(
+                      menu.route,
+                      event
+                    )
+                  }
                   onMouseEnter={(e) => {
                     if (!active) {
                       e.currentTarget.style.backgroundColor =
@@ -786,17 +881,42 @@ Sent from Fathom Marine Dashboard`;
                       </span>
                     )}
                   </span>
+
+                  {/* Arrow only for New Products */}
+                  {isNewProducts && open && (
+                    <svg
+                      className={`w-4 h-4 ml-auto transition-transform duration-200 ${
+                        showNewProducts
+                          ? "rotate-90"
+                          : ""
+                      }`}
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M9 5l7 7-7 7"
+                      />
+                    </svg>
+                  )}
                 </button>
               </li>
             );
           })}
         </ul>
 
-        {/* HELP HEADER */}
+        {/* =====================================================
+            HELP HEADER
+        ====================================================== */}
 
         <div
           className={`transition-all duration-300 overflow-hidden ${
-            !open ? "h-0 opacity-0" : "h-auto opacity-100"
+            !open
+              ? "h-0 opacity-0"
+              : "h-auto opacity-100"
           }`}
         >
           <h1
@@ -807,7 +927,9 @@ Sent from Fathom Marine Dashboard`;
           </h1>
         </div>
 
-        {/* SUPPORT MENU */}
+        {/* =====================================================
+            SUPPORT MENU
+        ====================================================== */}
 
         <ul className="space-y-1.5">
           {supportMenus.map((menu, index) => {
@@ -954,6 +1076,92 @@ Sent from Fathom Marine Dashboard`;
           </h4>
         </div>
       </div>
+
+      {/* =====================================================
+          NEW PRODUCTS SIDE LIST
+          Fixed so it is NOT clipped by the sidebar scrollbar
+      ====================================================== */}
+
+      {showNewProducts && open && (
+        <div
+          className="fixed w-56 rounded-xl border border-gray-200 bg-white shadow-xl z-[9999] overflow-hidden"
+          style={{
+            top: newProductsPosition.top,
+            left: newProductsPosition.left,
+          }}
+        >
+          {/* Header */}
+          <div className="px-4 py-3 border-b border-gray-100">
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+              New Products
+            </p>
+          </div>
+
+          {/* =================================================
+              TASK MANAGER
+          ================================================== */}
+
+          <button
+            type="button"
+            onClick={() =>
+              openNewProduct(
+                "https://ttm-psi-tawny.vercel.app/"
+              )
+            }
+            className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors text-left"
+          >
+            <span className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
+              <svg
+                className="w-4 h-4 text-gray-600"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.8}
+                  d="M9 17v-2a4 4 0 018 0v2M5 17v-2a4 4 0 018-4"
+                />
+              </svg>
+            </span>
+
+            <span>Task Manager</span>
+          </button>
+
+          {/* =================================================
+              ANANDUM
+          ================================================== */}
+
+          <button
+            type="button"
+            onClick={() =>
+              openNewProduct(
+                "https://anandam-frontend-nine.vercel.app/"
+              )
+            }
+            className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors text-left border-t border-gray-100"
+          >
+            <span className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
+              <svg
+                className="w-4 h-4 text-gray-600"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.8}
+                  d="M12 3v18m9-9H3"
+                />
+              </svg>
+            </span>
+
+            <span>Anandum</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 };
