@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { createAssessment, uploadAssessmentExcel, generateAssessmentQuestions } from '../api';
+import { createAssessment, uploadAssessmentExcel, generateAssessmentQuestions, regenerateAssessmentQuestion } from '../api';
 import SingleChoice from './SingleChoice';
 import MultipleChoice from './MultipleChoice';
 import Subjective from './Subjective';
-import { CreateAssessmentPayload, FormattedQuestion, AssessmentQuestionPayload, GeneratedAssessmentQuestion } from '../types';
+import { CreateAssessmentPayload, FormattedQuestion, AssessmentQuestionPayload, GeneratedAssessmentQuestion, QuestionRegenerateControls } from '../types';
 
 export interface SingleChoiceQuestion {
     id: string;
@@ -34,7 +34,7 @@ const CreateAssessment = () => {
     const courseDraft = (location.state as { courseAssessmentDraft?: {
         courseId: string; title: string; description: string;
         assessment_type: 'mcq_single' | 'mcq_multiple' | 'subjective';
-        difficulty_level: string; passing_percentage: number; max_attempts: number;
+        difficulty_level: string; passing_percentage: number;
         category: string;
         questions: GeneratedAssessmentQuestion[];
     } } | null)?.courseAssessmentDraft;
@@ -64,6 +64,10 @@ const CreateAssessment = () => {
             ? { id, text: q.question_text, options, correctOptionIndex: correct[0] ?? null }
             : { id, text: q.question_text, options, correctOptionsIndices: correct };
     }) || [{ id: crypto.randomUUID(), text: '', options: ['Option 1', 'Option 2'], correctOptionIndex: null }]);
+    const [generatedQuestionIds, setGeneratedQuestionIds] = useState<Set<string>>(() =>
+        new Set(courseDraft ? questions.map(q => q.id) : []));
+    const [regeneratingIds, setRegeneratingIds] = useState<Set<string>>(new Set());
+    const [regenerateErrors, setRegenerateErrors] = useState<Record<string, string>>({});
 
     const [isSaving, setIsSaving] = useState(false);
     const [isGenerating, setIsGenerating] = useState(false);
@@ -98,6 +102,7 @@ const CreateAssessment = () => {
                     : { id, text: q.question_text, options, correctOptionsIndices: correct };
             });
             setQuestions(mapped);
+            setGeneratedQuestionIds(new Set(mapped.map(q => q.id)));
         } catch (error) {
             const serverError = axios.isAxiosError(error) ? error.response?.data?.error : null;
             setMessage({ text: typeof serverError === 'string' ? serverError : error instanceof Error ? error.message : 'Unable to generate assessment questions.', type: 'error' });
@@ -109,6 +114,7 @@ const CreateAssessment = () => {
     // --- State Reset Handler ---
     const handleTypeChange = (newType: string) => {
         setSettings({ ...settings, assessment_type: newType as 'mcq_single' | 'mcq_multiple' | 'subjective' });
+        setGeneratedQuestionIds(new Set());
 
         if (newType === 'mcq_single') {
             setQuestions([{ id: crypto.randomUUID(), text: '', options: ['Option 1', 'Option 2'], correctOptionIndex: null }]);
@@ -119,6 +125,49 @@ const CreateAssessment = () => {
         else if (newType === 'subjective') {
             setQuestions([{ id: crypto.randomUUID(), text: '' }]);
         }
+    };
+
+    const handleRegenerate = async (id: string) => {
+        const current = questions.find(q => q.id === id);
+        if (!current || !generatedQuestionIds.has(id) || regeneratingIds.has(id)) return;
+        setRegeneratingIds(previous => new Set(previous).add(id));
+        setRegenerateErrors(previous => { const next = { ...previous }; delete next[id]; return next; });
+        try {
+            const generated = await regenerateAssessmentQuestion({
+                ...(courseDraft ? { course_id: courseDraft.courseId } : {
+                    title: assessmentTitle, description: assessmentDescription, category: settings.category
+                }),
+                assessment_type: settings.assessment_type,
+                difficulty_level: settings.difficulty_level,
+                current_question: current.text
+            });
+            if (!generated.question_text?.trim()) throw new Error('Generated question was empty.');
+            let replacement: AssessmentQuestion;
+            if (settings.assessment_type === 'subjective') {
+                replacement = { id, text: generated.question_text };
+            } else {
+                const options = generated.options || [];
+                const correct = options.flatMap((option, index) => option.is_correct ? [index] : []);
+                if (options.length < 2 || (settings.assessment_type === 'mcq_single' ? correct.length !== 1 : correct.length < 1))
+                    throw new Error('Generated options were invalid.');
+                replacement = settings.assessment_type === 'mcq_single'
+                    ? { id, text: generated.question_text, options: options.map(o => o.option_text), correctOptionIndex: correct[0] }
+                    : { id, text: generated.question_text, options: options.map(o => o.option_text), correctOptionsIndices: correct };
+            }
+            setQuestions(previous => previous.map(q => q.id === id ? replacement : q));
+        } catch (error) {
+            const serverError = axios.isAxiosError(error) ? error.response?.data?.error : null;
+            setRegenerateErrors(previous => ({ ...previous, [id]: typeof serverError === 'string' ? serverError : error instanceof Error ? error.message : 'Could not regenerate this question.' }));
+        } finally {
+            setRegeneratingIds(previous => { const next = new Set(previous); next.delete(id); return next; });
+        }
+    };
+
+    const regenerate: QuestionRegenerateControls = {
+        available: id => generatedQuestionIds.has(id),
+        loading: id => regeneratingIds.has(id),
+        error: id => regenerateErrors[id],
+        run: handleRegenerate
     };
 
     // --- THE MAGIC SUBMIT FUNCTION ---
@@ -148,8 +197,6 @@ const CreateAssessment = () => {
                 formData.append('passing_percentage', String(settings.passing_percentage));
                 formData.append('instructions', settings.instructions);
                 formData.append('is_published', 'true');
-                formData.append('allow_multiple_attempts', 'true');
-                formData.append('max_attempts', '1');
                 formData.append('randomize_questions', 'false');
                 formData.append('show_result_immediately', String(settings.assessment_type !== 'subjective'));
 
@@ -216,7 +263,7 @@ const CreateAssessment = () => {
                     passing_percentage: Number(settings.passing_percentage),
                     is_published: true,
                     allow_multiple_attempts: true,
-                    max_attempts: courseDraft?.max_attempts || 1,
+                    max_attempts: null,
                     ...(courseDraft ? { course_id: courseDraft.courseId } : {}),
                     randomize_questions: false,
                     show_result_immediately: settings.assessment_type !== 'subjective',
@@ -363,13 +410,14 @@ const CreateAssessment = () => {
 
             {/* --- MANUAL CREATION ZONE --- */}
             {creationMethod === 'manual' && settings.assessment_type === 'mcq_single' && (
-                <SingleChoice questions={questions as SingleChoiceQuestion[]} setQuestions={setQuestions as React.Dispatch<React.SetStateAction<SingleChoiceQuestion[]>>} />
+                <SingleChoice questions={questions as SingleChoiceQuestion[]} setQuestions={setQuestions as React.Dispatch<React.SetStateAction<SingleChoiceQuestion[]>>} regenerate={regenerate} />
             )}
 
             {creationMethod === 'manual' && settings.assessment_type === 'mcq_multiple' && (
                 <MultipleChoice
                     questions={questions as MultipleChoiceQuestion[]}
                     setQuestions={setQuestions as React.Dispatch<React.SetStateAction<MultipleChoiceQuestion[]>>}
+                    regenerate={regenerate}
                 />
             )}
 
@@ -377,6 +425,7 @@ const CreateAssessment = () => {
                 <Subjective
                     questions={questions as SubjectiveQuestion[]}
                     setQuestions={setQuestions as React.Dispatch<React.SetStateAction<SubjectiveQuestion[]>>}
+                    regenerate={regenerate}
                 />
             )}
 

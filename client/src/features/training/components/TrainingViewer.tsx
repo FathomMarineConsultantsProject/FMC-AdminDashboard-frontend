@@ -38,7 +38,6 @@ const TrainingViewer = () => {
     const [questionCount, setQuestionCount] = useState(10);
     const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
     const [passingPercentage, setPassingPercentage] = useState(70);
-    const [maxAttempts, setMaxAttempts] = useState(2);
 
     useEffect(() => {
         const loadCourse = async () => {
@@ -94,9 +93,8 @@ const TrainingViewer = () => {
     const handleGenerateAssessment = async () => {
         if (!id || !course) return;
         if (!Number.isInteger(questionCount) || questionCount < 1 || questionCount > 30 ||
-            !Number.isInteger(passingPercentage) || passingPercentage < 1 || passingPercentage > 100 ||
-            !Number.isInteger(maxAttempts) || maxAttempts < 2) {
-            setGenerationError('Enter 1–30 questions, a passing percentage from 1–100, and at least 2 attempts.');
+            !Number.isInteger(passingPercentage) || passingPercentage < 1 || passingPercentage > 100) {
+            setGenerationError('Enter 1–30 questions and a passing percentage from 1–100.');
             return;
         }
         setIsGenerating(true);
@@ -110,7 +108,7 @@ const TrainingViewer = () => {
                 description: `Assessment for ${course.title}.`,
                 assessment_type: assessmentType, difficulty_level: difficulty,
                 category: course.department || 'training',
-                passing_percentage: passingPercentage, max_attempts: maxAttempts,
+                passing_percentage: passingPercentage,
                 questions: draft.questions
             } } });
         } catch (error: unknown) {
@@ -222,7 +220,6 @@ const TrainingViewer = () => {
                     <label className="block text-sm">Question Count<input className="block w-full mt-1 border rounded-md p-2" type="number" min="1" max="30" value={questionCount} onChange={e => setQuestionCount(Number(e.target.value))} /></label>
                     <label className="block text-sm">Difficulty<select className="block w-full mt-1 border rounded-md p-2" value={difficulty} onChange={e => setDifficulty(e.target.value as typeof difficulty)}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
                     <label className="block text-sm">Passing Percentage<input className="block w-full mt-1 border rounded-md p-2" type="number" min="1" max="100" value={passingPercentage} onChange={e => setPassingPercentage(Number(e.target.value))} /></label>
-                    <label className="block text-sm">Maximum Attempts<input className="block w-full mt-1 border rounded-md p-2" type="number" min="2" value={maxAttempts} onChange={e => setMaxAttempts(Number(e.target.value))} /></label>
                     {generationError && <p className="text-sm text-red-700">{generationError}</p>}
                     <div className="flex justify-end gap-2"><button disabled={isGenerating} onClick={() => setShowGenerate(false)} className="border border-slate-300 px-4 py-2 rounded-md">Cancel</button><button disabled={isGenerating} onClick={handleGenerateAssessment} className="bg-blue-600 text-white px-4 py-2 rounded-md disabled:opacity-50">{isGenerating ? 'Generating...' : 'Confirm'}</button></div>
                 </div>

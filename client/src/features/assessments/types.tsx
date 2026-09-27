@@ -13,8 +13,21 @@ export interface GenerateAssessmentPayload {
     category?: string;
 }
 
-export interface RegenerateQuestionPayload extends Omit<GenerateAssessmentPayload, 'question_count'> {
+export interface RegenerateQuestionPayload {
+    title?: string;
+    description?: string;
+    assessment_type: 'mcq_single' | 'mcq_multiple' | 'subjective';
+    difficulty_level: string;
+    category?: string;
+    course_id?: string;
     current_question: string;
+}
+
+export interface QuestionRegenerateControls {
+    available: (id: string) => boolean;
+    loading: (id: string) => boolean;
+    error: (id: string) => string | undefined;
+    run: (id: string) => void;
 }
 
 export interface GeneratedAssessmentQuestion {
@@ -42,7 +55,7 @@ export interface CreateAssessmentPayload {
     instructions: string;
     is_published: boolean;
     allow_multiple_attempts: boolean;
-    max_attempts: number;
+    max_attempts: number | null;
     randomize_questions: boolean;
     show_result_immediately: boolean;
     company_id?: string;
