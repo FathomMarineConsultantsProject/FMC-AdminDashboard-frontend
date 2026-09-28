@@ -213,7 +213,7 @@ const Subscription: React.FC = () => {
                     <div className="w-10 h-10 border-4 border-gray-300 border-t-gray-700 rounded-full animate-spin mx-auto mb-4" />
 
                     <p className="text-gray-600">
-                        Loading subscription information...
+                        Loading ...
                     </p>
                 </div>
             </div>
@@ -371,7 +371,7 @@ const Subscription: React.FC = () => {
                                 : "Subscription Required"}
                     </h1>
 
-                    {status === "expired" &&
+                    {/* {status === "expired" &&
                         subscription && (
                             <p className="text-gray-600">
                                 Your company's subscription expired on{" "}
@@ -380,7 +380,18 @@ const Subscription: React.FC = () => {
                                 </span>
                                 .
                             </p>
-                        )}
+                        )} */}
+                    {status === "expired" && (
+                        <p className="text-gray-600 mb-7">
+                            Subscription Expired
+                            <br />
+                            on
+                            <br />
+                            <span className="font-semibold text-gray-900">
+                                9th August 2026
+                            </span>
+                        </p>
+                    )}
 
                     {status === "not_subscribed" && (
                         <p className="text-gray-600">

@@ -6,7 +6,7 @@ import {
     type SubscriptionStatusResponse,
 } from "./api"
 
-const useSubscription = () => {
+const useSubscription = (skip = false) => {
     const [hasAccess, setHasAccess] = useState<boolean>(false);
 
     const [status, setStatus] =
@@ -62,8 +62,13 @@ const useSubscription = () => {
     // =========================================================
 
     useEffect(() => {
-        fetchSubscriptionStatus();
-    }, [fetchSubscriptionStatus]);
+    if (skip) {
+        setLoading(false);
+        return;
+    }
+
+    fetchSubscriptionStatus();
+}, [fetchSubscriptionStatus, skip]);
 
     // =========================================================
     // RETURN
