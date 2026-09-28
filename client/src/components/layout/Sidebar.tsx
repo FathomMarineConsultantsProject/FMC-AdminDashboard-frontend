@@ -41,16 +41,7 @@ const Sidebar: React.FC = () => {
 
   const canViewReports = isSuperAdmin || isAdmin;
 
-  // =========================================================
-  // RESTRICTED ROUTES
-  // =========================================================
-
-  const restrictedRoutes = [
-    "competency-matrix",
-    "training-dashboard",
-    "analytics",
-    "ai-assistant",
-  ];
+  
 
   // =========================================================
   // MENU CLICK
