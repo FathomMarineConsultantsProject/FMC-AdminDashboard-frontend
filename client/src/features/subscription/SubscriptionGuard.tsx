@@ -21,11 +21,8 @@ const SubscriptionGuard: React.FC<SubscriptionGuardProps> = ({
     const [requestMessage, setRequestMessage] = useState("");
     const [requestError, setRequestError] = useState("");
 
-    // Super Admin does not have company_id and should not
-    // be controlled by company subscription.
-    const roleId = Number(localStorage.getItem("role_id"));
-
-    const isSuperAdmin = roleId === 1;
+    const role = localStorage.getItem("role");
+    const isSuperAdmin = role === "super_admin";
 
     if (isSuperAdmin) {
         return <>{children}</>;
@@ -61,7 +58,7 @@ const SubscriptionGuard: React.FC<SubscriptionGuardProps> = ({
 
             setRequestMessage(
                 response.data?.message ||
-                    "Subscription request submitted successfully."
+                "Subscription request submitted successfully."
             );
 
             await refresh();
@@ -73,7 +70,7 @@ const SubscriptionGuard: React.FC<SubscriptionGuardProps> = ({
 
             setRequestError(
                 error?.response?.data?.message ||
-                    "Failed to submit subscription request."
+                "Failed to submit subscription request."
             );
 
             // Refresh in case a request was already pending
@@ -104,14 +101,14 @@ const SubscriptionGuard: React.FC<SubscriptionGuardProps> = ({
                     to this module.
                 </p>
 
-                <p className="text-sm text-gray-500 mb-6">
+                {/* <p className="text-sm text-gray-500 mb-6">
                     Current subscription status:{" "}
                     <span className="font-semibold capitalize">
                         {status}
                     </span>
-                </p>
+                </p> */}
 
-                {status === "paused" && (
+                {/* {status === "paused" && (
                     <p className="text-sm text-gray-600 mb-6">
                         Your subscription is currently paused.
                         Please request a new subscription to regain
@@ -124,6 +121,30 @@ const SubscriptionGuard: React.FC<SubscriptionGuardProps> = ({
                         Your subscription has expired.
                         Please request a new subscription to regain
                         access.
+                    </p>
+                )} */}
+
+                {status === "paused" && (
+                    <p className="text-sm text-gray-600 mb-6">
+                        Subscription Expired
+                        <br />
+                        on
+                        <br />
+                        <span className="font-semibold text-gray-900">
+                            9th August 2026
+                        </span>
+                    </p>
+                )}
+
+                {status === "expired" && (
+                    <p className="text-sm text-gray-600 mb-6">
+                        Subscription Expired
+                        <br />
+                        on
+                        <br />
+                        <span className="font-semibold text-gray-900">
+                            9th August 2026
+                        </span>
                     </p>
                 )}
 
