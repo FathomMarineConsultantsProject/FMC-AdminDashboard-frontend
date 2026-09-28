@@ -1,4 +1,5 @@
 import React from 'react';
+import type { QuestionRegenerateControls } from '../types';
 
 // 1. Export the interface
 export interface MultipleChoiceQuestion {
@@ -12,9 +13,10 @@ export interface MultipleChoiceQuestion {
 interface Props {
     questions: MultipleChoiceQuestion[];
     setQuestions: React.Dispatch<React.SetStateAction<MultipleChoiceQuestion[]>>;
+    regenerate?: QuestionRegenerateControls;
 }
 
-const MultipleChoice: React.FC<Props> = ({ questions, setQuestions }) => {
+const MultipleChoice: React.FC<Props> = ({ questions, setQuestions, regenerate }) => {
 
     // --- State Handlers ---
     const addQuestion = () => {
@@ -153,7 +155,9 @@ const MultipleChoice: React.FC<Props> = ({ questions, setQuestions }) => {
                     </div>
                         
                     {/* Footer / Delete Question Button */}
-                    <div className="mt-8 pt-4 border-t border-gray-200 flex justify-end">
+                    {regenerate?.error(q.id) && <p role="alert" className="mt-3 text-sm text-red-600">{regenerate.error(q.id)}</p>}
+                    <div className="mt-8 pt-4 border-t border-gray-200 flex justify-end gap-3 items-center">
+                        {regenerate?.available(q.id) && <button type="button" onClick={() => regenerate.run(q.id)} disabled={regenerate.loading(q.id)} className="text-sm font-medium text-blue-700 disabled:opacity-50">{regenerate.loading(q.id) ? 'Regenerating...' : 'Regenerate'}</button>}
                         <button 
                             onClick={() => removeQuestion(q.id)} 
                             disabled={questions.length === 1} 

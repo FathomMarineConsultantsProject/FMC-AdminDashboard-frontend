@@ -318,19 +318,18 @@ const Assessment = () => {
                                     </div>
 
                                     {/* Action Button */}
+                                    {assessment.linked_course_id && !assessment.can_take && <p className="text-sm text-slate-600 mb-2">Complete the linked training to take this assessment.</p>}
                                     <button
-                                        className={`w-full py-2.5 font-medium rounded-lg transition-colors ${assessment.is_completed
+                                        className={`w-full py-2.5 font-medium rounded-lg transition-colors ${(assessment.linked_course_id && !assessment.can_take)
                                             ? 'bg-emerald-100 text-emerald-700 cursor-not-allowed'
                                             : 'bg-blue-600 hover:bg-blue-700 text-white'
                                             }`}
-                                        onClick={() => !assessment.is_completed && navigate(`/assessments/${assessment.assessment_id}/take`)}
-                                        disabled={assessment.is_completed}
+                                        onClick={() => navigate(`/assessments/${assessment.assessment_id}/take`)}
+                                        disabled={Boolean(assessment.linked_course_id && !assessment.can_take)}
                                     >
-                                        {assessment.is_completed
-                                            ? 'Completed ✓'
-                                            : assessment.attempt_status === 'in_progress'
+                                        {assessment.linked_course_id && !assessment.can_take ? 'Locked' : assessment.attempt_status === 'in_progress'
                                                 ? 'Resume Assessment'
-                                                : 'Start Assessment'}
+                                                : (assessment.attempt_count || 0) > 0 || assessment.is_completed ? 'Take Again' : 'Take Assessment'}
                                     </button>
 
                                 </div>
