@@ -12,7 +12,7 @@ interface ContentAreaProps {
 const getEmbedUrl = (url: string | null | undefined): string => {
     if (!url) return '';
 
-    
+
 
     // Convert YouTube URLs
     const ytRegExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
@@ -121,25 +121,13 @@ const TrainingContentArea: React.FC<ContentAreaProps> = ({ activeContent }) => {
                     <div className="w-full h-full flex flex-col">
                         {signedUrl ? (
                             <iframe
-                                src={signedUrl}
+                                src={`${signedUrl}#toolbar=0&navpanes=0&scrollbar=0`}
                                 title={displayTitle}
                                 className="w-full h-[75vh] border-0"
                             />
                         ) : (
                             <div className="flex items-center justify-center h-[75vh]">
                                 <p>Loading document...</p>
-                            </div>
-                        )}
-
-                        {isSuperAdmin && signedUrl && (
-                            <div className="flex justify-center mt-4">
-                                <a
-                                    href={signedUrl}
-                                    download
-                                    className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700"
-                                >
-                                    ⬇️ Download File
-                                </a>
                             </div>
                         )}
                     </div>
