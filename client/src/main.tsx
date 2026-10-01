@@ -161,32 +161,56 @@ createRoot(document.getElementById("root")!).render(
 
             <Route
               path="training"
-              element={<Training />}
+              element={
+                <SubscriptionGuard>
+                  <Training />
+                </SubscriptionGuard>
+              }
             />
 
             <Route
               path="training/createMeeting"
-              element={<CreateMeeting />}
+              element={
+                <SubscriptionGuard>
+                  <CreateMeeting />
+                </SubscriptionGuard>
+              }
             />
 
             <Route
               path="training/createTraining"
-              element={<CreateTraining />}
+              element={
+                <SubscriptionGuard>
+                  <CreateTraining />
+                </SubscriptionGuard>
+              }
             />
 
             <Route
               path="training/edit/:id"
-              element={<EditCourse />}
+              element={
+                <SubscriptionGuard>
+                  <EditCourse />
+                </SubscriptionGuard>
+              }
             />
 
             <Route
               path="training/view/:id"
-              element={<TrainingViewer />}
+              element={
+                <SubscriptionGuard>
+                  <TrainingViewer />
+                </SubscriptionGuard>
+              }
             />
 
             <Route
               path="training/calendar"
-              element={<MeetingCalendar />}
+              element={
+                <SubscriptionGuard>
+                  <MeetingCalendar />
+                </SubscriptionGuard>
+              }
             />
 
             <Route
@@ -241,22 +265,38 @@ createRoot(document.getElementById("root")!).render(
 
             <Route
               path="assessment"
-              element={<Assessment />}
+              element={
+                <SubscriptionGuard>
+                  <Assessment />
+                </SubscriptionGuard>
+              }
             />
 
             <Route
               path="assessments/create"
-              element={<CreateAssessment />}
+              element={
+                <SubscriptionGuard>
+                  <CreateAssessment />
+                </SubscriptionGuard>
+              }
             />
 
             <Route
               path="assessments/edit/:assessment_id"
-              element={<EditAssessment />}
+              element={
+                <SubscriptionGuard>
+                  <EditAssessment />
+                </SubscriptionGuard>
+              }
             />
 
             <Route
               path="assessments/:assessment_id/take"
-              element={<StartAssessment />}
+              element={
+                <SubscriptionGuard>
+                  <StartAssessment />
+                </SubscriptionGuard>
+              }
             />
 
             {/* =================================================
@@ -265,12 +305,20 @@ createRoot(document.getElementById("root")!).render(
 
             <Route
               path="certificates"
-              element={<Certificates />}
+              element={
+                <SubscriptionGuard>
+                  <Certificates />
+                </SubscriptionGuard>
+              }
             />
 
             <Route
               path="certificates/issue"
-              element={<IssueCertificate />}
+              element={
+                <SubscriptionGuard>
+                  <IssueCertificate />
+                </SubscriptionGuard>
+              }
             />
 
             {/* =================================================
