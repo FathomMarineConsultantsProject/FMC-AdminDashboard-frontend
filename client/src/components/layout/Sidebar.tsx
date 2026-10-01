@@ -519,25 +519,17 @@ Sent from Fathom Marine Dashboard`;
     // =========================================================
 
     {
-      title: "Anandum",
-      route: "https://anandam-frontend-nine.vercel.app/",
-      isExternal: true,
-      icon: (
-        <svg
-          className="w-5 h-5 shrink-0"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.8}
-            d="M12 3v18m9-9H3"
-          />
-        </svg>
-      ),
-    },
+  title: "Anandum",
+  route: "https://anandam-frontend-nine.vercel.app/",
+  isExternal: true,
+  icon: (
+    <img
+      src="/images/Anandam.png"
+      alt="Anandum"
+      className="w-5 h-5 shrink-0 object-contain"
+    />
+  ),
+},
   ];
 
   // =========================================================
