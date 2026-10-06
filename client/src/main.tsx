@@ -101,6 +101,10 @@ import SubscriptionGuard from "./features/subscription/SubscriptionGuard.tsx";
 
 import SubscriptionManagement from "./pages/SubscriptionManagement.tsx";
 
+import Disclaimer from "./pages/Disclaimer.tsx";
+import DisclaimerGate from "./pages/DisclaimerGate.tsx";
+
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
@@ -131,6 +135,12 @@ createRoot(document.getElementById("root")!).render(
 
         <Route element={<ProtectedRoute />}>
 
+          <Route
+            path="/disclaimer"
+            element={<Disclaimer />}
+          />
+
+          <Route element={<DisclaimerGate />}>
           <Route
             path="/"
             element={<App />}
@@ -484,7 +494,7 @@ createRoot(document.getElementById("root")!).render(
                 </div>
               }
             />
-
+            </Route>
           </Route>
 
         </Route>
