@@ -748,10 +748,10 @@ const Disclaimer: React.FC = () => {
                             }`}
                     >
                         {loading
-                            ? "Recording Acceptance..."
+                            ? "Loading..."
                             : remainingSeconds > 0
                                 ? `Continue in ${remainingSeconds}s`
-                                : "Acknowledge & Go to Dashboard"}
+                                : " I Acknowledge"}
                     </button>
 
                 </div>
