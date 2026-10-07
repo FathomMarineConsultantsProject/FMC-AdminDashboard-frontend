@@ -195,7 +195,7 @@ const Disclaimer: React.FC = () => {
                             </ul>
 
                             <p className="text-slate-700 leading-7 mb-5">
-                                Access by any other person, vessel, company,
+                                PIL or any PIL employee/seafarer will not give access to any other person, vessel, company,
                                 organisation, training institution, contractor or third
                                 party is prohibited unless expressly authorised in
                                 writing by Fathom.
@@ -208,6 +208,7 @@ const Disclaimer: React.FC = () => {
                                 reproduction or competing purpose without Fathom's prior
                                 written consent.
                             </p>
+                            <p className="text-slate-700 leading-7">NO TRAINING ( AR/VR/EXTENDED OR ASSOCIATED WITH THIS PLATFORM) ACCESS BE GIVEN TO ANYONE OTHER THAN ( PIL SEAFARERS ONLY, PIL EMPLOYEES ONLY INVOLVED WITH LNG POWERED VESSEL MENTIONED ABOVE) </p>
 
                         </section>
 
@@ -647,7 +648,7 @@ const Disclaimer: React.FC = () => {
 
                             <p className="text-slate-700 leading-7 mb-4">
                                 Authorised exclusively for Pacific International Lines
-                                (PIL) and authorised personnel associated with the PIL
+                                (PIL) and authorised personnel (PIL seafarer only, PIL employees only involved with LNG powered vessel mentioned above) associated with the PIL
                                 LNG-powered vessels identified above.
                             </p>
 
