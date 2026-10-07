@@ -25,8 +25,8 @@ const IssueCertificate = () => {
     // 2. State to hold the API response arrays
     const [dropdownOptions, setDropdownOptions] = useState({
         courses: [],
-        trainings: [],
-        assessments: []
+        // trainings: [],
+        // assessments: []
     });
 
     // UI Feedback states
@@ -44,8 +44,8 @@ const IssueCertificate = () => {
                 // Store the arrays in state
                 setDropdownOptions({
                     courses: data.courses || [],
-                    trainings: data.trainings || [],
-                    assessments: data.assessments || []
+                    // trainings: data.trainings || [],
+                    // assessments: data.assessments || []
                 });
             } catch (error) {
                 console.error("Error fetching options:", error);
