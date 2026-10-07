@@ -208,7 +208,7 @@ const Disclaimer: React.FC = () => {
                                 reproduction or competing purpose without Fathom's prior
                                 written consent.
                             </p>
-                            <p>NO TRAINING ( AR/VR/EXTENDED OR ASSOCIATED WITH THIS PLATFORM) ACCESS BE GIVEN TO ANYONE OTHER THAN ( PIL SEAFARERS ONLY, PIL EMPLOYEES ONLY INVOLVED WITH LNG POWERED VESSEL MENTIONED ABOVE) </p>
+                            <p className="text-slate-700 leading-7">NO TRAINING ( AR/VR/EXTENDED OR ASSOCIATED WITH THIS PLATFORM) ACCESS BE GIVEN TO ANYONE OTHER THAN ( PIL SEAFARERS ONLY, PIL EMPLOYEES ONLY INVOLVED WITH LNG POWERED VESSEL MENTIONED ABOVE) </p>
 
                         </section>
 
