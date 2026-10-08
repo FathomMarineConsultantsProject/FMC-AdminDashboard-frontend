@@ -388,7 +388,7 @@ const Subscription: React.FC = () => {
                             on
                             <br />
                             <span className="font-semibold text-gray-900">
-                                9th August 2026
+                                8th August 2026
                             </span>
                         </p>
                     )}
