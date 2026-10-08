@@ -32,20 +32,13 @@ const Header: React.FC = () => {
             try {
                 setLoadingSeaMiles(true);
 
-                const response = await api.get(
-                    "/api/seamiles/balance"
-                );
+                const response = await api.get("/api/seamiles/balance");
 
-                const total = Number(
-                    response.data?.total_seamiles ?? 0
-                );
+                const total = Number(response.data?.total_seamiles ?? 0);
 
                 setSeaMiles(total);
             } catch (error) {
-                console.error(
-                    "Failed to fetch SeaMiles:",
-                    error
-                );
+                console.error("Failed to fetch SeaMiles:", error);
 
                 setSeaMiles(0);
             } finally {
@@ -69,13 +62,11 @@ const Header: React.FC = () => {
             `}
         >
             <div className="flex justify-between items-center px-6 py-4">
-
                 {/* =====================================================
                     LOGO SECTION
                 ===================================================== */}
 
                 <div className="flex items-center gap-3 cursor-pointer group">
-
                     {/* Logo Icon */}
                     <div
                         className="
@@ -93,8 +84,7 @@ const Header: React.FC = () => {
                                 ${theme.accent2} 0%,
                                 ${theme.accentBlue} 100%
                             )`,
-                            boxShadow:
-                                "0 10px 22px rgba(0,0,0,0.08)",
+                            boxShadow: "0 10px 22px rgba(0,0,0,0.08)",
                         }}
                     >
                         <svg
@@ -131,7 +121,6 @@ const Header: React.FC = () => {
                 ===================================================== */}
 
                 <div className="flex items-center gap-4 sm:gap-6">
-
                     {/* =================================================
                         SEAMILES
                     ================================================= */}
@@ -148,37 +137,19 @@ const Header: React.FC = () => {
                             hover:shadow-md
                         "
                     >
-                        {/* SeaMiles Icon */}
-                        <div
-                            className="
-                                w-9 h-9
+
+                        {/* SeaMiles Logo */}
+                        <div className="w-9 h-9
                                 rounded-lg
                                 flex items-center justify-center
-                                text-white
+                                bg-white
                                 shadow-sm
-                            "
-                            style={{
-                                background: `linear-gradient(
-                                    135deg,
-                                    ${theme.accent1},
-                                    ${theme.accent2}
-                                )`,
-                            }}
-                        >
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                strokeWidth={2}
-                                stroke="currentColor"
-                                className="w-5 h-5"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M12 3l2.09 6.26L20 10l-5.91 3.74L12 20l-2.09-6.26L4 10l5.91-.74L12 3z"
-                                />
-                            </svg>
+                                overflow-hidden">
+                            <img
+                                src="/images/seamiles.png"
+                                alt="SeaMiles"
+                                className="w-8 h-8 object-contain"
+                            />
                         </div>
 
                         {/* SeaMiles Value */}
@@ -188,9 +159,7 @@ const Header: React.FC = () => {
                             </span>
 
                             <span className="block text-sm font-bold text-[#0B7285]">
-                                {loadingSeaMiles
-                                    ? "..."
-                                    : seaMiles.toFixed(2)}
+                                {loadingSeaMiles ? "..." : seaMiles.toFixed(2)}
                             </span>
                         </div>
                     </div>
