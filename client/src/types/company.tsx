@@ -27,6 +27,8 @@ export interface BackendCompanyResponse {
 
 export interface Company {
     company_id: string;
+    user_id: number;
+    is_active?: boolean;
     company_name: string;
     role: string;
     regional_address: string;

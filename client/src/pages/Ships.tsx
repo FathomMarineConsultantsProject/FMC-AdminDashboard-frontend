@@ -1,9 +1,9 @@
-import  { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import {  fetchAllCompaniesPagination } from "../features/ships/api";
+import { fetchAllCompaniesPagination } from "../features/ships/api";
 import { Company } from "@/types/company";
 import axios from "axios";
-
+import { bulkUpdateCrewStatus } from "@/features/crew/api";
 
 
 
@@ -16,18 +16,18 @@ const Ships = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
 
-  const [currentPage ,setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(50);
   const [totalItems, setTotalItems] = useState(0);
 
   //Debounced Search
-  useEffect(()=>{
-    const timer = setTimeout(()=>{
+  useEffect(() => {
+    const timer = setTimeout(() => {
       setDebouncedSearch(searchQuery);
       setCurrentPage(1);
-    },500);
-    return ()=> clearTimeout(timer);
-  },[searchQuery]);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   // --- Fetch Data ---
   useEffect(() => {
@@ -35,14 +35,14 @@ const Ships = () => {
       try {
         setLoading(true);
         setError(null);
-        
+
         // Pass pagination params to API
         const data = await fetchAllCompaniesPagination(currentPage, itemsPerPage, debouncedSearch);
-        
+
         // Handle response
         setCompanies(data.rows || []);
         setTotalItems(data.total || 0);
-        
+
       } catch (err: unknown) {
         if (axios.isAxiosError(err)) {
           setError(err.response?.data?.error || "Failed to load data.");
@@ -59,8 +59,8 @@ const Ships = () => {
   const totalPages = Math.ceil(totalItems / itemsPerPage);
 
   const handlePageChange = (newPage: number) => {
-      setCurrentPage(newPage);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    setCurrentPage(newPage);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const [userRole] = useState<string>(() =>
     (localStorage.getItem("role") || "").toLowerCase().trim()
@@ -70,9 +70,9 @@ const Ships = () => {
   const isAdmin = userRole === "admin";
   const canEditCompany = isSuperAdmin || isAdmin;
   const canAddShip = isSuperAdmin || isAdmin;
-
   
-{/** 
+
+  {/** 
   const filteredCompanies = companies
     .filter(
       (c) =>
@@ -85,6 +85,53 @@ const Ships = () => {
       return dateB - dateA;
     });
   */}
+
+
+
+  const handleCompanyStatusToggle = async (company: Company) => {
+    if (!isSuperAdmin || !company.user_id) {
+      setError("Company admin account not found.");
+      return;
+    }
+
+    const isCurrentlyActive =
+      company.user_status?.toLowerCase() === "onboard";
+
+    const nextStatus = isCurrentlyActive ? "Paused" : "Active";
+
+    try {
+      setError(null);
+
+      await bulkUpdateCrewStatus(
+        [String(company.user_id)],
+        nextStatus
+      );
+
+      setCompanies((prev) =>
+        prev.map((item) =>
+          item.company_id === company.company_id
+            ? {
+              ...item,
+              user_status:
+                nextStatus === "Active" ? "onboard" : "offboard",
+            }
+            : item
+        )
+      );
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err)) {
+        setError(
+          err.response?.data?.message ||
+          err.response?.data?.error ||
+          "Failed to update admin status."
+        );
+      } else {
+        setError("Failed to update admin status.");
+      }
+    }
+  };
+
+
   if (loading && companies.length === 0) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center bg-white">
@@ -149,76 +196,127 @@ const Ships = () => {
       {/* Error Message */}
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md">
-            {error}
+          {error}
         </div>
       )}
 
       {/* Company Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {companies.map((company: Company) => (
-          <div
-            key={company.company_id}
-            className="
-              w-full
-              bg-white rounded-lg
-              border border-slate-200
-              shadow-sm
-              p-5
-              overflow-hidden
-            "
-          >
-            {/* Name + Buttons */}
-            <div className="flex items-start gap-4 w-full">
-              <h3 className="text-l font-bold text-black leading-tight break-words">
-                {company.company_name}
-              </h3>
+<div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  {companies.map((company: Company) => {
+    const isAdminActive =
+      company.user_status?.toLowerCase() === "onboard";
 
-              <div className="ml-auto shrink-0 flex items-start gap-2">
-                <ActionButton
-                  icon="🔍"
-                  top="View"
-                  bottom="Ships"
-                  onClick={() => navigate(`/ships/manageShip/${company.company_id}`)}
-                />
+    return (
+      <div
+        key={company.company_id}
+        className="w-full bg-white rounded-lg border border-slate-200 shadow-sm p-5 overflow-hidden"
+      >
+        {/* Company Name, Status and Actions */}
+        <div className="flex items-start gap-4 w-full">
+          <div className="flex-1 min-w-0">
+            <h3 className="text-lg font-bold text-black leading-tight break-words">
+              {company.company_name}
+            </h3>
 
-                {canAddShip && (
-                  <ActionButton
-                    icon="🛳️"
-                    top="Add"
-                    bottom="Ships"
-                    onClick={() =>
-                      navigate(`/ships/manageShip/${company.company_id}/addShip`)
-                    }
-                  />
-                )}
+            {/* Admin Status - Super Admin Only */}
+            {isSuperAdmin && (
+              <div className="flex flex-wrap items-center gap-3 mt-3">
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    isAdminActive
+                      ? "bg-green-100 text-green-700"
+                      : "bg-amber-100 text-amber-700"
+                  }`}
+                >
+                  {isAdminActive ? "Active" : "Paused"}
+                </span>
 
-                {canEditCompany && (
-                  <ActionButton
-                    icon="✏️"
-                    top="Edit"
-                    bottom=""
-                    onClick={() => navigate(`/ships/editCompany/${company.company_id}`)}
-                  />
-                )}
+                <button
+                  type="button"
+                  disabled={!company.user_id}
+                  onClick={() => handleCompanyStatusToggle(company)}
+                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isAdminActive ? "Pause" : "Activate"}
+                </button>
               </div>
-            </div>
-
-            {/* Details: admin_password added for permanent display */}
-            <div className="mt-5 space-y-1 text-[16px] text-black leading-relaxed">
-              <Detail label="Role" value={company.role} />
-              <Detail label="Regional Address" value={company.regional_address} />
-              <Detail label="ISM Address" value={company.ism_address} />
-              <Detail label="Type" value={company.type} />
-              <Detail label="Contact Person Name" value={company.contact_person_name} />
-              <Detail label="Phone Number" value={company.phone_no} />
-              <Detail label="Email ID" value={company.email} />
-              <Detail label="Username" value={company.username} />
-              {/* This field specifically maps the plain text password from your API */}
-              <Detail label="Password" value={company.admin_password} wrapStrong />
-            </div>
+            )}
           </div>
-        ))}
+
+          {/* Company Actions */}
+          <div className="shrink-0 flex flex-wrap items-start justify-end gap-2">
+            <ActionButton
+              icon="🔍"
+              top="View"
+              bottom="Ships"
+              onClick={() =>
+                navigate(`/ships/manageShip/${company.company_id}`)
+              }
+            />
+
+            {canAddShip && (
+              <ActionButton
+                icon="🛳️"
+                top="Add"
+                bottom="Ships"
+                onClick={() =>
+                  navigate(
+                    `/ships/manageShip/${company.company_id}/addShip`
+                  )
+                }
+              />
+            )}
+
+            {canEditCompany && (
+              <ActionButton
+                icon="✏️"
+                top="Edit"
+                bottom=""
+                onClick={() =>
+                  navigate(`/ships/editCompany/${company.company_id}`)
+                }
+              />
+            )}
+          </div>
+        </div>
+
+        {/* Company Details */}
+        <div className="mt-5 space-y-1 text-base text-black leading-relaxed">
+          <Detail label="Role" value={company.role} />
+
+          <Detail
+            label="Regional Address"
+            value={company.regional_address}
+          />
+
+          <Detail
+            label="ISM Address"
+            value={company.ism_address}
+          />
+
+          <Detail label="Type" value={company.type} />
+
+          <Detail
+            label="Contact Person Name"
+            value={company.contact_person_name}
+          />
+
+          <Detail label="Phone Number" value={company.phone_no} />
+
+          <Detail label="Email ID" value={company.email} />
+
+          <Detail label="Username" value={company.username} />
+
+          <Detail
+            label="Password"
+            value={company.admin_password}
+            wrapStrong
+          />
+        </div>
       </div>
+    );
+  })}
+</div>
       {/* Pagination Controls (Consistent with Crew Page) */}
       {totalItems > 0 && (
         <div className="flex flex-col sm:flex-row items-center justify-between px-4 py-4 border-t border-slate-200 bg-slate-50 rounded-lg gap-4">
@@ -242,7 +340,7 @@ const Ships = () => {
               Page {currentPage} / {totalPages}
             </span>
             <span className="sm:hidden text-sm font-medium text-slate-600">
-                {currentPage} / {totalPages}
+              {currentPage} / {totalPages}
             </span>
 
             <button
