@@ -1,4 +1,78 @@
 import api from "@/config/axios";
+const RANK_PRIORITY: Record<string, number> = {
+  // Top Management
+  "MASTER": 1,
+  "MSTR": 1,
+  "CHIEF ENGINEER": 2,
+  "CENG": 2,
+  "CHENG": 2,
+
+  // Deck Department
+  "CHIEF OFFICER": 3,
+  "COFF": 3,
+  "SECOND OFFICER": 4,
+  "2OFF": 4,
+  "2/OFF": 4,
+  "THIRD OFFICER": 5,
+  "3OFF": 5,
+  "3/OFF": 5,
+  "A3OFF": 5,
+  "DECK CADET": 6,
+  "TDCK": 6,
+
+  // Engine Department
+  "SECOND ENGINEER": 7,
+  "2ENG": 7,
+  "THIRD ENGINEER": 8,
+  "3ENG": 8,
+  "FOURTH ENGINEER": 9,
+  "4ENG": 9,
+  "A4ENG": 9,
+  "ENGINE CADET": 10,
+  "GENG": 10,
+  "GRES": 10,
+
+  // Technical / Electrical
+  "ELECTRICAL ENGINEER": 11,
+  "EE": 11,
+  "ELEC": 11,
+  "ELECTRICIAN": 11,
+  "J/EE": 11,
+  "JELE": 11,
+  "ASSISTANT ELECTRICIAN": 12,
+
+  // Deck Ratings
+  "BOSUN": 13,
+  "BOSN": 13,
+  "AB": 14,
+  "ABLE": 14,
+  "OS": 15,
+  "TRAINEE OS": 16,
+
+  // Engine Ratings
+  "FITTER": 17,
+  "FITER": 17,
+  "FTR": 17,
+  "FTTR": 17,
+  "OILER": 18,
+  "WIPER": 19,
+  "REASS": 20,
+  "ORSE": 21,
+
+  // Catering / Other
+  "CHCK": 22,
+  "CCOK": 22,
+  "COOK": 22,
+  "2COK": 23,
+  "2/COK": 23,
+  "MESS": 24,
+  "STEWARD": 24,
+  "SUPY": 25,
+};
+
+const getRankPriority = (rank?: string | null): number =>
+  RANK_PRIORITY[(rank ?? "").toUpperCase().trim()] ?? 99;
+
 
 import type {
   DashboardFilters,
@@ -141,37 +215,36 @@ export const getTrainingDashboard = async (
     // BY RANK
     // ========================================================
 
-    byRank: (
-      data.by_rank ?? []
-    ).map((rank: any) => ({
-      rank:
-        rank.rank ?? "Unknown",
+    byRank: (data.by_rank ?? [])
+  .map((rank: any) => ({
+    rank: rank.rank ?? "Unknown",
 
-      assigned:
-        Number(
-          rank.training_assigned ?? 0
-        ),
+    assigned: Number(
+      rank.training_assigned ?? 0
+    ),
 
-      completed:
-        Number(
-          rank.training_completed ?? 0
-        ),
+    completed: Number(
+      rank.training_completed ?? 0
+    ),
 
-      inProgress:
-        Number(
-          rank.training_in_progress ?? 0
-        ),
+    inProgress: Number(
+      rank.training_in_progress ?? 0
+    ),
 
-      notStarted:
-        Number(
-          rank.training_not_started ?? 0
-        ),
+    notStarted: Number(
+      rank.training_not_started ?? 0
+    ),
 
-      completionPercentage:
-        Number(
-          rank.completion_percentage ?? 0
-        ),
-    })),
+    completionPercentage: Number(
+      rank.completion_percentage ?? 0
+    ),
+  }))
+  .sort(
+  (
+    a: { rank: string },
+    b: { rank: string }
+  ) => getRankPriority(a.rank) - getRankPriority(b.rank)
+),
 
     // ========================================================
     // BY COMPANY
