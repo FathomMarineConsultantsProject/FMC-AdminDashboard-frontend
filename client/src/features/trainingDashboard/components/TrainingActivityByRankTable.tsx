@@ -19,13 +19,39 @@ export default function TrainingActivityByRankTable({
      * Lowest completion first so the dashboard highlights
      * ranks requiring the most attention.
      */
-    const topRanks = [...(data ?? [])]
-        .sort(
-            (a, b) =>
-                (a.completionPercentage ?? 0) -
-                (b.completionPercentage ?? 0)
-        )
-        .slice(0, 7);
+    const RANK_PRIORITY: Record<string, number> = {
+    "MASTER": 1, "MSTR": 1,
+    "CHIEF ENGINEER": 2, "CENG": 2, "CHENG": 2,
+    "CHIEF OFFICER": 3, "COFF": 3,
+    "SECOND OFFICER": 4, "2OFF": 4, "2/OFF": 4,
+    "THIRD OFFICER": 5, "3OFF": 5, "3/OFF": 5, "A3OFF": 5,
+    "DECK CADET": 6, "TDCK": 6,
+    "SECOND ENGINEER": 7, "2ENG": 7,
+    "THIRD ENGINEER": 8, "3ENG": 8,
+    "FOURTH ENGINEER": 9, "4ENG": 9, "A4ENG": 9,
+    "ENGINE CADET": 10, "GENG": 10, "GRES": 10,
+    "ELECTRICAL ENGINEER": 11, "EE": 11, "ELEC": 11,
+    "ELECTRICIAN": 11, "J/EE": 11, "JELE": 11,
+    "ASSISTANT ELECTRICIAN": 12,
+    "BOSUN": 13, "BOSN": 13,
+    "AB": 14, "ABLE": 14,
+    "OS": 15, "TRAINEE OS": 16,
+    "FITTER": 17, "FITER": 17, "FTR": 17, "FTTR": 17,
+    "OILER": 18, "WIPER": 19, "REASS": 20, "ORSE": 21,
+    "CHCK": 22, "CCOK": 22, "COOK": 22,
+    "2COK": 23, "2/COK": 23,
+    "MESS": 24, "STEWARD": 24, "SUPY": 25,
+};
+
+const getRankPriority = (rank?: string | null) =>
+    RANK_PRIORITY[(rank ?? "").toUpperCase().trim()] ?? 99;
+
+const topRanks = [...(data ?? [])]
+    .sort(
+        (a, b) =>
+            getRankPriority(a.rank) - getRankPriority(b.rank)
+    )
+    .slice(0, 7);
 
     return (
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
