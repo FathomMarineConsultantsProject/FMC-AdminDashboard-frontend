@@ -240,10 +240,11 @@ export const getTrainingDashboard = async (
     ),
   }))
   .sort(
-    (a, b) =>
-      getRankPriority(a.rank) -
-      getRankPriority(b.rank)
-  ),
+  (
+    a: { rank: string },
+    b: { rank: string }
+  ) => getRankPriority(a.rank) - getRankPriority(b.rank)
+),
 
     // ========================================================
     // BY COMPANY
