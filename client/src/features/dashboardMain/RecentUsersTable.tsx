@@ -97,13 +97,13 @@ const RecentUsersTable = () => {
                         <tr>
                             {[
                                 "Full Name",
-                                "Seafarer ID",
+                                
                                 "Rank",
                                 "Ship",
                                 "Company",
-                                "Email",
+                                
                                 "Added On",
-                                "Last Updated",
+                                
                             ].map((heading) => (
                                 <th
                                     key={heading}
@@ -153,9 +153,7 @@ const RecentUsersTable = () => {
                                         {user.full_name || "—"}
                                     </td>
 
-                                    <td className="px-4 py-3 text-sm text-slate-600 whitespace-nowrap">
-                                        {user.seafarer_id || "—"}
-                                    </td>
+                                    
 
                                     <td className="px-4 py-3 text-sm text-slate-600 whitespace-nowrap">
                                         {user.rank || "—"}
@@ -169,17 +167,13 @@ const RecentUsersTable = () => {
                                         {user.company || "—"}
                                     </td>
 
-                                    <td className="px-4 py-3 text-sm text-slate-600">
-                                        {user.email || "—"}
-                                    </td>
+                                    
 
                                     <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">
                                         {formatDate(user.added_on)}
                                     </td>
 
-                                    <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">
-                                        {formatDate(user.last_updated)}
-                                    </td>
+                                    
                                 </tr>
                             ))
                         )}
