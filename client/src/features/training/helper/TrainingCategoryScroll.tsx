@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 
 export const TRAINING_CATEGORIES = [
     "All",
-    "FOS", "SMS", "Basic Safety (COSWP)", "Soft Skills", "Port State Control (PSC)",
+    "FOS", "Basic Safety (COSWP)", "Soft Skills", "Port State Control (PSC)",
     "Emergency Procedures", "Safety procedures", "Health and Well Being",
     "Bridge and Navigation Procedures", "Engine Room Procedures(ERPG)",
     "Electrical Procedures", "Mooring", "Medical Emergencies",
