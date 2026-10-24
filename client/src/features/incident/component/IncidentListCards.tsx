@@ -10,13 +10,11 @@ import {
     ClipboardList,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-interface IncidentListCardsProps {
-    onEdit: (incidentId: string) => void;
-}
+
 import { getIncidents } from "@/features/incident/api";
 import type { IncidentList } from "@/features/incident/types";
 
-export default function IncidentListCards({ onEdit }: IncidentListCardsProps) {
+export default function IncidentListCards() {
     const [incidents, setIncidents] = useState<IncidentList[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
