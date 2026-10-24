@@ -7,14 +7,14 @@ interface TrainingRequestCellProps {
     incidentId: string;
     isRequested: boolean;
     requestedTypes: string[];
-    onSuccessRefresh: () => void; 
+    onSuccessRefresh: () => void;
 }
 
-export const TrainingRequestCell = ({ 
-    incidentId, 
-    isRequested, 
-    requestedTypes, 
-    onSuccessRefresh 
+export const TrainingRequestCell = ({
+    incidentId,
+    isRequested,
+    requestedTypes,
+    onSuccessRefresh
 }: TrainingRequestCellProps) => {
     const [isEditing, setIsEditing] = useState(false);
     const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
@@ -22,18 +22,21 @@ export const TrainingRequestCell = ({
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
     const handleToggleType = (type: string) => {
-        setSelectedTypes(prev => 
+        setSelectedTypes(prev =>
             prev.includes(type) ? prev.filter(t => t !== type) : [...prev, type]
         );
     };
 
     const handleSubmit = async () => {
         if (selectedTypes.length === 0) return;
-        
+
         setIsSubmitting(true);
         setErrorMsg(null);
         try {
-            await requestIncidentTraining(incidentId, selectedTypes);
+            await requestIncidentTraining({
+                incident_id: incidentId,
+                selected_types: selectedTypes,
+            });
             setIsEditing(false);
             setSelectedTypes([]);
             onSuccessRefresh(); // Tell the parent component to fetch the updated data
@@ -55,11 +58,11 @@ export const TrainingRequestCell = ({
                 default: return 'text-slate-500 hover:bg-slate-100 border-transparent';
             }
         }
-        
+
         // Selected / Requested state: Very light background with colored text and border
         switch (type) {
             case '2D': return 'bg-red-50 text-red-700 border-red-200 shadow-sm';
-            case '3D': return 'bg-amber-50 text-amber-700 border-amber-200 shadow-sm'; 
+            case '3D': return 'bg-amber-50 text-amber-700 border-amber-200 shadow-sm';
             case 'Immersive': return 'bg-emerald-50 text-emerald-700 border-emerald-200 shadow-sm';
             default: return 'bg-blue-50 text-blue-700 border-blue-200 shadow-sm';
         }
@@ -77,8 +80,8 @@ export const TrainingRequestCell = ({
                 </div>
                 <div className="flex gap-1.5 flex-wrap">
                     {requestedTypes.map(type => (
-                        <span 
-                            key={type} 
+                        <span
+                            key={type}
                             className={`px-2 py-0.5 border text-[11px] uppercase tracking-wider font-bold rounded ${getBadgeStyle(type, true)}`}
                         >
                             {type}
@@ -108,9 +111,9 @@ export const TrainingRequestCell = ({
                             );
                         })}
                     </div>
-                    
+
                     {/* Submit Button */}
-                    <button 
+                    <button
                         onClick={handleSubmit}
                         disabled={selectedTypes.length === 0 || isSubmitting}
                         className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-md disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
@@ -124,9 +127,9 @@ export const TrainingRequestCell = ({
                             </svg>
                         )}
                     </button>
-                    
+
                     {/* Cancel Button */}
-                    <button 
+                    <button
                         onClick={() => setIsEditing(false)}
                         disabled={isSubmitting}
                         className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"

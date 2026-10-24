@@ -3,7 +3,7 @@ import  { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { fetchCourseById, deleteCourse } from '../api';
 import EditCourseForm from '../helper/EditCourseForm';
-import { CreatedContent } from '../types';
+import type { RawBackendContent } from '../types';
 
 interface EditInitialData {
     id: string;
@@ -12,7 +12,7 @@ interface EditInitialData {
     description: string;
     department: string;
     predefined_course_title: string | null;
-    contents: CreatedContent[];
+    contents: RawBackendContent[];
 }
 
 const EditCourse = () => {

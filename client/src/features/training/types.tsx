@@ -150,7 +150,7 @@ export interface RawBackendContent {
     id: string;
     content_type: string;
     content_title: string;
-    content_description?: string;
+    content_description?: string | null;
     youtube_url?: string | null;
     media_id?: string;
     media?: Array<{
