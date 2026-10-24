@@ -5,18 +5,10 @@ import { updateCourseOutline, deleteCourseContent, deleteCourseMedia, uploadCour
 import { CoursePayload } from '../types';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
-
+import type { RawBackendContent } from '../types';
 const departmentList = ["All Departments", "Navigation", "Deck", "Engine", "Galley", "Shore","Safety", "Environment", "Human", "Cyber Security", "General Induction", "Catering Galley", "Cargo"];
 
-interface RawBackendContent {
-    id: string;
-    content_type: string;
-    content_title: string;
-    content_description?: string;
-    youtube_url?: string | null;
-    media_id?: string;
-    media?: Array<{ id: string }>;
-}
+
 
 interface Props {
     initialData: {
