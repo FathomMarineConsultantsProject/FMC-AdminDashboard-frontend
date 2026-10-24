@@ -8,6 +8,11 @@ export default function IncidentReporting() {
         string | undefined
     >(undefined);
 
+    console.log("IncidentReporting rendered", {
+        showWizard,
+        selectedIncidentId,
+    });
+
     // Create a new incident
     const handleCreateIncident = () => {
         setSelectedIncidentId(undefined);
