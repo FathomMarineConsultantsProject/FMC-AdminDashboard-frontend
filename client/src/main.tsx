@@ -75,9 +75,9 @@ import EditAssessment from "./features/assessments/EditAssessment.tsx";
 import StartAssessment from "./features/assessments/components/StartAssessment.tsx";
 
 import IncidentReporting from "./pages/IncidentReporting.tsx";
-
-import ReportIncident from "./features/incident/ReportIncident.tsx";
-
+import IncidentDetails from "./features/incident/component/IncidentDetails.tsx";
+//import ReportIncident from "./features/incident/ReportIncident.tsx";
+import EditIncident from "./features/incident/EditIncident.tsx"
 import CompetencyMatrix from "./pages/CompetencyMatrix.tsx";
 
 import IncidentDashboard from "./features/incident/component/IncidentDashboard.tsx";
@@ -104,6 +104,7 @@ import SubscriptionManagement from "./pages/SubscriptionManagement.tsx";
 
 import Disclaimer from "./pages/Disclaimer.tsx";
 import DisclaimerGate from "./pages/DisclaimerGate.tsx";
+import IncidentWizard from "./features/incident/component/form/IncidentWizard.tsx";
 
 
 createRoot(document.getElementById("root")!).render(
@@ -355,7 +356,7 @@ createRoot(document.getElementById("root")!).render(
 
               <Route
                 path="incidents/report"
-                element={<ReportIncident />}
+                element={<IncidentWizard />}
               />
 
               <Route
@@ -365,9 +366,9 @@ createRoot(document.getElementById("root")!).render(
 
               <Route
                 path="/incidents/:id/edit"
-                element={<ReportIncident />}
+                element={<EditIncident />}
               />
-
+              <Route path="incidents/:id" element={<IncidentDetails />} />
               {/* =================================================
                             MANAGEMENT ROUTES
                         ================================================= */}

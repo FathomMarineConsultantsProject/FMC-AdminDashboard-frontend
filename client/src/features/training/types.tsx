@@ -28,17 +28,17 @@ export interface CreateMeetingPayload {
     description?: string;
     department: string;
     course_title?: string;
-    scheduled_at: string;     
-    duration_minutes: number; 
+    scheduled_at: string;
+    duration_minutes: number;
     priority: string;
-    meeting_type: string;     
-    platform: string;         
-    send_invitations: boolean; 
+    meeting_type: string;
+    platform: string;
+    send_invitations: boolean;
     attendees: string[];
     company_id?: string;
 }
 
-export interface MeetingFilterParams{
+export interface MeetingFilterParams {
     type?: 'all' | 'upcoming' | 'past';
     page?: number;
     limit?: number;
@@ -62,7 +62,7 @@ export interface MeetingHistoryResponse {
     page: number;
     limit: number;
     total: number;
-    items: MeetingItem[]; 
+    items: MeetingItem[];
 }
 
 export interface ModuleOutline {
@@ -83,6 +83,7 @@ export interface CoursePayload {
     predefined_course_title: string | null;
     content_mode: string;
     contents: {
+        id?: string;
         content_title: string;
         content_description: string;
         content_type: string;
@@ -92,15 +93,34 @@ export interface CoursePayload {
 }
 
 // Matches the JSON response the backend sends back
+
+export interface CourseContentMedia {
+    course_content_id?: string;
+    media_file_id: string;
+    original_file_name?: string;
+    stored_file_name?: string;
+    file_type?: string;
+    mime_type?: string;
+    file_size_bytes?: number;
+    storage_provider?: string;
+    upload_status?: string;
+    bucket_name?: string;
+    object_key?: string;
+    file_url?: string;
+    region?: string;
+}
+
 export interface CreatedContent {
     id: string;
     course_id: string;
     content_title: string;
-    content_description: string;
+    content_description: string | null;
     content_type: string;
     youtube_url?: string | null;
     sort_order?: number;
+    media?: CourseContentMedia[];
 }
+
 
 // This represents a single course/training card on the homepage
 export interface CourseSummary {
@@ -130,10 +150,10 @@ export interface RawBackendContent {
     id: string;
     content_type: string;
     content_title: string;
-    content_description?: string;
+    content_description?: string | null;
     youtube_url?: string | null;
     media_id?: string;
-    media?: Array<{ 
+    media?: Array<{
         id: string;
         media_file_id?: string;
         file_url?: string;
