@@ -342,48 +342,48 @@ export default function IncidentWizard({
                         ),
 
                         notifications: (() => {
-    const savedNotifications = details.notifications;
+                            const savedNotifications = details.notifications;
 
-    // New format: { recipients: string[], notes: string }
-    if (
-        savedNotifications !== null &&
-        typeof savedNotifications === "object" &&
-        !Array.isArray(savedNotifications)
-    ) {
-        const notificationRecord = asRecord(savedNotifications);
+                            // New format: { recipients: string[], notes: string }
+                            if (
+                                savedNotifications !== null &&
+                                typeof savedNotifications === "object" &&
+                                !Array.isArray(savedNotifications)
+                            ) {
+                                const notificationRecord = asRecord(savedNotifications);
 
-        return asArray<unknown>(notificationRecord.recipients).filter(
-            (item): item is string => typeof item === "string"
-        );
-    }
+                                return asArray<unknown>(notificationRecord.recipients).filter(
+                                    (item): item is string => typeof item === "string"
+                                );
+                            }
 
-    // Backward compatibility with the old string[] format.
-    if (Array.isArray(savedNotifications)) {
-        return savedNotifications.filter(
-            (item): item is string => typeof item === "string"
-        );
-    }
+                            // Backward compatibility with the old string[] format.
+                            if (Array.isArray(savedNotifications)) {
+                                return savedNotifications.filter(
+                                    (item): item is string => typeof item === "string"
+                                );
+                            }
 
-    return [];
-})(),
+                            return [];
+                        })(),
 
-notification_notes: (() => {
-    const savedNotifications = details.notifications;
+                        notification_notes: (() => {
+                            const savedNotifications = details.notifications;
 
-    if (
-        savedNotifications !== null &&
-        typeof savedNotifications === "object" &&
-        !Array.isArray(savedNotifications)
-    ) {
-        const notificationRecord = asRecord(savedNotifications);
+                            if (
+                                savedNotifications !== null &&
+                                typeof savedNotifications === "object" &&
+                                !Array.isArray(savedNotifications)
+                            ) {
+                                const notificationRecord = asRecord(savedNotifications);
 
-        return typeof notificationRecord.notes === "string"
-            ? notificationRecord.notes
-            : "";
-    }
+                                return typeof notificationRecord.notes === "string"
+                                    ? notificationRecord.notes
+                                    : "";
+                            }
 
-    return "";
-})(),
+                            return "";
+                        })(),
                     },
 
                     evidence: {
@@ -542,13 +542,14 @@ notification_notes: (() => {
                     Array.isArray(rows) ? rows : []
                 )
                     .map((ship) => ({
-                        ...ship,
                         ship_id: Number(ship.ship_id),
+                        ship_name: String(ship.ship_name ?? ""),
                     }))
                     .filter(
                         (ship) =>
                             Number.isFinite(ship.ship_id) &&
-                            ship.ship_id > 0,
+                            ship.ship_id > 0 &&
+                            ship.ship_name.trim() !== ""
                     );
 
                 setShips(normalized);

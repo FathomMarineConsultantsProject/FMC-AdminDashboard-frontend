@@ -36,27 +36,39 @@ export const initialReportDetails: ReportDetailsData = {
 };
 export interface ShipOption {
     ship_id: number;
-    name: string;
+    ship_name: string;
 }
+
 interface Props {
     value: ReportDetailsData;
+    ships: ShipOption[];
     errors: Partial<Record<keyof ReportDetailsData, string>>;
     onChange: (
         field: keyof ReportDetailsData,
-        value: string
+        value: string | number | null
     ) => void;
 }
 
+
 export default function ReportDetailsStep({
     value,
+    ships,
     errors,
     onChange,
 }: Props) {
     const change =
-        (field: keyof ReportDetailsData) =>
-        (_name: string, nextValue: string) => {
-            onChange(field, nextValue);
-        };
+    (field: keyof ReportDetailsData) =>
+    (_name: string, nextValue: string) => {
+        if (field === "ship_id") {
+            onChange(
+                field,
+                nextValue === "" ? null : Number(nextValue)
+            );
+            return;
+        }
+
+        onChange(field, nextValue);
+    };
 
     return (
         <section className="space-y-6">
@@ -128,10 +140,17 @@ export default function ReportDetailsStep({
 
                 <FormField
                     label="Vessel / ship name (optional)"
-                    name="vessel_name_snapshot"
-                    value={value.vessel_name_snapshot}
-                    onChange={change("vessel_name_snapshot")}
-                    placeholder="Enter the vessel name"
+                    name="ship_id"
+                    type="select"
+                    value={value.ship_id == null ? "" : String(value.ship_id)}
+                    onChange={change("ship_id")}
+                    options={[
+                        { value: "", label: "No ship selected" },
+                        ...ships.map((ship) => ({
+                            value: String(ship.ship_id),
+                            label: ship.ship_name,
+                        })),
+                    ]}
                 />
 
                 <FormField
