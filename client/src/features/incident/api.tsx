@@ -1,16 +1,72 @@
-import api from "@/config/axios";
-import { IncidentFormData, IncidentList, RawIncident, IncidentFillSuggestions } from "./types";
-import axios from "axios";
 
-export const fillIncidentReport = async (incident_type: string): Promise<IncidentFillSuggestions> => {
-    const response = await api.post<{ suggestions: IncidentFillSuggestions }>('/ai/fill-incident-report', { incident_type });
-    return response.data.suggestions;
+import api from "@/config/axios";
+
+// -------------------- Types --------------------
+
+export interface ShipOption {
+    ship_id: number;
+    ship_name: string;
+}
+
+export interface IncidentPayload {
+    ship_id?: number | null;
+    visible_to_ship_only?: boolean;
+    title: string;
+    description: string;
+    incident_type: string;
+    severity: string | null;
+    priority: string | null;
+    location_on_ship?: string | null;
+    immediate_action?: string | null;
+    root_cause?: string | null;
+    lesson_learned?: string | null;
+    corrective_action?: string | null;
+    preventive_action?: string | null;
+    status?: string;
+    occurred_at: string;
+    closed_at?: string | null;
+    details: Record<string, unknown>;
+}
+
+// -------------------- Ship APIs --------------------
+
+export const fetchShipOptions = async (
+    companyId?: string
+): Promise<ShipOption[]> => {
+    const response = await api.get("/ships/options", {
+        params: companyId ? { company_id: companyId } : {},
+    });
+
+    return response.data.rows ?? response.data ?? [];
 };
 
-export const getIncidents = async():Promise<IncidentList[]>=>{
+// -------------------- Incident APIs --------------------
+
+export const createIncident = async (
+    payload: IncidentPayload
+) => {
+    // The wizard should omit ship_id entirely when reporting by free text.
+    const response = await api.post("/incidents", payload);
+    return response.data;
+};
+
+
+export const getIncidents = async (): Promise<IncidentList[]> => {
     try {
-        const response = await api.get<RawIncident[]>('/incidents');
-        const formattedIncidents: IncidentList[] = response.data.map((item:RawIncident)=>({
+        const response = await api.get("/incidents");
+
+        // Support both a raw array and an object containing incidents.
+        const data = response.data;
+        const rows = Array.isArray(data)
+            ? data
+            : Array.isArray(data?.incidents)
+                ? data.incidents
+                : Array.isArray(data?.rows)
+                    ? data.rows
+                    : [];
+
+        return rows.map((item: RawIncident) => ({
+            ...item,
             incident_id: item.incident_id,
             title: item.title,
             description: item.description,
@@ -21,202 +77,90 @@ export const getIncidents = async():Promise<IncidentList[]>=>{
             reportedAt: item.reported_at,
             training_requested: item.training_requested,
             training_request_type: item.training_request_type,
-            ai_dashboard_data: item.ai_dashboard_data
-        }));
-        return formattedIncidents;
+            ai_dashboard_data: item.ai_dashboard_data,
+        })) as IncidentList[];
     } catch (error) {
-        if(axios.isAxiosError(error))
-        {
-            console.error("Failed to create assessment", error.response?.data || error.message);
-            throw error.response?.data || error;
-        }
-        console.error("Unexpected error:", error);
-        throw error;
-    }
-}
-
-export const fetchAllShips = async()=>{
-    try {
-        const response = await api.get('/ships/');
-        return response.data.rows || response.data || [];
-    } catch (error) {
-        if(error instanceof Error)
-        {
-            console.log("Fetch Error :",error.message);
-            throw error;
-        }
-        else
-        {
-            const unexpectedError = new Error("An unexpected error occurred");
-            console.error(unexpectedError.message);
-            throw unexpectedError;
-        }
-    }
-}
-
-export const fetchShipOptions = async (companyId?: string) =>{
-    try {
-        const response = await api.get('/ships/options',{
-            params: companyId ? {company_id: companyId}:{}
-        });
-        return response.data.rows || [];
-    } catch (error) {
-        if(error instanceof Error)
-        {
-            console.log("Fetch Error :",error.message);
-            throw error;
-        }
-        else
-        {
-            const unexpectedError = new Error("An unexpected error occurred");
-            console.error(unexpectedError.message);
-            throw unexpectedError;
-        }
-    }
-}
-
-export const postIncident = async(data: IncidentFormData) => { 
-    try {
-        const payload = {
-            ship_id: data.shipId,
-            visible_to_ship_only: true,
-            title: data.title,
-            description: data.description,
-            incident_type: data.type,
-            severity: data.severity,
-            priority: data.priority,
-            location_on_ship: data.location,
-            root_cause: data.rootCause,
-            immediate_action: data.immediateAction,
-            lesson_learned: data.lessonLearned,
-            corrective_action: data.correctiveActions,
-            preventive_action: data.preventiveActions,
-            status: "Reported",
-            occurred_at: data.dateOccured 
-                ? new Date(data.dateOccured).toISOString() 
-                : new Date().toISOString(),
-        }
-
-        const response = await api.post('/incidents', payload);
-        return response.data;
-    } catch (error) {
-        if (axios.isAxiosError(error)) {
-            console.error("Failed to create incident", error.response?.data || error.message);
-            throw error.response?.data || error;
-        }
-        console.error("Unexpected error:", error);
-        throw error;
-    }
-}
-
-//api to request for training from incident
-export const requestIncidentTraining = async (incidentId: string, trainingTypes: string[]) => {
-    try {
-        const response = await api.post(`/incidents/${incidentId}/request-training`, {
-            training_type: trainingTypes
-        });
-        return response.data;
-    } catch (error) {
-        if (axios.isAxiosError(error)) {
-            console.error("Failed to request training", error.response?.data || error.message);
-            throw error.response?.data || error;
-        }
-        console.error("Unexpected error:", error);
-        throw error;
-    }
-}
-
-export const deleteIncident = async(incidentId:string)=>{
-    try {
-        const response = await api.delete(`/incidents/${incidentId}`);
-        return response.data;
-    } catch (error) {
-        if (axios.isAxiosError(error)) {
-            console.error("Failed to delete incident", error.response?.data || error.message);
-            throw error.response?.data || error;
-        }
-        console.error("Unexpected error:", error);
-        throw error;
-    }
-}
-
-export const generateIncidentDashboard = async (incidentId: string) => {
-    try {
-        const response = await api.post(`/incidents/${incidentId}/generate-dashboard`); 
-
-        
-
-        return await response.data;
-    } catch (error) {
-        if (axios.isAxiosError(error)) {
-            console.error("Failed to delete incident", error.response?.data || error.message);
-            throw error.response?.data || error;
-        }
-        console.error("Unexpected error:", error);
-        throw error;
-    }
-};
-
-// Get single incident for editing
-export const getIncidentById = async (incidentId: string) => {
-    try {
-        const response = await api.get(`/incidents/${incidentId}`);
-        return response.data;
-    } catch (error) {
-        if (axios.isAxiosError(error)) {
-            console.error(
-                "Failed to fetch incident",
-                error.response?.data || error.message
-            );
-            throw error.response?.data || error;
-        }
-
-        console.error("Unexpected error:", error);
+        console.error("Failed to fetch incidents:", error);
         throw error;
     }
 };
 
 
-// Update incident
+export const getIncidentById = async (id: string) => {
+    const response = await api.get(`/incidents/${id}`);
+    return response.data;
+};
+
 export const updateIncident = async (
-    incidentId: string,
-    data: IncidentFormData
+    id: string,
+    payload: Record<string, unknown>,
 ) => {
-    try {
-        const payload = {
-            title: data.title,
-            description: data.description,
-            incident_type: data.type,
-            severity: data.severity,
-            priority: data.priority,
-            location_on_ship: data.location,
-            immediate_action: data.immediateAction,
-            root_cause: data.rootCause,
-            lesson_learned: data.lessonLearned,
-            corrective_action: data.correctiveActions,
-            preventive_action: data.preventiveActions,
-            occurred_at: data.dateOccured
-                ? new Date(data.dateOccured).toISOString()
-                : null,
-        };
+    const response = await api.put(`/incidents/${id}`, payload);
+    return response.data;
+};
 
-        
-        const response = await api.put(
-            `/incidents/${incidentId}`,
-            payload
-        );
+export const deleteIncident = async (
+    incidentId: string | number
+) => {
+    const response = await api.delete(`/incidents/${incidentId}`);
+    return response.data;
+};
 
-        return response.data;
-    } catch (error) {
-        if (axios.isAxiosError(error)) {
-            console.error(
-                "Failed to update incident",
-                error.response?.data || error.message
-            );
-            throw error.response?.data || error;
-        }
+// -------------------- Training APIs --------------------
 
-        console.error("Unexpected error:", error);
-        throw error;
-    }
+export const getRequestedTrainings = async () => {
+    const response = await api.get("/incidents/requested-trainings");
+    return response.data;
+};
+
+export const getRecentTrainingRequestCount = async () => {
+    const response = await api.get(
+        "/incidents/recent-training-request-count"
+    );
+
+    return response.data;
+};
+
+export const requestIncidentTraining = async (
+    payload: Record<string, unknown>
+) => {
+    const response = await api.post(
+        "/incidents/request-training",
+        payload
+    );
+
+    return response.data;
+};
+
+// -------------------- Dashboard API --------------------
+
+export const generateDashboard = async (
+    params?: Record<string, unknown>
+) => {
+    const response = await api.get("/incidents/dashboard", {
+        params,
+    });
+
+    return response.data;
+};
+
+// -------------------- Legacy compatibility --------------------
+
+export const postIncident = async (
+    data: Record<string, unknown>
+) => {
+    const response = await api.post("/incidents", data);
+    return response.data;
+};
+
+export const fillIncidentReport = async (
+    incidentId: string | number,
+    data: Record<string, unknown>
+) => {
+    const response = await api.put(
+        `/incidents/${incidentId}`,
+        data
+    );
+
+    return response.data;
 };
