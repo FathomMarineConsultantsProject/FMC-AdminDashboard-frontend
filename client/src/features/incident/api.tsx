@@ -2,7 +2,12 @@
 import api from "@/config/axios";
 
 // -------------------- Types --------------------
-
+import type {
+    
+    IncidentList,
+    RawIncident,
+    
+} from "./types";
 export interface ShipOption {
     ship_id: number;
     ship_name: string;
