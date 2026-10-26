@@ -1,4 +1,5 @@
 export interface AssessmentOptionPayload {
+    option_id?: string;
     option_text: string;
     is_correct: boolean;
     option_order: number;
@@ -36,10 +37,14 @@ export interface GeneratedAssessmentQuestion {
 }
 
 export interface AssessmentQuestionPayload {
+    question_id?: string;
+    assessment_id?: string;
     question_text: string;
     question_type: 'mcq_single' | 'mcq_multiple' | 'subjective';
     marks: number;
     question_order: number;
+    explanation?: string;
+    is_required?: boolean;
     options?: AssessmentOptionPayload[];
 }
 
