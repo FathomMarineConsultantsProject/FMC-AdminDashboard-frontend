@@ -45,7 +45,7 @@ const Readiness: React.FC<ReadinessTabProps> = ({ filters }) => {
                     onClick={() => setStatusFilter('ready')}
                     className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${statusFilter === 'ready' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}`}
                 >
-                    Fully Ready
+                    Ready
                 </button>
                 <button 
                     onClick={() => setStatusFilter('conditionally_ready')}
