@@ -29,7 +29,7 @@ import IncidentRootCauseAnalysis from "./IncidentRootCauseAnalysis";
 import IncidentCapaActions from "./IncidentCapaActions";
 import IncidentMindMapSummary from "./IncidentMindMapSummary";
 import IncidentMindMapActions from "./IncidentMindMapActions";
-import IncidentCloseOut from "./IncidentCloseOut";
+//import IncidentCloseOut from "./IncidentCloseOut";
 
 /* -------------------------------------------------------------------------- */
 /*                                   TYPES                                    */
@@ -452,8 +452,8 @@ export default function IncidentReportDashboard() {
             case "actions":
                 return <IncidentMindMapActions incident={loadedIncident} />;
 
-            // case "close-out":
-            //     return <IncidentCloseOut incident={loadedIncident} />;
+            //case "close-out":
+            //    return <IncidentCloseOut incident={loadedIncident} />;
 
             // default:
             //     return <IncidentOverview incident={loadedIncident} />;

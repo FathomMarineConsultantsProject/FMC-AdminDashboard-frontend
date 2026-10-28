@@ -84,9 +84,10 @@ function parseCapaActions(value: unknown): CapaRecord[] {
         try {
             parsed = JSON.parse(parsed);
         } catch {
-            // Some installations may store a plain text action.
-            return parsed.trim()
-                ? [{ description: parsed.trim() }]
+            const text = typeof parsed === "string" ? parsed.trim() : "";
+
+            return text
+                ? [{ description: text }]
                 : [];
         }
     }
@@ -486,10 +487,10 @@ export default function IncidentCapaActions({
                                         <td className="px-3 py-3 align-top">
                                             <span
                                                 className={`inline-block max-w-40 rounded-md px-2 py-1 text-[10px] font-semibold ${row.source === "Not specified"
-                                                        ? "bg-slate-100 text-slate-600"
-                                                        : row.status === "verified"
-                                                            ? "bg-teal-100 text-teal-800"
-                                                            : "bg-orange-50 text-orange-800"
+                                                    ? "bg-slate-100 text-slate-600"
+                                                    : row.status === "verified"
+                                                        ? "bg-teal-100 text-teal-800"
+                                                        : "bg-orange-50 text-orange-800"
                                                     }`}
                                             >
                                                 {row.source === "Not specified"

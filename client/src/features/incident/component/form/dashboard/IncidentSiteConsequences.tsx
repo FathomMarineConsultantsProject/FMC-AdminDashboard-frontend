@@ -88,10 +88,12 @@ const toItems = (value: unknown): string[] => {
         try {
             parsed = JSON.parse(parsed);
         } catch {
-            return parsed
-                .split(/\n/)
-                .map((item) => item.trim())
-                .filter(Boolean);
+            return typeof parsed === "string"
+                ? parsed
+                    .split(/\r?\n/)
+                    .map((item: string) => item.trim())
+                    .filter(Boolean)
+                : [];
         }
     }
 
@@ -224,8 +226,8 @@ function InfoCard({
     return (
         <div
             className={`min-w-0 rounded-xl border p-3 sm:p-4 ${tone === "teal"
-                    ? "border-teal-100 bg-teal-50/70"
-                    : "border-blue-100 bg-blue-50/70"
+                ? "border-teal-100 bg-teal-50/70"
+                : "border-blue-100 bg-blue-50/70"
                 }`}
         >
             <div className="flex items-start gap-3">

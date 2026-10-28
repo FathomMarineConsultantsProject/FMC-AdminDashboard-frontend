@@ -95,7 +95,9 @@ const parseItems = (value: unknown): unknown[] => {
         try {
             parsed = JSON.parse(parsed);
         } catch {
-            return parsed.trim() ? [parsed.trim()] : [];
+            return typeof parsed === "string" && parsed.trim()
+                ? [parsed.trim()]
+                : [];
         }
     }
 
@@ -265,8 +267,8 @@ function StatusRow({
 
             <p
                 className={`break-words text-sm ${emphasize
-                        ? "rounded-md bg-sky-50 px-2 py-1 font-semibold text-sky-800"
-                        : "text-slate-700"
+                    ? "rounded-md bg-sky-50 px-2 py-1 font-semibold text-sky-800"
+                    : "text-slate-700"
                     }`}
             >
                 {value}

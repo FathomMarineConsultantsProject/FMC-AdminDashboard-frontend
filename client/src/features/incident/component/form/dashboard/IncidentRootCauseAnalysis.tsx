@@ -60,10 +60,12 @@ function getItems(value: unknown): string[] {
         try {
             parsed = JSON.parse(parsed);
         } catch {
-            return parsed
-                .split(/\n/)
-                .map((item) => item.trim())
-                .filter(Boolean);
+            return typeof parsed === "string"
+                ? parsed
+                    .split(/\r?\n/)
+                    .map((item: string) => item.trim())
+                    .filter(Boolean)
+                : [];
         }
     }
 
@@ -188,8 +190,8 @@ function WhyCard({
     return (
         <article
             className={`min-w-0 rounded-xl border p-3 ${isUnknown
-                    ? "border-orange-200 bg-orange-50/70"
-                    : "border-slate-200 bg-slate-50"
+                ? "border-orange-200 bg-orange-50/70"
+                : "border-slate-200 bg-slate-50"
                 }`}
         >
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#183e58] text-sm font-bold text-white">

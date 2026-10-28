@@ -104,9 +104,10 @@ function parseActions(value: unknown): ActionRecord[] {
         try {
             parsed = JSON.parse(parsed);
         } catch {
-            // Support legacy CAPA data stored as plain text.
-            return parsed.trim()
-                ? [{ description: parsed.trim() }]
+            const text = typeof parsed === "string" ? parsed.trim() : "";
+
+            return text
+                ? [{ description: text }]
                 : [];
         }
     }
