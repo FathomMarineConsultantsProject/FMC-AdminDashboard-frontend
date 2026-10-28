@@ -80,7 +80,7 @@ import IncidentDetails from "./features/incident/component/IncidentDetails.tsx";
 import EditIncident from "./features/incident/EditIncident.tsx"
 import CompetencyMatrix from "./pages/CompetencyMatrix.tsx";
 
-import IncidentDashboard from "./features/incident/component/IncidentDashboard.tsx";
+import IncidentReportDashboard from "./features/incident/component/form/dashboard/IncidentReportDashboard.tsx";
 
 import AIAssistant from "./pages/AIAssistant.tsx";
 
@@ -361,7 +361,7 @@ createRoot(document.getElementById("root")!).render(
 
               <Route
                 path="incidents/:id/dashboard"
-                element={<IncidentDashboard />}
+                element={<IncidentReportDashboard/>}
               />
 
               <Route
