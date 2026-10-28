@@ -8,6 +8,7 @@ import {
     Pencil,
     RefreshCw,
     ClipboardList,
+    LayoutDashboard,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -283,6 +284,17 @@ export default function IncidentListCards() {
 
                                 {/* Actions */}
                                 <div className="flex shrink-0 flex-wrap gap-2 border-t border-slate-100 pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
+                                    {/* Analytics - opens the main incident dashboard */}
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            navigate(`/incidents/${incident.incident_id}/dashboard`)
+                                        }
+                                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700"
+                                    >
+                                        <LayoutDashboard size={16} />
+                                        Analytics
+                                    </button>
                                     <button
                                         type="button"
                                         onClick={() => navigate(`/incidents/${incident.incident_id}`)}
