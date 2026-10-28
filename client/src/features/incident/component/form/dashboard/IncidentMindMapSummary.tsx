@@ -9,7 +9,7 @@ import {
     FileSearch,
     Clock3,
     Activity,
-    ShieldAlert,
+    //ShieldAlert,
     GitBranch,
 } from "lucide-react";
 
@@ -120,10 +120,12 @@ const toItems = (value: unknown): string[] => {
         try {
             parsed = JSON.parse(parsed);
         } catch {
-            return parsed
-                .split(/\n/)
-                .map((item) => item.trim())
-                .filter(Boolean);
+            return typeof parsed === "string"
+                ? parsed
+                    .split(/\r?\n/)
+                    .map((item: string) => item.trim())
+                    .filter(Boolean)
+                : [];
         }
     }
 
@@ -529,10 +531,10 @@ export default function IncidentMindMapSummary({
                                     >
                                         <span
                                             className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${item.tone === "teal"
-                                                    ? "bg-teal-500"
-                                                    : item.tone === "orange"
-                                                        ? "bg-orange-500"
-                                                        : "bg-slate-400"
+                                                ? "bg-teal-500"
+                                                : item.tone === "orange"
+                                                    ? "bg-orange-500"
+                                                    : "bg-slate-400"
                                                 }`}
                                         />
 
