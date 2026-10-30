@@ -4,6 +4,27 @@ import { CompanyData, BackendCompanyResponse, Company } from '@/types/company';
 import { Ships, NewShip } from '@/types/ship';
 import { ApiErrorResponse } from '@/types/api';
 
+export interface BulkEmailUpdate {
+    user_id: number;
+    email: string | null;
+}
+
+export interface IndividualCredentialResult {
+    user_id: number;
+    full_name: string;
+    email?: string;
+    status: "sent" | "skipped" | "failed";
+    reason?: string;
+}
+
+export interface IndividualCredentialResponse {
+    message: string;
+    requested_count: number;
+    sent_count: number;
+    skipped_count: number;
+    failed_count: number;
+    results: IndividualCredentialResult[];
+}
 interface ShipPaginationResponse {
     rows: Ships[];
     total: number;
@@ -384,5 +405,65 @@ export const sendBulkCrewCredentials = async (
         throw new Error(
             "Failed to send bulk credentials."
         );
+    }
+};
+
+
+
+
+// ==========================================
+// 1. BULK UPDATE CREW EMAIL ADDRESSES
+// PATCH /users/bulk-email
+// ==========================================
+
+export const bulkUpdateUserEmails = async (
+    updates: BulkEmailUpdate[]
+) => {
+    try {
+        const response = await api.patch("/users/users/bulk-email", {
+            updates,
+        });
+
+        return response.data;
+    } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+            throw new Error(
+                error.response?.data?.error ||
+                error.message ||
+                "Failed to update crew email addresses."
+            );
+        }
+
+        throw error;
+    }
+};
+
+// ==========================================
+// 2. SEND INDIVIDUAL CREW CREDENTIALS
+// POST /users/send-credentials/individual
+// ==========================================
+
+export const sendCredentialsIndividually = async (
+    userIds: number[]
+): Promise<IndividualCredentialResponse> => {
+    try {
+        const response = await api.post(
+            "/api/users/send-credentials/individual",
+            {
+                user_ids: userIds,
+            }
+        );
+
+        return response.data;
+    } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+            throw new Error(
+                error.response?.data?.error ||
+                error.message ||
+                "Failed to send credential emails."
+            );
+        }
+
+        throw error;
     }
 };
