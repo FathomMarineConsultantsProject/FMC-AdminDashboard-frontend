@@ -66,6 +66,7 @@ const STANDARD_RANKS = [
 const INITIAL_FORM_STATE = {
     seafarer_id: '',
     full_name: '',
+    email: '', // NEW
     rank: '',
     status: 'OnLeave',
     ship_id: '',
@@ -511,6 +512,28 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
                                 className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
                             />
 
+                        </div>
+                        {/* ================================================= */}
+                        {/* EMAIL */}
+                        {/* ================================================= */}
+
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                                Email Address
+                                <span className="text-slate-400 font-normal normal-case">
+                                    {' '}(Optional)
+                                </span>
+                            </label>
+
+                            <input
+                                type="email"
+                                name="email"
+                                value={formData.email}
+                                onChange={handleChange}
+                                autoComplete="email"
+                                placeholder="name@example.com"
+                                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                            />
                         </div>
 
                         {/* ================================================= */}
