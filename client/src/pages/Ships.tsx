@@ -202,7 +202,15 @@ const Ships = () => {
 
       {/* Company Cards */}
 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-  {companies.map((company: Company) => {
+  {[...companies]
+  .sort((a, b) =>
+    (a.company_name || "").localeCompare(
+      b.company_name || "",
+      undefined,
+      { sensitivity: "base" }
+    )
+  )
+  .map((company: Company) => {
     const isAdminActive =
       company.user_status?.toLowerCase() === "onboard";
 
