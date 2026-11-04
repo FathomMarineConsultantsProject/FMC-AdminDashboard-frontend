@@ -54,7 +54,7 @@ export interface IncidentFillSuggestions {
 
 
 export interface IncidentList {
-    incident_id?: string;
+    incident_id: string;
     title: string;
     description: string;
     incidentType: string;

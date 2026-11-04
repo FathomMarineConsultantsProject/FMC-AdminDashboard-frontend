@@ -114,7 +114,7 @@ export const deleteIncident = async (
 // -------------------- Training APIs --------------------
 
 export const getRequestedTrainings = async () => {
-    const response = await api.get("/incidents/requested-trainings");
+    const response = await api.get("/incidents/training-requests");
     return response.data;
 };
 
@@ -127,11 +127,14 @@ export const getRecentTrainingRequestCount = async () => {
 };
 
 export const requestIncidentTraining = async (
-    payload: Record<string, unknown>
+    incidentId: string,
+    trainingFormats: string[]
 ) => {
     const response = await api.post(
-        "/incidents/request-training",
-        payload
+        `/incidents/${incidentId}/request-training`,
+        {
+            training_formats: trainingFormats,
+        }
     );
 
     return response.data;
