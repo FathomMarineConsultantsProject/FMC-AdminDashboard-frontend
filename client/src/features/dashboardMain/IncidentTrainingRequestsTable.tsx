@@ -86,21 +86,21 @@ export default function IncidentTrainingRequestsTable() {
         }
     };
 
-    const getStatusStyle = (status?: string) => {
-        switch (status?.toLowerCase()) {
-            case "approved":
-                return "bg-emerald-50 text-emerald-700 ring-emerald-200";
+    // const getStatusStyle = (status?: string) => {
+    //     switch (status?.toLowerCase()) {
+    //         case "approved":
+    //             return "bg-emerald-50 text-emerald-700 ring-emerald-200";
 
-            case "rejected":
-                return "bg-red-50 text-red-700 ring-red-200";
+    //         case "rejected":
+    //             return "bg-red-50 text-red-700 ring-red-200";
 
-            case "completed":
-                return "bg-blue-50 text-blue-700 ring-blue-200";
+    //         case "completed":
+    //             return "bg-blue-50 text-blue-700 ring-blue-200";
 
-            default:
-                return "bg-amber-50 text-amber-700 ring-amber-200";
-        }
-    };
+    //         default:
+    //             return "bg-amber-50 text-amber-700 ring-amber-200";
+    //     }
+    // };
 
     return (
         <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
