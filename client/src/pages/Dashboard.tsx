@@ -1,5 +1,8 @@
+
 import { useNavigate } from "react-router-dom";
+
 import RecentUsersTable from "@/features/dashboardMain/RecentUsersTable";
+import IncidentTrainingRequestsTable from "@/features/dashboardMain/IncidentTrainingRequestsTable";
 
 // Existing mock data for other roles
 const recentActivities = [
@@ -103,7 +106,9 @@ const getIsSuperAdmin = (): boolean => {
                 return true;
             }
 
-            return Number(user.role_id ?? user.roleId ?? 0) === 1;
+            return Number(
+                user.role_id ?? user.roleId ?? 0
+            ) === 1;
         }
     } catch {
         // Invalid stored user data: use the non-admin view.
@@ -347,12 +352,13 @@ const Dashboard = () => {
                                     </div>
 
                                     <span
-                                        className={`text-[10px] uppercase font-bold px-2 py-1 rounded ${task.priority === "High"
+                                        className={`text-[10px] uppercase font-bold px-2 py-1 rounded ${
+                                            task.priority === "High"
                                                 ? "bg-red-100 text-red-700"
                                                 : task.priority === "Medium"
                                                     ? "bg-amber-100 text-amber-700"
                                                     : "bg-slate-100 text-slate-600"
-                                            }`}
+                                        }`}
                                     >
                                         {task.priority}
                                     </span>
@@ -365,7 +371,13 @@ const Dashboard = () => {
                 {/* Right Column: Role-specific panel */}
                 <div className="col-span-1 lg:col-span-2">
                     {isSuperAdmin ? (
-                        <RecentUsersTable />
+                        <div className="space-y-6">
+                            {/* Existing Recent Users Table */}
+                            <RecentUsersTable />
+
+                            {/* Incident Training Requests - Superadmin Only */}
+                            <IncidentTrainingRequestsTable />
+                        </div>
                     ) : (
                         /* Non-Super Admin: Existing Recent Activity */
                         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm h-full">
