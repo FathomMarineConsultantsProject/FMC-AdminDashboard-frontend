@@ -32,7 +32,7 @@ const CrewTable: React.FC<CrewTableProps> = ({
 }) => {
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [sortActiveFirst, setSortActiveFirst] = useState(false);
-    const [sortStatus, setSortStatus] = useState(false);
+    const [sortStatus, setSortStatus] = useState<"asc" | "desc" | null>(null);
 
     const [ships, setShips] = useState<ShipOption[]>([]);
     const [selectedShipId, setSelectedShipId] = useState<string>("");
@@ -106,13 +106,14 @@ const CrewTable: React.FC<CrewTableProps> = ({
         let result = [...data];
 
         // Sort by Status
-        if (sortStatus) {
-            result.sort((a, b) => {
-                const aIsActive = a.status === "Active" ? 1 : 0;
-                const bIsActive = b.status === "Active" ? 1 : 0;
-
-                return bIsActive - aIsActive;
-            });
+        if (sortStatus === "asc") {
+            result.sort((a, b) =>
+                (a.status || "").localeCompare(b.status || "")
+            );
+        } else if (sortStatus === "desc") {
+            result.sort((a, b) =>
+                (b.status || "").localeCompare(a.status || "")
+            );
         }
 
         // Sort by Activity
@@ -231,16 +232,27 @@ const CrewTable: React.FC<CrewTableProps> = ({
                             <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Voyages</th>
                             <th
                                 className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase text-center cursor-pointer hover:bg-slate-200 transition-colors group"
-                                onClick={() => setSortStatus(!sortStatus)}
-                                title="Toggle sorting by status"
+                                onClick={() => {
+                                    setSortStatus((prev) =>
+                                        prev === null ? "asc" : prev === "asc" ? "desc" : null
+                                    );
+                                }}
+                                title={
+                                    sortStatus === "asc"
+                                        ? "Sorted ascending"
+                                        : sortStatus === "desc"
+                                            ? "Sorted descending"
+                                            : "Normal order"
+                                }
                             >
                                 <div className="flex items-center justify-center gap-1.5">
                                     Status
 
                                     <svg
-                                        className={`w-3.5 h-3.5 transition-colors ${sortStatus
+                                        className={`w-3.5 h-3.5 transition-transform ${sortStatus
                                                 ? "text-blue-600"
                                                 : "text-slate-400 group-hover:text-slate-600"
+                                            } ${sortStatus === "desc" ? "rotate-180" : ""
                                             }`}
                                         fill="none"
                                         viewBox="0 0 24 24"
@@ -250,7 +262,7 @@ const CrewTable: React.FC<CrewTableProps> = ({
                                             strokeLinecap="round"
                                             strokeLinejoin="round"
                                             strokeWidth={2}
-                                            d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"
+                                            d="M7 10l5 5 5-5"
                                         />
                                     </svg>
                                 </div>
