@@ -451,8 +451,7 @@ const SegmentedBar = ({ data }: { data: ChartDatum[] }) => {
 /* Dynamic Flowchart Component                                                */
 /* -------------------------------------------------------------------------- */
 
-const nodeWidth = 240;
-const nodeHeight = 80;
+
 
 const CustomNode = ({ data }: any) => {
   const Icon = data.icon;
