@@ -81,7 +81,7 @@ import EditIncident from "./features/incident/EditIncident.tsx"
 import CompetencyMatrix from "./pages/CompetencyMatrix.tsx";
 
 import IncidentReportDashboard from "./features/incident/component/form/dashboard/IncidentReportDashboard.tsx";
-
+import SingleAnalytics from "./features/incident/component/form/components/SingleAnalytics";
 import AIAssistant from "./pages/AIAssistant.tsx";
 
 import MeetingCalendar from "./features/training/components/MeetingCalendar.tsx";
@@ -361,12 +361,16 @@ createRoot(document.getElementById("root")!).render(
 
               <Route
                 path="incidents/:id/dashboard"
-                element={<IncidentReportDashboard/>}
+                element={<IncidentReportDashboard />}
               />
 
               <Route
                 path="/incidents/:id/edit"
                 element={<EditIncident />}
+              />
+              <Route
+                path="incidents/:id/analytics"
+                element={<SingleAnalytics />}
               />
               <Route path="incidents/:id" element={<IncidentDetails />} />
               {/* =================================================
