@@ -172,3 +172,19 @@ export const fillIncidentReport = async (
 
     return response.data;
 };
+
+
+
+
+export const extractIncidentPdf = async (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await api.post("ai/extract-incident-pdf", formData, {
+        headers: {
+            "Content-Type": "multipart/form-data",
+        },
+    });
+
+    return response.data;
+};

@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState,useRef } from "react";
 
 import {
     createIncident,
     fetchShipOptions,
     getIncidentById,
     updateIncident,
+    extractIncidentPdf
 } from "@/features/incident/api";
 
 import IncidentStepper from "./IncidentStepper";
@@ -169,6 +170,130 @@ export default function IncidentWizard({
     const [apiError, setApiError] = useState("");
     const [shipsLoadError, setShipsLoadError] = useState("");
     const [loadingIncident, setLoadingIncident] = useState(Boolean(incidentId));
+
+    // ---  PDF Extraction State & Refs ---
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [isExtracting, setIsExtracting] = useState(false);
+
+
+    // --- PDF Upload Handler ---
+    const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        setIsExtracting(true);
+        setApiError("");
+
+        try {
+            const response = await extractIncidentPdf(file);
+            
+            if (response.success && response.data) {
+                populateFromExtraction(response.data);
+            }
+        } catch (error: any) {
+            setApiError(
+                error.response?.data?.message ??
+                error.response?.data?.error ??
+                "Failed to extract information from the PDF. Please try again."
+            );
+        } finally {
+            setIsExtracting(false);
+            if (fileInputRef.current) {
+                fileInputRef.current.value = ""; // Reset input so the same file can be selected again
+            }
+        }
+    };
+
+    // ---  State Mapping Logic ---
+    const populateFromExtraction = (extractedData: any) => {
+        const details = extractedData.details || {};
+
+        setForm((prev) => {
+            // Helpers to prefer the extracted value if it exists, otherwise keep previous
+            const updateText = (ext: any, prv: any) => ext ? asText(ext) : prv;
+            const updateArray = (ext: any, prv: any) => Array.isArray(ext) && ext.length > 0 ? ext : prv;
+
+            return {
+                report: {
+                    ...prev.report,
+                    title: updateText(extractedData.title, prev.report.title),
+                    incident_type: updateText(extractedData.incident_type, prev.report.incident_type),
+                    severity: updateText(extractedData.severity, prev.report.severity),
+                    priority: updateText(extractedData.priority, prev.report.priority),
+                    occurred_at: extractedData.occurred_at ? toDateTimeLocal(extractedData.occurred_at) : prev.report.occurred_at,
+                    description: updateText(extractedData.description, prev.report.description),
+                    vessel_name_snapshot: updateText(details.vessel_name_snapshot, prev.report.vessel_name_snapshot),
+                    asset_identifier: updateText(details.asset_identifier, prev.report.asset_identifier),
+                    flag_or_managing_company: updateText(details.flag_or_managing_company, prev.report.flag_or_managing_company),
+                    reporter_name_snapshot: updateText(details.reporter_name_snapshot, prev.report.reporter_name_snapshot),
+                    reporter_rank: updateText(details.reporter_rank, prev.report.reporter_rank),
+                    department: updateText(details.department, prev.report.department),
+                    event_utc_offset: updateText(details.event_utc_offset, prev.report.event_utc_offset),
+                },
+                event: {
+                    ...prev.event,
+                    location_on_ship: updateText(extractedData.location_on_ship, prev.event.location_on_ship),
+                    incident_categories: updateArray(details.incident_categories, prev.event.incident_categories),
+                    event_chronology: updateArray(details.event_chronology, prev.event.event_chronology),
+                    operating_conditions: updateText(details.operating_conditions, prev.event.operating_conditions),
+                    actual_impacts: updateArray(details.actual_impacts, prev.event.actual_impacts),
+                    potential_impacts: updateArray(details.potential_impacts, prev.event.potential_impacts),
+                    injury_classification: updateText(details.injury_classification, prev.event.injury_classification),
+                    operational_delay_hours: updateText(details.operational_delay_hours, prev.event.operational_delay_hours),
+                    actual_effects_description: updateText(details.actual_effects_description, prev.event.actual_effects_description),
+                    credible_worst_outcome: updateText(details.credible_worst_outcome, prev.event.credible_worst_outcome),
+                },
+                response: {
+                    ...prev.response,
+                    immediate_action: updateText(extractedData.immediate_action, prev.response.immediate_action),
+                    master_notified_at: details.master_notified_at ? toDateTimeLocal(details.master_notified_at) : prev.response.master_notified_at,
+                    stabilized_at: details.stabilized_at ? toDateTimeLocal(details.stabilized_at) : prev.response.stabilized_at,
+                    ongoing_dangers: updateText(details.ongoing_dangers, prev.response.ongoing_dangers),
+                    emt_convened_status: updateText(details.emt_convened_status, prev.response.emt_convened_status),
+                    external_statements_review_status: updateText(details.external_statements_review_status, prev.response.external_statements_review_status),
+                    notifications: updateArray(details.notifications?.recipients, prev.response.notifications),
+                    notification_notes: updateText(details.notifications?.notes, prev.response.notification_notes),
+                },
+                evidence: {
+                    ...prev.evidence,
+                    evidence_items: updateArray(details.evidence_items, prev.evidence.evidence_items),
+                    vdr_cctv_recording_window: updateText(details.vdr_cctv_recording_window, prev.evidence.vdr_cctv_recording_window),
+                    investigation_leads: updateText(details.investigation_leads, prev.evidence.investigation_leads),
+                    rca_method: updateText(details.rca_method, prev.evidence.rca_method),
+                    direct_cause: updateText(details.direct_cause, prev.evidence.direct_cause),
+                    contributing_conditions: updateText(details.contributing_conditions, prev.evidence.contributing_conditions),
+                    root_cause: updateText(extractedData.root_cause, prev.evidence.root_cause),
+                    lesson_learned: updateText(extractedData.lesson_learned, prev.evidence.lesson_learned),
+                },
+                capa: {
+                    ...prev.capa,
+                    immediate_correction: updateText(details.immediate_correction, prev.capa.immediate_correction),
+                    capa_actions: updateArray(details.capa_actions, prev.capa.capa_actions),
+                    corrective_action: updateText(extractedData.corrective_action, prev.capa.corrective_action),
+                    preventive_action: updateText(extractedData.preventive_action, prev.capa.preventive_action),
+                    pms_work_order_references: updateText(details.pms_work_order_references, prev.capa.pms_work_order_references),
+                    purchase_requisition_references: updateText(details.purchase_requisition_references, prev.capa.purchase_requisition_references),
+                    car_reference: updateText(details.car_reference, prev.capa.car_reference),
+                    safety_meeting_at: details.safety_meeting_at ? toDateTimeLocal(details.safety_meeting_at) : prev.capa.safety_meeting_at,
+                    safety_meeting_minutes_reference: updateText(details.safety_meeting_minutes_reference, prev.capa.safety_meeting_minutes_reference),
+                    fleet_bulletin_lms_training_reference: updateText(details.fleet_bulletin_lms_training_reference, prev.capa.fleet_bulletin_lms_training_reference),
+                },
+                review: {
+                    ...prev.review,
+                    master_approval: updateText(details.master_approval, prev.review.master_approval),
+                    safety_officer_approval: updateText(details.safety_officer_approval, prev.review.safety_officer_approval),
+                    vessel_manager_approval: updateText(details.vessel_manager_approval, prev.review.vessel_manager_approval),
+                    marine_manager_approval: updateText(details.marine_manager_approval, prev.review.marine_manager_approval),
+                    marine_standards_approval: updateText(details.marine_standards_approval, prev.review.marine_standards_approval),
+                    action_effectiveness_status: updateText(details.action_effectiveness_status, prev.review.action_effectiveness_status),
+                    fleet_learning_status: updateText(details.fleet_learning_status, prev.review.fleet_learning_status),
+                    closure_justification: updateText(details.closure_justification, prev.review.closure_justification),
+                    status: updateText(extractedData.status, prev.review.status) || prev.review.status,
+                    closed_at: extractedData.closed_at ? toDateTimeLocal(extractedData.closed_at) : prev.review.closed_at,
+                }
+            };
+        });
+    };
 
     // Load the selected incident when the wizard opens in edit mode.
     useEffect(() => {
@@ -1011,6 +1136,53 @@ export default function IncidentWizard({
                             : "Complete each section before submitting the report. Ship selection is optional."}
                     </p>
                 </div>
+                <div className="flex items-center gap-2">
+                    {/* --- NEW: Hidden file input and Autofill button --- */}
+                    {!incidentId && (
+                        <>
+                            <input 
+                                type="file" 
+                                accept="application/pdf" 
+                                className="hidden" 
+                                ref={fileInputRef} 
+                                onChange={handleFileUpload} 
+                            />
+                            <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={isExtracting || submitting}
+                                className="rounded-lg bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 px-4 py-2 text-sm hover:bg-indigo-100 disabled:opacity-50 flex items-center gap-2 transition"
+                            >
+                                {isExtracting ? (
+                                    <>
+                                        <div className="w-4 h-4 border-2 border-indigo-700 border-t-transparent rounded-full animate-spin" />
+                                        Extracting...
+                                    </>
+                                ) : (
+                                    "✨ Autofill from PDF"
+                                )}
+                            </button>
+                        </>
+                    )}
+
+                    {onCancel && (
+                        <button
+                            type="button"
+                            onClick={onCancel}
+                            disabled={submitting || isExtracting}
+                            className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 transition"
+                        >
+                            Cancel
+                        </button>
+                    )}
+                </div>
+
+
+
+
+
+
+
 
                 {onCancel && (
                     <button
