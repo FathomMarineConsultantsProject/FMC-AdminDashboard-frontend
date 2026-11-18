@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import RecentUsersTable from "@/features/dashboardMain/RecentUsersTable";
 import IncidentTrainingRequestsTable from "@/features/dashboardMain/IncidentTrainingRequestsTable";
+import RecentUserActivity from "@/features/dashboardMain/RecentUserActivity";
 
 // Existing mock data for other roles
 const recentActivities = [
@@ -40,27 +41,6 @@ const recentActivities = [
     },
 ];
 
-const pendingTasks = [
-    {
-        id: 1,
-        task: "Review Engine Room Fire Incident",
-        due: "Today",
-        priority: "High",
-    },
-    {
-        id: 2,
-        task: "Assign Q3 Safety Compliance Training",
-        due: "Tomorrow",
-        priority: "Medium",
-    },
-    {
-        id: 3,
-        task: "Update Crew Roster for Ship 42",
-        due: "In 3 days",
-        priority: "Low",
-    },
-];
-
 // Detect Super Admin using the role stored by your login flow.
 const getIsSuperAdmin = (): boolean => {
     const role = localStorage
@@ -76,16 +56,14 @@ const getIsSuperAdmin = (): boolean => {
         return true;
     }
 
-    // Fallback if the application stores a numeric role ID.
     const roleId =
         localStorage.getItem("role_id") ??
         localStorage.getItem("roleId");
 
-    if (roleId !== null) {
+    if (roleId !== null && roleId.trim() !== "") {
         return Number(roleId) === 1;
     }
 
-    // Fallback if the role is stored inside a user object.
     try {
         const storedUser = localStorage.getItem("user");
 
@@ -111,10 +89,76 @@ const getIsSuperAdmin = (): boolean => {
             ) === 1;
         }
     } catch {
-        // Invalid stored user data: use the non-admin view.
+        // Invalid stored user data.
     }
 
     return false;
+};
+
+// Resolve role ID from localStorage.
+const getRoleId = (): number => {
+    const normalizeRole = (value: unknown) =>
+        String(value ?? "").trim().toLowerCase();
+
+    const role = normalizeRole(localStorage.getItem("role"));
+
+    if (
+        ["super_admin", "superadmin", "super admin"].includes(role)
+    ) {
+        return 1;
+    }
+
+    if (
+        ["admin", "company_admin", "company admin"].includes(role)
+    ) {
+        return 2;
+    }
+
+    const storedRoleId =
+        localStorage.getItem("role_id") ??
+        localStorage.getItem("roleId");
+
+    if (
+        storedRoleId !== null &&
+        storedRoleId.trim() !== "" &&
+        !Number.isNaN(Number(storedRoleId))
+    ) {
+        return Number(storedRoleId);
+    }
+
+    try {
+        const storedUser = localStorage.getItem("user");
+
+        if (storedUser) {
+            const user = JSON.parse(storedUser);
+
+            const userRole = normalizeRole(
+                user.role ?? user.role_name
+            );
+
+            if (
+                ["super_admin", "superadmin", "super admin"].includes(
+                    userRole
+                )
+            ) {
+                return 1;
+            }
+
+            if (
+                ["admin", "company_admin", "company admin"].includes(
+                    userRole
+                )
+            ) {
+                return 2;
+            }
+
+            return Number(user.role_id ?? user.roleId ?? 0);
+        }
+    } catch {
+        console.error("Invalid user data in localStorage");
+    }
+
+    return 0;
 };
 
 const Dashboard = () => {
@@ -124,12 +168,15 @@ const Dashboard = () => {
         localStorage.getItem("username") || "Admin";
 
     const isSuperAdmin = getIsSuperAdmin();
+    const roleId = getRoleId();
+
+    const isAdmin = roleId === 2;
 
     return (
-        <div className="w-full max-w-7xl mx-auto pb-12 font-sans text-slate-900">
+        <div className="w-full max-w-7xl mx-auto pb-12 font-sans text-slate-900 space-y-6">
 
             {/* Welcome Banner */}
-            <div className="bg-gradient-to-r from-blue-700 to-blue-900 rounded-2xl p-8 mb-8 text-white shadow-md flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
+            <div className="bg-gradient-to-r from-blue-700 to-blue-900 rounded-2xl p-8 text-white shadow-md flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
                 <div>
                     <h1 className="text-3xl font-bold mb-2">
                         Welcome back, {username} 👋
@@ -164,267 +211,240 @@ const Dashboard = () => {
                 </div>
             </div>
 
-            {/* Quick Stats Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            {/* KPI Section - Full Width */}
+            <div className="w-full bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
-                {/* Open Incidents */}
-                <div
-                    onClick={() => navigate("/incidents")}
-                    className="bg-red-50 p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-blue-300 transition-colors cursor-pointer"
-                >
-                    <div>
-                        <div className="flex items-center gap-1.5 mb-1">
-                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                                Open Incidents
-                            </span>
-
-                            <div className="relative group">
-                                <span className="w-3.5 h-3.5 rounded-full border border-slate-300 text-slate-400 flex items-center justify-center text-[9px] font-bold cursor-help">
-                                    i
+                    {/* Open Incidents */}
+                    <div
+                        onClick={() => navigate("/incidents")}
+                        className="bg-red-50 p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-blue-300 transition-colors cursor-pointer min-w-0"
+                    >
+                        <div>
+                            <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+                                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                                    Open Incidents
                                 </span>
 
-                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block w-48 p-2 bg-slate-800 text-white text-xs rounded shadow-lg z-10 text-center">
-                                    Total unresolved incidents across the fleet.
+                                <div className="relative group">
+                                    <span className="w-3.5 h-3.5 rounded-full border border-slate-300 text-slate-400 flex items-center justify-center text-[9px] font-bold cursor-help">
+                                        i
+                                    </span>
+
+                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block w-48 p-2 bg-slate-800 text-white text-xs rounded shadow-lg z-10 text-center">
+                                        Total unresolved incidents across the fleet.
+                                    </div>
                                 </div>
                             </div>
+
+                            <span className="text-2xl font-black text-slate-800">
+                                14
+                            </span>
                         </div>
 
-                        <span className="text-2xl font-black text-slate-800">
-                            14
-                        </span>
+                        <div className="w-12 h-12 shrink-0 rounded-full bg-red-50 flex items-center justify-center text-xl border border-red-100">
+                            🚨
+                        </div>
                     </div>
 
-                    <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-xl border border-red-100">
-                        🚨
-                    </div>
-                </div>
-
-                {/* Training Pending */}
-                <div
-                    onClick={() => navigate("/analytics")}
-                    className="bg-amber-50 p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-blue-300 transition-colors cursor-pointer"
-                >
-                    <div>
-                        <div className="flex items-center gap-1.5 mb-1">
-                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                                Training Pending
-                            </span>
-
-                            <div className="relative group">
-                                <span className="w-3.5 h-3.5 rounded-full border border-slate-300 text-slate-400 flex items-center justify-center text-[9px] font-bold cursor-help">
-                                    i
+                    {/* Training Pending */}
+                    <div
+                        onClick={() => navigate("/analytics")}
+                        className="bg-amber-50 p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-blue-300 transition-colors cursor-pointer min-w-0"
+                    >
+                        <div>
+                            <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+                                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                                    Training Pending
                                 </span>
 
-                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block w-48 p-2 bg-slate-800 text-white text-xs rounded shadow-lg z-10 text-center">
-                                    Crew members with outstanding training.
+                                <div className="relative group">
+                                    <span className="w-3.5 h-3.5 rounded-full border border-slate-300 text-slate-400 flex items-center justify-center text-[9px] font-bold cursor-help">
+                                        i
+                                    </span>
+
+                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block w-48 p-2 bg-slate-800 text-white text-xs rounded shadow-lg z-10 text-center">
+                                        Crew members with outstanding training.
+                                    </div>
                                 </div>
                             </div>
+
+                            <span className="text-2xl font-black text-slate-800">
+                                89
+                            </span>
                         </div>
 
-                        <span className="text-2xl font-black text-slate-800">
-                            89
-                        </span>
+                        <div className="w-12 h-12 shrink-0 rounded-full bg-amber-50 flex items-center justify-center text-xl border border-amber-100">
+                            ⏳
+                        </div>
                     </div>
 
-                    <div className="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center text-xl border border-amber-100">
-                        ⏳
-                    </div>
-                </div>
-
-                {/* Active Modules */}
-                <div className="bg-blue-50 p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-                    <div>
-                        <div className="flex items-center gap-1.5 mb-1">
-                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                                Active Modules
-                            </span>
-
-                            <div className="relative group">
-                                <span className="w-3.5 h-3.5 rounded-full border border-slate-300 text-slate-400 flex items-center justify-center text-[9px] font-bold cursor-help">
-                                    i
+                    {/* Active Modules */}
+                    <div className="bg-blue-50 p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between min-w-0">
+                        <div>
+                            <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+                                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                                    Active Modules
                                 </span>
 
-                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block w-48 p-2 bg-slate-800 text-white text-xs rounded shadow-lg z-10 text-center">
-                                    Published training modules available to crew.
+                                <div className="relative group">
+                                    <span className="w-3.5 h-3.5 rounded-full border border-slate-300 text-slate-400 flex items-center justify-center text-[9px] font-bold cursor-help">
+                                        i
+                                    </span>
+
+                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block w-48 p-2 bg-slate-800 text-white text-xs rounded shadow-lg z-10 text-center">
+                                        Published training modules available to crew.
+                                    </div>
                                 </div>
                             </div>
+
+                            <span className="text-2xl font-black text-slate-800">
+                                32
+                            </span>
                         </div>
 
-                        <span className="text-2xl font-black text-slate-800">
-                            32
-                        </span>
+                        <div className="w-12 h-12 shrink-0 rounded-full bg-blue-50 flex items-center justify-center text-xl border border-blue-100">
+                            📚
+                        </div>
                     </div>
 
-                    <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-xl border border-blue-100">
-                        📚
-                    </div>
-                </div>
-
-                {/* Fleet Compliance */}
-                <div className="bg-emerald-50 p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-                    <div>
-                        <div className="flex items-center gap-1.5 mb-1">
-                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                                Fleet Compliance
-                            </span>
-
-                            <div className="relative group">
-                                <span className="w-3.5 h-3.5 rounded-full border border-slate-300 text-slate-400 flex items-center justify-center text-[9px] font-bold cursor-help">
-                                    i
+                    {/* Fleet Compliance */}
+                    <div className="bg-emerald-50 p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between min-w-0">
+                        <div>
+                            <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+                                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                                    Fleet Compliance
                                 </span>
 
-                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block w-48 p-2 bg-slate-800 text-white text-xs rounded shadow-lg z-10 text-center">
-                                    Crew compliance with mandatory training.
+                                <div className="relative group">
+                                    <span className="w-3.5 h-3.5 rounded-full border border-slate-300 text-slate-400 flex items-center justify-center text-[9px] font-bold cursor-help">
+                                        i
+                                    </span>
+
+                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block w-48 p-2 bg-slate-800 text-white text-xs rounded shadow-lg z-10 text-center">
+                                        Crew compliance with mandatory training.
+                                    </div>
                                 </div>
                             </div>
+
+                            <span className="text-2xl font-black text-slate-800">
+                                92%
+                            </span>
                         </div>
 
-                        <span className="text-2xl font-black text-slate-800">
-                            92%
-                        </span>
+                        <div className="w-12 h-12 shrink-0 rounded-full bg-emerald-50 flex items-center justify-center text-xl border border-emerald-100">
+                            🛡️
+                        </div>
                     </div>
 
-                    <div className="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center text-xl border border-emerald-100">
-                        🛡️
-                    </div>
                 </div>
             </div>
 
-            {/* Main Content Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Quick Actions Section - Full Width, Below KPI */}
+            <div className="w-full bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                <h2 className="text-lg font-bold text-slate-900 mb-4">
+                    Quick Actions
+                </h2>
 
-                {/* Left Column: Quick Actions and Pending Tasks */}
-                <div className="space-y-6">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
 
-                    {/* Quick Actions */}
-                    <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-                        <h2 className="text-lg font-bold text-slate-900 mb-4">
-                            Quick Actions
+                    <button
+                        type="button"
+                        onClick={() => navigate("/incidents/report")}
+                        className="w-full min-h-20 flex items-center justify-center gap-2 px-4 py-4 bg-blue-50 text-blue-700 font-bold rounded-lg hover:bg-blue-100 transition-colors border border-blue-100"
+                    >
+                        <span className="text-xl">+</span>
+                        Report Incident
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => navigate("/training/createTraining")}
+                        className="w-full min-h-20 flex items-center justify-center gap-2 px-4 py-4 bg-slate-50 text-slate-700 font-bold rounded-lg hover:bg-slate-100 transition-colors border border-slate-200"
+                    >
+                        <span className="text-xl">🎓</span>
+                        Create Training Module
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => navigate("/crew")}
+                        className="w-full min-h-20 flex items-center justify-center gap-2 px-4 py-4 bg-slate-50 text-slate-700 font-bold rounded-lg hover:bg-slate-100 transition-colors border border-slate-200"
+                    >
+                        <span className="text-xl">🚢</span>
+                        View Fleet Status
+                    </button>
+
+                </div>
+            </div>
+
+            {/* Superadmin Only: Recent Users */}
+            {isSuperAdmin && (
+                <div className="w-full">
+                    <RecentUsersTable />
+                </div>
+            )}
+
+            {/* Superadmin Only: Incident Training Requests */}
+            {isSuperAdmin && (
+                <div className="w-full">
+                    <IncidentTrainingRequestsTable />
+                </div>
+            )}
+
+            {/* Existing Recent Activity for Other Roles */}
+            {!isSuperAdmin && !isAdmin && (
+                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm w-full">
+                    <div className="flex justify-between items-center mb-6">
+                        <h2 className="text-lg font-bold text-slate-900">
+                            Recent Activity
                         </h2>
 
-                        <div className="flex flex-col gap-3">
-                            <button
-                                type="button"
-                                onClick={() => navigate("/incidents/report")}
-                                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-50 text-blue-700 font-bold rounded-lg hover:bg-blue-100 transition-colors border border-blue-100"
-                            >
-                                <span>+</span> Report Incident
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => navigate("/training/createTraining")}
-                                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-50 text-slate-700 font-bold rounded-lg hover:bg-slate-100 transition-colors border border-slate-200"
-                            >
-                                <span>🎓</span> Create Training Module
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => navigate("/crew")}
-                                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-50 text-slate-700 font-bold rounded-lg hover:bg-slate-100 transition-colors border border-slate-200"
-                            >
-                                <span>🚢</span> View Fleet Status
-                            </button>
-                        </div>
+                        <button
+                            type="button"
+                            onClick={() => navigate("/incidents")}
+                            className="text-sm font-bold text-blue-600 hover:text-blue-800"
+                        >
+                            View All
+                        </button>
                     </div>
 
-                    {/* Pending Tasks */}
-                    <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-                        <h2 className="text-lg font-bold text-slate-900 mb-4">
-                            Pending Tasks
-                        </h2>
-
-                        <div className="space-y-4">
-                            {pendingTasks.map((task) => (
+                    <div className="relative border-l-2 border-slate-100 ml-3 md:ml-4 space-y-8 pb-4">
+                        {recentActivities.map((activity) => (
+                            <div
+                                key={activity.id}
+                                className="relative pl-6 md:pl-8"
+                            >
+                                {/* Activity Timeline Node */}
                                 <div
-                                    key={task.id}
-                                    className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3 last:border-0 last:pb-0"
+                                    className={`absolute -left-[17px] top-1 w-8 h-8 rounded-full flex items-center justify-center text-sm border-2 border-white shadow-sm ${activity.color}`}
                                 >
-                                    <div>
-                                        <p className="text-sm font-bold text-slate-800">
-                                            {task.task}
-                                        </p>
+                                    {activity.icon}
+                                </div>
 
-                                        <p className="text-xs text-slate-500 mt-0.5">
-                                            Due: {task.due}
-                                        </p>
-                                    </div>
+                                {/* Activity Content */}
+                                <div className="bg-slate-50 p-4 rounded-lg border border-slate-100 hover:border-slate-200 transition-colors">
+                                    <p className="text-sm font-medium text-slate-800">
+                                        {activity.text}
+                                    </p>
 
-                                    <span
-                                        className={`text-[10px] uppercase font-bold px-2 py-1 rounded ${
-                                            task.priority === "High"
-                                                ? "bg-red-100 text-red-700"
-                                                : task.priority === "Medium"
-                                                    ? "bg-amber-100 text-amber-700"
-                                                    : "bg-slate-100 text-slate-600"
-                                        }`}
-                                    >
-                                        {task.priority}
+                                    <span className="text-xs font-medium text-slate-400 mt-1 block">
+                                        {activity.time}
                                     </span>
                                 </div>
-                            ))}
-                        </div>
+                            </div>
+                        ))}
                     </div>
                 </div>
+            )}
 
-                {/* Right Column: Role-specific panel */}
-                <div className="col-span-1 lg:col-span-2">
-                    {isSuperAdmin ? (
-                        <div className="space-y-6">
-                            {/* Existing Recent Users Table */}
-                            <RecentUsersTable />
-
-                            {/* Incident Training Requests - Superadmin Only */}
-                            <IncidentTrainingRequestsTable />
-                        </div>
-                    ) : (
-                        /* Non-Super Admin: Existing Recent Activity */
-                        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm h-full">
-                            <div className="flex justify-between items-center mb-6">
-                                <h2 className="text-lg font-bold text-slate-900">
-                                    Recent Activity
-                                </h2>
-
-                                <button
-                                    type="button"
-                                    onClick={() => navigate("/incidents")}
-                                    className="text-sm font-bold text-blue-600 hover:text-blue-800"
-                                >
-                                    View All
-                                </button>
-                            </div>
-
-                            <div className="relative border-l-2 border-slate-100 ml-3 md:ml-4 space-y-8 pb-4">
-                                {recentActivities.map((activity) => (
-                                    <div
-                                        key={activity.id}
-                                        className="relative pl-6 md:pl-8"
-                                    >
-                                        {/* Activity Timeline Node */}
-                                        <div
-                                            className={`absolute -left-[17px] top-1 w-8 h-8 rounded-full flex items-center justify-center text-sm border-2 border-white shadow-sm ${activity.color}`}
-                                        >
-                                            {activity.icon}
-                                        </div>
-
-                                        {/* Activity Content */}
-                                        <div className="bg-slate-50 p-4 rounded-lg border border-slate-100 hover:border-slate-200 transition-colors">
-                                            <p className="text-sm font-medium text-slate-800">
-                                                {activity.text}
-                                            </p>
-
-                                            <span className="text-xs font-medium text-slate-400 mt-1 block">
-                                                {activity.time}
-                                            </span>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
+            {/* Recent User Activity - Superadmin and Admin */}
+            {(isSuperAdmin || roleId === 2) && (
+                <div className="w-full">
+                    <RecentUserActivity roleId={roleId} />
                 </div>
-            </div>
+            )}
+
         </div>
     );
 };

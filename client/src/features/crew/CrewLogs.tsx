@@ -356,6 +356,9 @@ const CrewLogs = () => {
                                     <th className='px-6 py-4 text-center'>
                                         Training Detail
                                     </th>
+                                    <th className="px-6 py-4 text-center">
+                                        Progress (%)
+                                    </th>
 
                                     <th className='px-6 py-4 text-center'>
                                         Timestamp
@@ -406,6 +409,16 @@ const CrewLogs = () => {
                                                     )
                                                 }
 
+                                            </td>
+
+                                            <td className="px-6 py-4 text-sm text-center">
+                                                {log.progress_percentage != null ? (
+                                                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">
+                                                        {log.progress_percentage}%
+                                                    </span>
+                                                ) : (
+                                                    ''
+                                                )}
                                             </td>
 
                                             <td className='py-6 text-sm text-slate-500 font-mono text-center'>
