@@ -62,7 +62,7 @@ const RecentUserActivity = ({ roleId }: Props) => {
 
             const response = await getUsersWithRecentActivity();
 
-            setUsers(response.data ?? []);
+            setUsers((response.data ?? []) as RecentActivityUser[]);
         } catch (err) {
             console.error("Failed to fetch recent user activity:", err);
             setError("Failed to load recent user activity.");
