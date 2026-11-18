@@ -4,7 +4,6 @@ import {getUsersWithRecentActivity} from './api'
 import {
     Activity,
     Building2,
-    Ship,
     X,
 } from "lucide-react";
 
@@ -48,10 +47,10 @@ interface Props {
 
 
 const RecentUserActivity = ({ roleId }: Props) => {
-    const [users, setUsers] = useState<RecentActivityUser[]>([]);
+    const [users, setUsers] = useState<RecentUserActivity[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-    const [selectedCompany, setSelectedCompany] = useState("all");
+    const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
     const [selectedUser, setSelectedUser] =
         useState<RecentActivityUser | null>(null);
 
