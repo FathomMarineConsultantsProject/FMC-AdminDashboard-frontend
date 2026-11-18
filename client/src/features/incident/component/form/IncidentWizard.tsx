@@ -1165,16 +1165,7 @@ export default function IncidentWizard({
                         </>
                     )}
 
-                    {onCancel && (
-                        <button
-                            type="button"
-                            onClick={onCancel}
-                            disabled={submitting || isExtracting}
-                            className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 transition"
-                        >
-                            Cancel
-                        </button>
-                    )}
+                    
                 </div>
 
 
