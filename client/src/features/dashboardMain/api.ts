@@ -42,6 +42,45 @@ export interface NewUsersResponse {
     count: number;
     data: RecentUser[];
 }
+export interface RecentActivity {
+    event_id: string;
+    source: "activity_log" | "unity";
+    activity_type: string | null;
+    training_type: string | null;
+    event_timestamp: string | null;
+    payload: Record<string, unknown> | null;
+    progress_percentage: number | null;
+    is_completed: boolean | null;
+    started_at: string | null;
+    completed_at: string | null;
+    sync_status: string | null;
+    unity_data: Record<string, unknown> | null;
+}
+
+export interface RecentUserActivity {
+    user_id: number | string;
+    full_name: string | null;
+    seafarer_id: string | null;
+    rank: string | null;
+    username: string | null;
+    email: string | null;
+    ship_id: number | string | null;
+    ship: string | null;
+    company_id: number | string | null;
+    company: string | null;
+    role_id: number;
+    total_activities: number;
+    last_activity_at: string | null;
+    activities: RecentActivity[];
+}
+
+export interface RecentUserActivityResponse {
+    success: boolean;
+    message: string;
+    total_users: number;
+    data: RecentUserActivity[];
+}
+
 
 // Fetch and normalize the existing day-wise API response
 const fetchAllRecentUsers = async (): Promise<NewUsersResponse> => {
@@ -94,4 +133,14 @@ export const getRecentUsers =
 export const getNewUsersLast7Days =
     async (): Promise<NewUsersResponse> => {
         return fetchAllRecentUsers();
+    };
+
+    // Fetch users with activity in the last 15 days
+export const getUsersWithRecentActivity =
+    async (): Promise<RecentUserActivityResponse> => {
+        const response = await api.get<RecentUserActivityResponse>(
+            "/api/dashboard/users/recent-activity"
+        );
+
+        return response.data;
     };
