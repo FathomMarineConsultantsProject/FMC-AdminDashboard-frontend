@@ -5,7 +5,10 @@ import OverallTrainingCompletionChart from "@/features/trainingDashboard/compone
 import TrainingActivityByShipTable from "@/features/trainingDashboard/components/TrainingActivityByShipTable";
 import TrainingActivityByRankTable from "@/features/trainingDashboard/components/TrainingActivityByRankTable";
 import CompletionByCompanyChart from "@/features/trainingDashboard/components/CompletionByCompanyChart";
+import AssessmentActivityByShipTable from "@/features/trainingDashboard/components/AssessmentActivityByShipTable";
+import AssessmentActivityByRankTable from "@/features/trainingDashboard/components/AssessmentActivityByRankTable";
 import { useTrainingDashboard } from "@/features/trainingDashboard/hooks/useTrainingDashboard";
+import { useAssessmentDashboard } from "@/features/trainingDashboard/hooks/useTrainingDashboard";
 
 import {
     fetchCompanyOptions,
@@ -31,14 +34,6 @@ export default function TrainingDashboard() {
     // ROLE / USER SCOPE
     // =========================================================
 
-    /*
-     * Role 1 = Super Admin
-     * Role 2 = Company Admin
-     *
-     * Backend remains the final authority for authorization.
-     * These values control the dashboard UX and filter scope.
-     */
-
     const role = localStorage.getItem("role");
 
     const loginCompanyId =
@@ -50,16 +45,6 @@ export default function TrainingDashboard() {
     // =========================================================
     // FILTER STATE
     // =========================================================
-
-    /*
-     * Super Admin:
-     *   Company = All Companies
-     *   Ship    = All Ships
-     *
-     * Company Admin:
-     *   Company = Their own company
-     *   Ship    = All Ships
-     */
 
     const [filters, setFilters] =
         useState<DashboardFilterType>(() => ({
@@ -87,7 +72,7 @@ export default function TrainingDashboard() {
         useState(false);
 
     // =========================================================
-    // DASHBOARD DATA
+    // DASHBOARD DATA (TRAINING + ASSESSMENT)
     // =========================================================
 
     const {
@@ -96,6 +81,11 @@ export default function TrainingDashboard() {
         error,
         refetch,
     } = useTrainingDashboard(filters);
+
+    const {
+        data: assessmentData,
+        isLoading: isAssessmentLoading,
+    } = useAssessmentDashboard(filters);
 
     // =========================================================
     // LOAD COMPANIES
@@ -131,14 +121,6 @@ export default function TrainingDashboard() {
         const loadShips = async () => {
             try {
                 setIsLoadingShips(true);
-
-                /*
-                 * Super Admin:
-                 *   selected company OR all companies
-                 *
-                 * Company Admin:
-                 *   their own company only
-                 */
 
                 const effectiveCompanyId =
                     isAdmin
@@ -177,10 +159,6 @@ export default function TrainingDashboard() {
     const handleCompanyChange = (
         companyId: string
     ) => {
-        /*
-         * Only Super Admin can change company.
-         */
-
         if (!isSuperAdmin) {
             return;
         }
@@ -188,8 +166,6 @@ export default function TrainingDashboard() {
         setFilters({
             companyId:
                 companyId || undefined,
-
-            // Changing company resets selected ship
             shipId: undefined,
         });
     };
@@ -203,7 +179,6 @@ export default function TrainingDashboard() {
     ) => {
         setFilters((previous) => ({
             ...previous,
-
             shipId: shipId
                 ? Number(shipId)
                 : undefined,
@@ -215,16 +190,6 @@ export default function TrainingDashboard() {
     // =========================================================
 
     const handleClearFilters = () => {
-        /*
-         * Super Admin:
-         *   Company -> All Companies
-         *   Ship    -> All Ships
-         *
-         * Company Admin:
-         *   Company -> Their own company
-         *   Ship    -> All Ships
-         */
-
         setFilters(
             isAdmin && loginCompanyId
                 ? {
@@ -256,14 +221,11 @@ export default function TrainingDashboard() {
     if (isLoading && !data) {
         return (
             <div className="min-h-screen bg-slate-50">
-
                 <div className="mx-auto max-w-[1600px] p-4 sm:p-6">
-
                     <header>
                         <h1 className="text-2xl font-bold text-[#061b5e]">
                             Training Dashboard
                         </h1>
-
                         <p className="mt-1 text-sm text-slate-500">
                             Monitor training activity and completion across
                             companies and ships.
@@ -271,21 +233,14 @@ export default function TrainingDashboard() {
                     </header>
 
                     <div className="mt-6 rounded-xl border border-slate-200 bg-white p-10">
-
                         <div className="flex flex-col items-center justify-center gap-3">
-
                             <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-[#061b5e]" />
-
                             <p className="text-sm text-slate-500">
                                 Loading training dashboard...
                             </p>
-
                         </div>
-
                     </div>
-
                 </div>
-
             </div>
         );
     }
@@ -297,9 +252,7 @@ export default function TrainingDashboard() {
     if (error && !data) {
         return (
             <div className="min-h-screen bg-slate-50">
-
                 <div className="mx-auto max-w-[1600px] p-4 sm:p-6">
-
                     <header>
                         <h1 className="text-2xl font-bold text-[#061b5e]">
                             Training Dashboard
@@ -307,15 +260,12 @@ export default function TrainingDashboard() {
                     </header>
 
                     <div className="mt-6 rounded-xl border border-red-200 bg-white p-8 text-center">
-
                         <p className="text-sm font-semibold text-red-600">
                             Unable to load training dashboard
                         </p>
-
                         <p className="mt-2 text-sm text-slate-500">
                             Please try again.
                         </p>
-
                         <button
                             type="button"
                             onClick={() => refetch()}
@@ -323,11 +273,8 @@ export default function TrainingDashboard() {
                         >
                             Retry
                         </button>
-
                     </div>
-
                 </div>
-
             </div>
         );
     }
@@ -339,23 +286,17 @@ export default function TrainingDashboard() {
     if (!data) {
         return (
             <div className="min-h-screen bg-slate-50">
-
                 <div className="mx-auto max-w-[1600px] p-4 sm:p-6">
-
                     <h1 className="text-2xl font-bold text-[#061b5e]">
                         Training Dashboard
                     </h1>
 
                     <div className="mt-6 rounded-xl border border-slate-200 bg-white p-8 text-center">
-
                         <p className="text-sm text-slate-500">
                             No training dashboard data available.
                         </p>
-
                     </div>
-
                 </div>
-
             </div>
         );
     }
@@ -366,49 +307,33 @@ export default function TrainingDashboard() {
 
     return (
         <div className="min-h-screen bg-slate-50">
-
             <div className="mx-auto max-w-[1600px] space-y-5 p-4 sm:p-6">
-
-                {/* ===================================================
-                    HEADER
-                ==================================================== */}
-
+                {/* HEADER */}
                 <header>
-
                     <h1 className="text-2xl font-bold text-[#061b5e]">
                         Training Dashboard
                     </h1>
-
                     <p className="mt-1 text-sm text-slate-500">
                         {isSuperAdmin
                             ? "Monitor training activity and completion across companies and ships."
                             : "Monitor training activity and completion across your company's ships."
                         }
                     </p>
-
                 </header>
 
-                {/* ===================================================
-                    FILTERS
-                ==================================================== */}
-
+                {/* FILTERS */}
                 <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-
                     <div className="mb-4 flex items-center justify-between">
-
                         <div>
-
                             <h2 className="text-sm font-semibold text-slate-800">
                                 Filters
                             </h2>
-
                             <p className="mt-1 text-xs text-slate-500">
                                 {isSuperAdmin
                                     ? "Filter training data by company or ship."
                                     : "Filter your company's training data by ship."
                                 }
                             </p>
-
                         </div>
 
                         <button
@@ -418,17 +343,11 @@ export default function TrainingDashboard() {
                         >
                             Clear Filters
                         </button>
-
                     </div>
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-
-                        {/* =================================================
-                            COMPANY
-                        ================================================== */}
-
+                        {/* COMPANY */}
                         <div>
-
                             <label
                                 htmlFor="company-filter"
                                 className="mb-1.5 block text-xs font-medium text-slate-600"
@@ -437,32 +356,15 @@ export default function TrainingDashboard() {
                             </label>
 
                             {isSuperAdmin ? (
-
-                                /*
-                                 * SUPER ADMIN
-                                 *
-                                 * Can select:
-                                 * - All Companies
-                                 * - Individual Company
-                                 */
-
                                 <select
                                     id="company-filter"
-                                    value={
-                                        filters.companyId ??
-                                        ""
-                                    }
+                                    value={filters.companyId ?? ""}
                                     onChange={(event) =>
-                                        handleCompanyChange(
-                                            event.target.value
-                                        )
+                                        handleCompanyChange(event.target.value)
                                     }
-                                    disabled={
-                                        isLoadingCompanies
-                                    }
+                                    disabled={isLoadingCompanies}
                                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-[#061b5e]"
                                 >
-
                                     <option value="">
                                         {isLoadingCompanies
                                             ? "Loading companies..."
@@ -470,54 +372,27 @@ export default function TrainingDashboard() {
                                         }
                                     </option>
 
-                                    {companies.map(
-                                        (company) => (
-                                            <option
-                                                key={
-                                                    company.company_id
-                                                }
-                                                value={
-                                                    company.company_id
-                                                }
-                                            >
-                                                {
-                                                    company.company_name
-                                                }
-                                            </option>
-                                        )
-                                    )}
-
+                                    {companies.map((company) => (
+                                        <option
+                                            key={company.company_id}
+                                            value={company.company_id}
+                                        >
+                                            {company.company_name}
+                                        </option>
+                                    ))}
                                 </select>
-
                             ) : (
-
-                                /*
-                                 * COMPANY ADMIN
-                                 *
-                                 * Company is fixed to the
-                                 * logged-in user's company.
-                                 *
-                                 * It is NOT editable.
-                                 */
-
                                 <div className="flex min-h-[42px] items-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
-
                                     {isLoadingCompanies
                                         ? "Loading company..."
                                         : adminCompanyName
                                     }
-
                                 </div>
                             )}
-
                         </div>
 
-                        {/* =================================================
-                            SHIP
-                        ================================================== */}
-
+                        {/* SHIP */}
                         <div>
-
                             <label
                                 htmlFor="ship-filter"
                                 className="mb-1.5 block text-xs font-medium text-slate-600"
@@ -527,21 +402,13 @@ export default function TrainingDashboard() {
 
                             <select
                                 id="ship-filter"
-                                value={
-                                    filters.shipId ??
-                                    ""
-                                }
+                                value={filters.shipId ?? ""}
                                 onChange={(event) =>
-                                    handleShipChange(
-                                        event.target.value
-                                    )
+                                    handleShipChange(event.target.value)
                                 }
-                                disabled={
-                                    isLoadingShips
-                                }
+                                disabled={isLoadingShips}
                                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-[#061b5e]"
                             >
-
                                 <option value="">
                                     {isLoadingShips
                                         ? "Loading ships..."
@@ -549,45 +416,23 @@ export default function TrainingDashboard() {
                                     }
                                 </option>
 
-                                {ships.map(
-                                    (ship) => (
-                                        <option
-                                            key={
-                                                ship.ship_id
-                                            }
-                                            value={
-                                                ship.ship_id
-                                            }
-                                        >
-                                            {
-                                                ship.ship_name
-                                            }
-                                        </option>
-                                    )
-                                )}
-
+                                {ships.map((ship) => (
+                                    <option
+                                        key={ship.ship_id}
+                                        value={ship.ship_id}
+                                    >
+                                        {ship.ship_name}
+                                    </option>
+                                ))}
                             </select>
-
                         </div>
-
                     </div>
-
                 </section>
 
-                {/* ===================================================
-                    KPI
-                ==================================================== */}
+                {/* KPI */}
+                <KpiSection summary={data.summary} />
 
-                <KpiSection
-                    summary={data.summary}
-                />
-
-                {/* ===================================================
-    CHARTS
-==================================================== */}
-
-
-
+                {/* CHARTS */}
                 <div
                     className={
                         isSuperAdmin
@@ -595,45 +440,36 @@ export default function TrainingDashboard() {
                             : "grid grid-cols-1 gap-5"
                     }
                 >
-                    <OverallTrainingCompletionChart
-                        summary={data.summary}
-                    />
+                    <OverallTrainingCompletionChart summary={data.summary} />
 
                     {isSuperAdmin && (
-                        <CompletionByCompanyChart
-                            data={data.byCompany ?? []}
-                        />
+                        <CompletionByCompanyChart data={data.byCompany ?? []} />
                     )}
                 </div>
 
-                {/* ===================================================
-                    TABLES
-                ==================================================== */}
-
+                {/* TRAINING TABLES */}
                 <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-
-                    <TrainingActivityByShipTable
-                        data={data.byShip}
-                    />
-
-                    <TrainingActivityByRankTable
-                        data={data.byRank}
-                    />
-
+                    <TrainingActivityByShipTable data={data.byShip} />
+                    <TrainingActivityByRankTable data={data.byRank} />
                 </div>
 
-                {/* ===================================================
-                    REFRESH INDICATOR
-                ==================================================== */}
+                {/* ASSESSMENT TABLES */}
+                <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                    <AssessmentActivityByShipTable
+                        data={assessmentData?.byShip ?? []}
+                    />
+                    <AssessmentActivityByRankTable
+                        data={assessmentData?.byRank ?? []}
+                    />
+                </div>
 
-                {isLoading && (
+                {/* REFRESH INDICATOR */}
+                {(isLoading || isAssessmentLoading) && (
                     <div className="fixed bottom-5 right-5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs text-slate-500 shadow-lg">
                         Updating dashboard...
                     </div>
                 )}
-
             </div>
-
         </div>
     );
 }

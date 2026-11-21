@@ -70,7 +70,7 @@ const RANK_PRIORITY: Record<string, number> = {
   "SUPY": 25,
 };
 
-const getRankPriority = (rank?: string | null): number =>
+export const getRankPriority = (rank?: string | null): number =>
   RANK_PRIORITY[(rank ?? "").toUpperCase().trim()] ?? 99;
 
 
@@ -685,5 +685,335 @@ export const getSeafarerTrainingDetails = async (
         course.overdue ??
         null,
     })),
+  };
+};
+
+
+export interface AssessmentQueryFilters {
+  companyId?: string;
+  shipId?: number | string;
+  rank?: string;
+  assessmentId?: string;
+  attemptStatus?: "in_progress" | "submitted" | "evaluated" | "expired";
+  passed?: boolean;
+  search?: string;
+  includeAllAttempts?: boolean;
+}
+
+const calcRate = (num: number, den: number): number =>
+  den > 0 ? Number(((num / den) * 100).toFixed(2)) : 0;
+
+const mapAssessmentAttempt = (raw: any) => ({
+  attemptId: String(raw.attempt_id),
+  assessmentId: String(raw.assessment_id),
+  title: raw.title ?? "Untitled Assessment",
+  attemptNumber: Number(raw.attempt_number ?? 1),
+  status: raw.status ?? "in_progress",
+  scoreObtained: Number(raw.score_obtained ?? 0),
+  percentage:
+    raw.percentage !== null && raw.percentage !== undefined
+      ? Number(raw.percentage)
+      : null,
+  isPassed: raw.is_passed ?? null,
+  correctAnswersCount: Number(raw.correct_answers_count ?? 0),
+  totalQuestions: Number(raw.total_questions ?? 0),
+  subjectivePendingReview: Boolean(raw.subjective_pending_review),
+  reviewedBy: raw.reviewed_by ?? null,
+  reviewedAt: raw.reviewed_at ?? null,
+  startedAt: raw.started_at ?? null,
+  submittedAt: raw.submitted_at ?? null,
+});
+
+const mapAssessmentUser = (raw: any) => ({
+  userId: Number(raw.user_id),
+  seafarerId: raw.seafarer_id ?? null,
+  fullName: raw.full_name ?? "",
+  rank: raw.rank ?? "",
+  status: raw.status ?? null,
+  company: {
+    companyId: raw.company?.company_id ?? null,
+    companyName: raw.company?.company_name ?? null,
+  },
+  ship: {
+    shipId:
+      raw.ship?.ship_id !== null && raw.ship?.ship_id !== undefined
+        ? Number(raw.ship.ship_id)
+        : null,
+    shipName: raw.ship?.ship_name ?? null,
+    shipType: raw.ship?.ship_type ?? null,
+  },
+  embarkationDate: raw.embarkation_date ?? null,
+  disembarkationDate: raw.disembarkation_date ?? null,
+  summary: {
+    totalAttempts: Number(raw.summary?.total_attempts ?? 0),
+    evaluated: Number(raw.summary?.evaluated ?? 0),
+    submitted: Number(raw.summary?.submitted ?? 0),
+    inProgress: Number(raw.summary?.in_progress ?? 0),
+    expired: Number(raw.summary?.expired ?? 0),
+    passed: Number(raw.summary?.passed ?? 0),
+    passRate: Number(raw.summary?.pass_rate ?? 0),
+    averagePercentage: Number(raw.summary?.average_percentage ?? 0),
+  },
+  assessments: (raw.assessments ?? []).map(mapAssessmentAttempt),
+  ...(raw.attempts ? { attempts: raw.attempts.map(mapAssessmentAttempt) } : {}),
+});
+
+export const getAssessmentUsers = async (
+  filters: AssessmentQueryFilters = {}
+) => {
+  const response = await api.get("/api/training/assessments/users", {
+    params: filters,
+  });
+
+  const data = response.data.data;
+
+  return {
+    scope: {
+      companyId: data.scope?.company_id ?? null,
+      allCompanies: Boolean(data.scope?.all_companies),
+    },
+    users: (data.users ?? []).map(mapAssessmentUser),
+  };
+};
+
+export const getAssessmentDashboard = async (
+  filters: AssessmentQueryFilters = {}
+) => {
+  const { scope, users } = await getAssessmentUsers(filters);
+
+  let activeLearners = 0;
+  let totalAttempts = 0;
+  let evaluated = 0;
+  let submitted = 0;
+  let inProgress = 0;
+  let expired = 0;
+  let passed = 0;
+  let totalScoreSum = 0;
+  let totalScoredCount = 0;
+
+  const shipMap = new Map<string, any>();
+  const rankMap = new Map<string, any>();
+  const companyMap = new Map<string, any>();
+
+  for (const user of users) {
+    const uStatus = String(user.status ?? "").trim().toLowerCase();
+    if (
+      uStatus === "active" ||
+      uStatus === "enabled" ||
+      uStatus === "1" ||
+      user.summary.totalAttempts > 0
+    ) {
+      activeLearners++;
+    }
+
+    totalAttempts += user.summary.totalAttempts;
+    evaluated += user.summary.evaluated;
+    submitted += user.summary.submitted;
+    inProgress += user.summary.inProgress;
+    expired += user.summary.expired;
+    passed += user.summary.passed;
+
+    for (const att of user.assessments) {
+      if (att.percentage !== null && !Number.isNaN(att.percentage)) {
+        totalScoreSum += att.percentage;
+        totalScoredCount++;
+      }
+    }
+
+    // Ship aggregation
+    const shipKey =
+      user.ship.shipId !== null ? String(user.ship.shipId) : "unassigned";
+    if (!shipMap.has(shipKey)) {
+      shipMap.set(shipKey, {
+        shipId: user.ship.shipId ?? 0,
+        shipName: user.ship.shipName || "Unassigned Vessel",
+        shipType: user.ship.shipType ?? null,
+        companyId: user.company.companyId ?? null,
+        seafarersCount: 0,
+        totalAttempts: 0,
+        evaluated: 0,
+        submitted: 0,
+        inProgress: 0,
+        expired: 0,
+        passed: 0,
+        scoreSum: 0,
+        scoredCount: 0,
+      });
+    }
+    const shipEntry = shipMap.get(shipKey);
+    shipEntry.seafarersCount++;
+    shipEntry.totalAttempts += user.summary.totalAttempts;
+    shipEntry.evaluated += user.summary.evaluated;
+    shipEntry.submitted += user.summary.submitted;
+    shipEntry.inProgress += user.summary.inProgress;
+    shipEntry.expired += user.summary.expired;
+    shipEntry.passed += user.summary.passed;
+    for (const att of user.assessments) {
+      if (att.percentage !== null && !Number.isNaN(att.percentage)) {
+        shipEntry.scoreSum += att.percentage;
+        shipEntry.scoredCount++;
+      }
+    }
+
+    // Rank aggregation
+    const rankKey = user.rank?.trim() || "Unknown";
+    if (!rankMap.has(rankKey)) {
+      rankMap.set(rankKey, {
+        rank: rankKey,
+        personnelCount: 0,
+        totalAttempts: 0,
+        evaluated: 0,
+        submitted: 0,
+        inProgress: 0,
+        expired: 0,
+        passed: 0,
+        scoreSum: 0,
+        scoredCount: 0,
+      });
+    }
+    const rankEntry = rankMap.get(rankKey);
+    rankEntry.personnelCount++;
+    rankEntry.totalAttempts += user.summary.totalAttempts;
+    rankEntry.evaluated += user.summary.evaluated;
+    rankEntry.submitted += user.summary.submitted;
+    rankEntry.inProgress += user.summary.inProgress;
+    rankEntry.expired += user.summary.expired;
+    rankEntry.passed += user.summary.passed;
+    for (const att of user.assessments) {
+      if (att.percentage !== null && !Number.isNaN(att.percentage)) {
+        rankEntry.scoreSum += att.percentage;
+        rankEntry.scoredCount++;
+      }
+    }
+
+    // Company aggregation
+    const compKey = user.company.companyId ?? "unassigned";
+    if (!companyMap.has(compKey)) {
+      companyMap.set(compKey, {
+        companyId: user.company.companyId ?? null,
+        companyName: user.company.companyName || "Unassigned Company",
+        seafarersCount: 0,
+        totalAttempts: 0,
+        evaluated: 0,
+        passed: 0,
+        scoreSum: 0,
+        scoredCount: 0,
+      });
+    }
+    const compEntry = companyMap.get(compKey);
+    compEntry.seafarersCount++;
+    compEntry.totalAttempts += user.summary.totalAttempts;
+    compEntry.evaluated += user.summary.evaluated;
+    compEntry.passed += user.summary.passed;
+    for (const att of user.assessments) {
+      if (att.percentage !== null && !Number.isNaN(att.percentage)) {
+        compEntry.scoreSum += att.percentage;
+        compEntry.scoredCount++;
+      }
+    }
+  }
+
+  const byShip = Array.from(shipMap.values())
+    .map(({ scoreSum, scoredCount, ...rest }) => ({
+      ...rest,
+      passRate: calcRate(rest.passed, rest.evaluated),
+      averagePercentage:
+        scoredCount > 0 ? Number((scoreSum / scoredCount).toFixed(2)) : 0,
+    }))
+    .sort((a, b) => a.passRate - b.passRate);
+
+  const byRank = Array.from(rankMap.values())
+    .map(({ scoreSum, scoredCount, ...rest }) => ({
+      ...rest,
+      passRate: calcRate(rest.passed, rest.evaluated),
+      averagePercentage:
+        scoredCount > 0 ? Number((scoreSum / scoredCount).toFixed(2)) : 0,
+    }))
+    .sort((a, b) => getRankPriority(a.rank) - getRankPriority(b.rank));
+
+  const byCompany = Array.from(companyMap.values())
+    .map(({ scoreSum, scoredCount, ...rest }) => ({
+      ...rest,
+      passRate: calcRate(rest.passed, rest.evaluated),
+      averagePercentage:
+        scoredCount > 0 ? Number((scoreSum / scoredCount).toFixed(2)) : 0,
+    }))
+    .sort((a, b) => a.passRate - b.passRate);
+
+  return {
+    scope: {
+      companyId: scope.companyId,
+      shipId: filters.shipId ? Number(filters.shipId) : null,
+      allCompanies: scope.allCompanies,
+    },
+    summary: {
+      passRate: calcRate(passed, evaluated),
+      averagePercentage:
+        totalScoredCount > 0
+          ? Number((totalScoreSum / totalScoredCount).toFixed(2))
+          : 0,
+      activeLearners,
+      totalAttempts,
+      evaluated,
+      submitted,
+      inProgress,
+      expired,
+      passed,
+    },
+    byShip,
+    byRank,
+    byCompany,
+    users,
+  };
+};
+
+export const getSeafarerAssessmentDetails = async (userId: number) => {
+  const response = await api.get(
+    `/api/training/assessments/users/${userId}/assessments`
+  );
+
+  const data = response.data.data;
+
+  if (!data || !data.seafarer) {
+    throw new Error("Invalid seafarer assessment response");
+  }
+
+  return {
+    seafarer: {
+      userId: Number(data.seafarer.user_id),
+      seafarerId: data.seafarer.seafarer_id ?? null,
+      fullName: data.seafarer.full_name ?? "",
+      rank: data.seafarer.rank ?? "",
+      status: data.seafarer.status ?? null,
+      companyId:
+        data.seafarer.company?.company_id ?? data.seafarer.company_id ?? null,
+      companyName:
+        data.seafarer.company?.company_name ??
+        data.seafarer.company_name ??
+        null,
+      ship: {
+        shipId: Number(
+          data.seafarer.ship?.ship_id ?? data.seafarer.ship_id ?? 0
+        ),
+        shipName:
+          data.seafarer.ship?.ship_name ?? data.seafarer.ship_name ?? "",
+        shipType:
+          data.seafarer.ship?.ship_type ?? data.seafarer.ship_type ?? null,
+      },
+      embarkationDate: data.seafarer.embarkation_date ?? null,
+      disembarkationDate: data.seafarer.disembarkation_date ?? null,
+    },
+    summary: {
+      totalAttempts: Number(data.summary?.total_attempts ?? 0),
+      evaluated: Number(data.summary?.evaluated ?? 0),
+      submitted: Number(data.summary?.submitted ?? 0),
+      inProgress: Number(data.summary?.in_progress ?? 0),
+      expired: Number(data.summary?.expired ?? 0),
+      passed: Number(data.summary?.passed ?? 0),
+      passRate: Number(data.summary?.pass_rate ?? 0),
+      averagePercentage: Number(data.summary?.average_percentage ?? 0),
+    },
+    assessments: (data.assessments ?? []).map(mapAssessmentAttempt),
+    attempts: (data.attempts ?? []).map(mapAssessmentAttempt),
   };
 };
