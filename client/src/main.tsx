@@ -94,7 +94,9 @@ import TrainingDashboard from "./pages/TrainingDashboard.tsx";
 import TrainingActivityByShipPage from "@/features/trainingDashboard/pages/TrainingActivityByShipPage";
 
 import TrainingActivityByRankPage from "@/features/trainingDashboard/pages/TrainingActivityByRankPage";
-
+import AssessmentActivityByShipPage from "@/features/trainingDashboard/pages/AssessmentActivityByShipPage";
+import ShipAssessmentSeafarersPage from "@/features/trainingDashboard/pages/ShipAssessmentSeafarersPage";
+import AssessmentActivityByRankPage from "@/features/trainingDashboard/pages/AssessmentActivityByRankPage";
 import ShipSeafarersPage from "./features/trainingDashboard/pages/ShipSeafarerPage.tsx";
 
 // Subscription
@@ -261,6 +263,41 @@ createRoot(document.getElementById("root")!).render(
                 element={
                   <SubscriptionGuard>
                     <TrainingActivityByRankPage />
+                  </SubscriptionGuard>
+                }
+              />
+
+              <Route
+                path="assessments/dashboard/ships"
+                element={
+                  <SubscriptionGuard>
+                    <AssessmentActivityByShipPage />
+                  </SubscriptionGuard>
+                }
+              />
+              <Route
+                path="assessments/report/ships/:shipId"
+                element={
+                  <SubscriptionGuard>
+                    <ShipAssessmentSeafarersPage />
+                  </SubscriptionGuard>
+                }
+              />
+
+              <Route
+                path="assessments/report/ranks"
+                element={
+                  <SubscriptionGuard>
+                    <AssessmentActivityByRankPage />
+                  </SubscriptionGuard>
+                }
+              />
+
+              <Route
+                path="assessments/dashboard/ranks"
+                element={
+                  <SubscriptionGuard>
+                    <AssessmentActivityByRankPage />
                   </SubscriptionGuard>
                 }
               />
