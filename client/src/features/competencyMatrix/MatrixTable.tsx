@@ -1,5 +1,4 @@
 import React from 'react';
-import ScoreBadge from './ScoreBadge';
 import SeafarerColumn from './SeafarerColumn';
 import { MatrixRow, DEPARTMENT_COLUMNS } from './types';
 
@@ -8,8 +7,20 @@ interface MatrixTableProps {
     selectedDepartment?: string;
 }
 
-const MatrixTable: React.FC<MatrixTableProps> = ({ data, selectedDepartment }) => {
+const getScoreBoxClasses = (score: number, assigned: number): string => {
+    if (!assigned || assigned <= 0) {
+        return 'bg-[#e5e7eb] text-[#4b5563]';
+    }
+    if (score >= 80) {
+        return 'bg-[#16803c] text-white';
+    }
+    if (score >= 50) {
+        return 'bg-[#f59e0b] text-white';
+    }
+    return 'bg-[#ef4444] text-white';
+};
 
+const MatrixTable: React.FC<MatrixTableProps> = ({ data, selectedDepartment }) => {
     // Helper function to calculate competency percentage safely
     const calculateCompetency = (completed: number, assigned: number) => {
         if (!assigned || assigned === 0) return 0; // Avoid division by zero
@@ -22,53 +33,79 @@ const MatrixTable: React.FC<MatrixTableProps> = ({ data, selectedDepartment }) =
         : DEPARTMENT_COLUMNS;
 
     return (
-        <div className="overflow-x-auto border border-gray-200 rounded-lg shadow-sm bg-white">
+        <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white">
             <table className="w-full text-left border-collapse min-w-max">
                 <thead>
-                    <tr>
-                        <th className="sticky left-0 bg-white z-10 border-b border-r border-gray-200 p-4 text-xs font-semibold text-gray-500 uppercase tracking-wider min-w-[250px]">
-                            Seafarer
+                    <tr className="border-b border-slate-200 bg-white">
+                        <th className="sticky left-0 bg-white z-20 border-r border-slate-100 px-4 py-3.5 text-[11px] font-medium text-slate-400 uppercase tracking-wider w-[210px] min-w-[210px] max-w-[210px]">
+                            SEAFARER \ COMPETENCY
                         </th>
 
                         {/* Map over our defined departments to create headers */}
                         {visibleColumns.map((col) => (
-                            <th key={col.prefix} className="border-b border-gray-200 p-4 text-center">
-                                <div className="text-sm font-bold text-gray-900 tracking-wide">
-                                    {col.label}
+                            <th
+                                key={col.prefix}
+                                title={col.label}
+                                className="px-3 py-3 text-center min-w-[116px] max-w-[132px]"
+                            >
+                                <div className="inline-flex flex-col items-center max-w-full">
+                                    <span className="text-[12.5px] font-medium text-slate-800 truncate max-w-[112px]">
+                                        {col.label}
+                                    </span>
+                                    <span className="mt-1.5 h-[2px] w-4 rounded-full bg-slate-200" />
                                 </div>
                             </th>
                         ))}
                     </tr>
                 </thead>
-                <tbody>
-                    {data.map((row) => (
-                        <tr key={row.user_id} className="hover:bg-gray-50">
-                            <SeafarerColumn
-                                name={row.name}
-                                rank={row.rank}
-                                
-                            />
+                <tbody className="divide-y divide-slate-100 bg-white">
+                    {data.map((row) => {
+                        const initial = (row.name || '?').trim().charAt(0).toUpperCase() || 'S';
 
-                            {/* Map over the columns and calculate the score using the DB fields dynamically */}
-                            {visibleColumns.map((col) => {
-                                // Dynamically access row['deck_total_completed'] etc.
-                                const completed = row[`${col.prefix}_total_completed` as keyof MatrixRow] as number;
-                                const assigned = row[`${col.prefix}_total_assigned` as keyof MatrixRow] as number;
-
-                                const percentage = calculateCompetency(completed, assigned);
-
-                                return (
-                                    <td key={col.prefix} className="border-b border-gray-200 min-w-[140px] text-center p-4">
-                                        <ScoreBadge score={percentage} />
-                                        {/* Optional: Show the raw fraction below the badge for clarity */}
-                                        <div className="text-xs text-gray-400 mt-1">
-                                            {completed} / {assigned}
+                        return (
+                            <tr key={row.user_id} className="hover:bg-slate-50/60 transition-colors">
+                                <td className="sticky left-0 bg-white z-20 border-r border-slate-100 px-4 py-3 align-middle w-[210px] min-w-[210px] max-w-[210px]">
+                                    <div className="flex items-center gap-2.5 w-full overflow-hidden">
+                                        <span className="w-7 h-7 rounded-full bg-slate-100 text-slate-600 text-xs font-medium flex items-center justify-center shrink-0">
+                                            {initial}
+                                        </span>
+                                        <div className="min-w-0 flex-1 leading-tight [&>td]:p-0 [&>td]:border-0 [&>td]:bg-transparent [&>div]:w-full [&>div]:min-w-0">
+                                            <SeafarerColumn
+                                                name={row.name}
+                                                rank={row.rank}
+                                            />
                                         </div>
-                                    </td>
-                                );
-                            })}
-                        </tr>
-                    ))}
+                                    </div>
+                                </td>
+
+                                {/* Map over the columns and calculate the score using the DB fields dynamically */}
+                                {visibleColumns.map((col) => {
+                                    const completed = Number(row[`${col.prefix}_total_completed` as keyof MatrixRow] ?? 0);
+                                    const assigned = Number(row[`${col.prefix}_total_assigned` as keyof MatrixRow] ?? 0);
+
+                                    const percentage = calculateCompetency(completed, assigned);
+
+                                    return (
+                                        <td
+                                            key={col.prefix}
+                                            className="min-w-[116px] max-w-[132px] text-center px-3 py-2.5 align-middle"
+                                        >
+                                            <div className="flex flex-col items-center justify-center">
+                                                <span
+                                                    className={`inline-flex items-center justify-center w-[72px] py-1.5 rounded-md text-xs font-semibold tabular-nums leading-none ${getScoreBoxClasses(percentage, assigned)}`}
+                                                >
+                                                    {percentage}
+                                                </span>
+                                                <div className="text-[11px] text-slate-400 mt-1.5 tabular-nums tracking-wide">
+                                                    {completed} / {assigned}
+                                                </div>
+                                            </div>
+                                        </td>
+                                    );
+                                })}
+                            </tr>
+                        );
+                    })}
                 </tbody>
             </table>
         </div>

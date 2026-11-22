@@ -133,7 +133,7 @@ const CrewTable: React.FC<CrewTableProps> = ({
         <div className="bg-white overflow-hidden">
             {/* Mass Action Bar */}
             {selectedIds.length > 0 && (
-                <div className="bg-blue-50 border-b border-blue-100 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 animate-in fade-in slide-in-from-top-2">
+                <div className="bg-blue-50/70 border-b border-blue-100 px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <span className="text-sm font-bold text-blue-900 whitespace-nowrap">
                         {selectedIds.length} Crew Member{selectedIds.length > 1 ? "s" : ""} Selected
                     </span>
@@ -215,82 +215,100 @@ const CrewTable: React.FC<CrewTableProps> = ({
             <div className="overflow-x-auto w-full">
                 <table className="w-full  border-separate border-spacing-0">
                     <thead className="bg-slate-50">
-                        <tr className="text-left">
-                            <th className="px-2 py-4 w-12 border-b border-slate-200">
-                                <input
-                                    type="checkbox"
-                                    checked={data.length > 0 && selectedIds.length === data.length}
-                                    onChange={toggleAll}
-                                    className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                                />
-                            </th>
+    <tr className="text-left">
+        <th className="px-2 py-4 w-12 border-b border-slate-200">
+            <input
+                type="checkbox"
+                checked={data.length > 0 && selectedIds.length === data.length}
+                onChange={toggleAll}
+                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+            />
+        </th>
 
-                            <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Rank</th>
-                            <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Full Name</th>
-                            <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase text-blue-600">Ship</th>
-                            <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Seafarer ID</th>
-                            <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Voyages</th>
-                            <th
-                                className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase text-center cursor-pointer hover:bg-slate-200 transition-colors group"
-                                onClick={() => {
-                                    setSortStatus((prev) =>
-                                        prev === null ? "asc" : prev === "asc" ? "desc" : null
-                                    );
-                                }}
-                                title={
-                                    sortStatus === "asc"
-                                        ? "Sorted ascending"
-                                        : sortStatus === "desc"
-                                            ? "Sorted descending"
-                                            : "Normal order"
-                                }
-                            >
-                                <div className="flex items-center justify-center gap-1.5">
-                                    Status
+        <th className="px-2 py-4 border-b border-slate-200 text-xs font-extrabold tracking-wider text-slate-700 uppercase">
+            Full Name
+        </th>
+        <th className="px-2 py-4 border-b border-slate-200 text-xs font-extrabold tracking-wider text-slate-700 uppercase">
+            Rank
+        </th>
+        <th className="px-2 py-4 border-b border-slate-200 text-xs font-extrabold tracking-wider text-slate-700 uppercase">
+            Ship
+        </th>
+        {/* <th className="px-2 py-4 border-b border-slate-200 text-xs font-extrabold tracking-wider text-slate-700 uppercase">Seafarer ID</th> */}
+        <th className="px-2 py-4 border-b border-slate-200 text-xs font-extrabold tracking-wider text-slate-700 uppercase">
+            Voyages
+        </th>
+        <th
+            className="px-2 py-4 border-b border-slate-200 text-xs font-extrabold tracking-wider text-slate-700 hover:text-slate-900 uppercase text-center cursor-pointer hover:bg-slate-200/70 transition-colors group"
+            onClick={() => {
+                setSortStatus((prev) =>
+                    prev === null ? "asc" : prev === "asc" ? "desc" : null
+                );
+            }}
+            title={
+                sortStatus === "asc"
+                    ? "Sorted ascending"
+                    : sortStatus === "desc"
+                        ? "Sorted descending"
+                        : "Normal order"
+            }
+        >
+            <div className="flex items-center justify-center gap-1.5">
+                Status
 
-                                    <svg
-                                        className={`w-3.5 h-3.5 transition-transform ${sortStatus
-                                                ? "text-blue-600"
-                                                : "text-slate-400 group-hover:text-slate-600"
-                                            } ${sortStatus === "desc" ? "rotate-180" : ""
-                                            }`}
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        stroke="currentColor"
-                                    >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M7 10l5 5 5-5"
-                                        />
-                                    </svg>
-                                </div>
-                            </th>
-                            <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Embarkation</th>
-                            <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Disembarkation</th>
-                            <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Quick Actions</th>
-                            <th className="px-2 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase">Username</th>
+                <svg
+                    className={`w-3.5 h-3.5 transition-transform ${
+                        sortStatus
+                            ? "text-blue-600"
+                            : "text-slate-500 group-hover:text-slate-700"
+                    } ${sortStatus === "desc" ? "rotate-180" : ""}`}
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                >
+                    <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2.2}
+                        d="M7 10l5 5 5-5"
+                    />
+                </svg>
+            </div>
+        </th>
+        <th className="px-2 py-4 border-b border-slate-200 text-xs font-extrabold tracking-wider text-slate-700 uppercase">
+            Embarkation
+        </th>
+        <th className="px-2 py-4 border-b border-slate-200 text-xs font-extrabold tracking-wider text-slate-700 uppercase">
+            Disembarkation
+        </th>
+        <th className="px-2 py-4 border-b border-slate-200 text-xs font-extrabold tracking-wider text-slate-700 uppercase">
+            Quick Actions
+        </th>
+        <th className="px-2 py-4 border-b border-slate-200 text-xs font-extrabold tracking-wider text-slate-700 uppercase">
+            Username
+        </th>
 
-                            <th
-                                className="px-6 py-4 border-b border-slate-200 text-[11px] font-black tracking-widest text-slate-500 uppercase text-center cursor-pointer hover:bg-slate-200 transition-colors group"
-                                onClick={() => setSortActiveFirst(!sortActiveFirst)}
-                                title="Toggle sorting by active logs"
-                            >
-                                <div className="flex items-center justify-center gap-1.5">
-                                    Activity
-                                    <svg
-                                        className={`w-3.5 h-3.5 transition-colors ${sortActiveFirst ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'}`}
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        stroke="currentColor"
-                                    >
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
-                                    </svg>
-                                </div>
-                            </th>
-                        </tr>
-                    </thead>
+        <th
+            className="px-6 py-4 border-b border-slate-200 text-xs font-extrabold tracking-wider text-slate-700 hover:text-slate-900 uppercase text-center cursor-pointer hover:bg-slate-200/70 transition-colors group"
+            onClick={() => setSortActiveFirst(!sortActiveFirst)}
+            title="Toggle sorting by active logs"
+        >
+            <div className="flex items-center justify-center gap-1.5">
+                Activity
+                <svg
+                    className={`w-3.5 h-3.5 transition-colors ${
+                        sortActiveFirst ? "text-blue-600" : "text-slate-500 group-hover:text-slate-700"
+                    }`}
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+                </svg>
+            </div>
+        </th>
+    </tr>
+</thead>
 
                     <tbody className="divide-y divide-slate-100">
                         {sortedData.map((row) => (
