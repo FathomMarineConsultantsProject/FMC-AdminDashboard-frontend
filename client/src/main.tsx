@@ -153,7 +153,7 @@ function EModulePlayerPage() {
   if (!assignmentId) {
     return (
       <Navigate
-        to="/training/e-modules"
+        to="/training?tab=e-modules"
         replace
       />
     );
@@ -164,7 +164,9 @@ function EModulePlayerPage() {
       api={api}
       assignmentId={assignmentId}
       onExit={() =>
-        navigate("/training/e-modules")
+        navigate("/training?tab=e-modules", {
+          replace: true
+        })
       }
     />
   );
@@ -656,7 +658,7 @@ createRoot(document.getElementById("root")!).render(
                     <EditEModule />
                   </SubscriptionGuard>
                 }
-              /> 
+              />
               {/* =================================================
                             SUBSCRIPTION MANAGEMENT
                         ================================================= */}
