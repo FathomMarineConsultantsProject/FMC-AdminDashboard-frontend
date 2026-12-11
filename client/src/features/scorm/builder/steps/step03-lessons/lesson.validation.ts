@@ -1,0 +1,2 @@
+import type {LessonForm} from "./lesson.types";
+export function validateLessons(lessons:LessonForm[]){if(!lessons.length)throw new Error("Add at least one learning lesson.");for(const l of lessons){if(!l.title.trim())throw new Error("Every lesson requires a title.");if(l.estimated_duration_minutes!==null&&(!Number.isInteger(l.estimated_duration_minutes)||l.estimated_duration_minutes<1))throw new Error("Lesson duration must be a positive integer.");}}

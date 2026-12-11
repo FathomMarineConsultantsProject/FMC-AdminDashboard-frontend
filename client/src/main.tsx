@@ -3,7 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import "./index.css";
-
+import api from "./config/axios.tsx"
 import App from "./App.tsx";
 
 import {
@@ -11,6 +11,8 @@ import {
   Routes,
   Route,
   Navigate,
+  useNavigate,
+  useParams,
 } from "react-router-dom";
 
 import Login from "./pages/Login.tsx";
@@ -107,7 +109,91 @@ import SubscriptionManagement from "./pages/SubscriptionManagement.tsx";
 import Disclaimer from "./pages/Disclaimer.tsx";
 import DisclaimerGate from "./pages/DisclaimerGate.tsx";
 import IncidentWizard from "./features/incident/component/form/IncidentWizard.tsx";
+import MyScormTrainings from
+  "./features/scorm/learner/MyScormTrainings";
 
+import OnlineScormPlayer from
+  "./features/scorm/learner/OnlineScormPlayer";
+
+import ScormReviewPlayer from
+  "./features/scorm/learner/ScormReviewPlayer";
+import CreateEModule from "./features/scorm/builder/CreateEModule";
+import EModuleCoursePage
+  from "@/features/scorm/learner/EModuleCoursePage";
+import EditEModule from
+  "./features/scorm/builder/EditEModule";
+// =====================================================
+// E-MODULE ROUTE COMPONENTS
+// =====================================================
+
+function EModulePage() {
+  const navigate = useNavigate();
+
+  return (
+    <MyScormTrainings
+      api={api}
+      onStartTraining={(assignmentId) =>
+        navigate(
+          `/training/e-modules/learn/${assignmentId}`
+        )
+      }
+      onReviewTraining={(assignmentId, attemptId) =>
+        navigate(
+          `/training/e-modules/review/${assignmentId}/${attemptId}`
+        )
+      }
+    />
+  );
+}
+
+function EModulePlayerPage() {
+  const { assignmentId } = useParams();
+  const navigate = useNavigate();
+
+  if (!assignmentId) {
+    return (
+      <Navigate
+        to="/training/e-modules"
+        replace
+      />
+    );
+  }
+
+  return (
+    <OnlineScormPlayer
+      api={api}
+      assignmentId={assignmentId}
+      onExit={() =>
+        navigate("/training/e-modules")
+      }
+    />
+  );
+}
+
+function EModuleReviewPage() {
+  const { assignmentId, attemptId } = useParams();
+  const navigate = useNavigate();
+
+  if (!assignmentId || !attemptId) {
+    return (
+      <Navigate
+        to="/training/e-modules"
+        replace
+      />
+    );
+  }
+
+  return (
+    <ScormReviewPlayer
+      api={api}
+      assignmentId={assignmentId}
+      attemptId={attemptId}
+      onExit={() =>
+        navigate("/training/e-modules")
+      }
+    />
+  );
+}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -519,6 +605,58 @@ createRoot(document.getElementById("root")!).render(
                 }
               />
 
+              {/* =================================================
+              SCORM E-MODULE ROUTES
+    ================================================= */}
+
+              <Route
+                path="training/e-modules"
+                element={
+                  <SubscriptionGuard>
+                    <EModulePage />
+                  </SubscriptionGuard>
+                }
+              />
+
+              <Route
+                path="training/e-modules/learn/:assignmentId"
+                element={
+                  <SubscriptionGuard>
+                    <EModulePlayerPage />
+                  </SubscriptionGuard>
+                }
+              />
+
+              <Route
+                path="training/e-modules/review/:assignmentId/:attemptId"
+                element={
+                  <SubscriptionGuard>
+                    <EModuleReviewPage />
+                  </SubscriptionGuard>
+                }
+              />
+              <Route
+                path="training/e-modules/create"
+                element={
+                  <SubscriptionGuard>
+                    <CreateEModule />
+                  </SubscriptionGuard>
+                }
+              />
+              <Route
+                path="/training/e-modules/:courseId"
+                element={<EModuleCoursePage />}
+              />
+              {/* Edit E-Module */}
+
+              <Route
+                path="training/e-modules/:courseId/edit"
+                element={
+                  <SubscriptionGuard>
+                    <EditEModule />
+                  </SubscriptionGuard>
+                }
+              /> 
               {/* =================================================
                             SUBSCRIPTION MANAGEMENT
                         ================================================= */}

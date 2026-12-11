@@ -1,0 +1,2 @@
+import {isAuthor} from "../catalogue/eModulePermissions";
+import {useParams} from "react-router-dom";import EModuleWizard from "./wizard/EModuleWizard";export default function EditEModule(){const {courseId}=useParams();if(!isAuthor(localStorage.getItem("role")??localStorage.getItem("role_id")))return <p role="alert">Author access required.</p>;return courseId?<EModuleWizard courseId={courseId}/>:<p role="alert">Missing course ID.</p>;}

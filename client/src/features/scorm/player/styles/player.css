@@ -1,0 +1,387 @@
+/* =====================================================
+   SCORM PLAYER — SHARED STYLES
+
+   Tailwind must be loaded by the consuming build.
+   All styles are scoped to the SCORM player.
+===================================================== */
+
+
+/* =====================================================
+   1. ROOT PLAYER CONTAINER
+===================================================== */
+
+.scorm-player {
+    position: relative;
+
+    min-width: 0;
+    min-height: 100%;
+
+    background: var(--scorm-background);
+    color: var(--scorm-text);
+
+    font-family: var(--scorm-font);
+    font-size: 15px;
+    line-height: 1.65;
+
+    accent-color: var(--scorm-primary);
+
+    overflow-wrap: anywhere;
+
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+
+/* =====================================================
+   2. BOX MODEL
+===================================================== */
+
+.scorm-player,
+.scorm-player *,
+.scorm-player *::before,
+.scorm-player *::after {
+    box-sizing: border-box;
+}
+
+
+/* =====================================================
+   3. TEXT SELECTION
+===================================================== */
+
+.scorm-player ::selection {
+    background: var(--scorm-accent-soft);
+    color: var(--scorm-text);
+}
+
+
+/* =====================================================
+   4. FORM ELEMENTS AND BUTTONS
+===================================================== */
+
+.scorm-player :where(
+    button,
+    input,
+    select,
+    textarea
+) {
+    font-family: inherit;
+}
+
+.scorm-player :where(
+    button:not(:disabled),
+    select:not(:disabled),
+    summary
+) {
+    cursor: pointer;
+}
+
+.scorm-player :where(
+    button:disabled,
+    input:disabled,
+    select:disabled,
+    textarea:disabled
+) {
+    cursor: not-allowed;
+}
+
+
+/* =====================================================
+   5. KEYBOARD FOCUS AND ACCESSIBILITY
+===================================================== */
+
+.scorm-player :where(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]
+):focus-visible {
+    outline: 2px solid var(--scorm-focus);
+    outline-offset: 3px;
+
+    box-shadow:
+        0 0 0 2px var(--scorm-surface);
+}
+
+
+/* =====================================================
+   6. MAIN LEARNING CONTENT
+===================================================== */
+
+.scorm-player #scorm-content {
+    min-width: 0;
+    min-height: 0;
+
+    scrollbar-width: thin;
+    scrollbar-color:
+        var(--scorm-scrollbar)
+        transparent;
+
+    scroll-padding-block: 1.25rem;
+}
+
+
+/* =====================================================
+   7. LESSON SIDEBAR
+===================================================== */
+
+.scorm-player #scorm-lesson-sidebar {
+    min-width: 0;
+    min-height: 0;
+
+    scrollbar-width: thin;
+    scrollbar-color:
+        var(--scorm-scrollbar)
+        transparent;
+}
+
+
+/* =====================================================
+   8. CUSTOM SCROLLBAR
+===================================================== */
+
+.scorm-player #scorm-content::-webkit-scrollbar,
+.scorm-player #scorm-lesson-sidebar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.scorm-player #scorm-content::-webkit-scrollbar-track,
+.scorm-player #scorm-lesson-sidebar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.scorm-player #scorm-content::-webkit-scrollbar-thumb,
+.scorm-player #scorm-lesson-sidebar::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--scorm-scrollbar);
+}
+
+.scorm-player #scorm-content::-webkit-scrollbar-thumb:hover,
+.scorm-player #scorm-lesson-sidebar::-webkit-scrollbar-thumb:hover {
+    background: var(--scorm-scrollbar-hover);
+}
+
+
+/* =====================================================
+   9. LEARNING BLOCKS
+
+   Preserve both existing block ID formats.
+   Required for bookmark restoration and content search.
+===================================================== */
+
+.scorm-player #scorm-content [id^="block-"],
+.scorm-player #scorm-content [id^="scorm-block-"] {
+    min-width: 0;
+
+    scroll-margin-block-start: 1.25rem;
+}
+
+
+/* =====================================================
+   10. RESPONSIVE MEDIA
+
+   Preserve original image aspect ratios.
+   Do not override explicit Tailwind sizing utilities.
+===================================================== */
+
+.scorm-player :where(
+    img,
+    video,
+    audio,
+    canvas
+) {
+    max-width: 100%;
+}
+
+.scorm-player :where(
+    video,
+    audio
+) {
+    display: block;
+}
+
+.scorm-player :where(video) {
+    border-radius: var(--scorm-radius);
+}
+
+
+/* =====================================================
+   11. PREFORMATTED CONTENT
+===================================================== */
+
+.scorm-player :where(pre) {
+    max-width: 100%;
+
+    overflow-x: auto;
+
+    scrollbar-width: thin;
+    scrollbar-color:
+        var(--scorm-scrollbar)
+        transparent;
+}
+
+
+/* =====================================================
+   12. INTERACTIVE CONTENT
+
+   Native details/summary behaviour remains unchanged.
+===================================================== */
+
+.scorm-player :where(summary) {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.scorm-player :where(
+    button,
+    a,
+    label
+) {
+    -webkit-tap-highlight-color: transparent;
+}
+
+
+/* =====================================================
+   13. SHARED SURFACE
+===================================================== */
+
+.scorm-player .scorm-surface {
+    background-color: var(--scorm-surface);
+
+    border: 1px solid var(--scorm-border);
+    border-radius: var(--scorm-radius);
+
+    box-shadow: var(--scorm-shadow);
+}
+
+
+/* =====================================================
+   14. CONTENT WIDTH
+===================================================== */
+
+.scorm-player .scorm-content-width {
+    width: min(100%, 72rem);
+
+    margin-inline: auto;
+}
+
+.scorm-player .scorm-reading-width {
+    width: min(100%, 48rem);
+
+    margin-inline: auto;
+}
+
+
+/* =====================================================
+   15. FULL HEIGHT PLAYER
+
+   Support the class on both the root player
+   and its nested components.
+===================================================== */
+
+.scorm-player.scorm-full-height,
+.scorm-player .scorm-full-height {
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+
+/* =====================================================
+   16. EXPORTED SCORM PLAYER
+===================================================== */
+
+.scorm-player.scorm-export-shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+
+/* =====================================================
+   17. ACCESSIBILITY SKIP LINK
+===================================================== */
+
+.scorm-player .scorm-skip-link {
+    position: absolute;
+    z-index: 100;
+
+    top: 0.75rem;
+    left: 0.75rem;
+
+    padding: 0.75rem 1rem;
+
+    border-radius: var(--scorm-radius);
+
+    color: var(--scorm-on-primary);
+    background: var(--scorm-primary);
+
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    box-shadow: var(--scorm-shadow);
+
+    transform: translateY(calc(-100% - 1rem));
+}
+
+.scorm-player .scorm-skip-link:focus {
+    transform: none;
+}
+
+
+/* =====================================================
+   18. RESPONSIVE TYPOGRAPHY
+===================================================== */
+
+@media (max-width: 640px) {
+    .scorm-player {
+        font-size: 14px;
+        line-height: 1.6;
+    }
+}
+
+
+/* =====================================================
+   19. REDUCED MOTION ACCESSIBILITY
+===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .scorm-player,
+    .scorm-player *,
+    .scorm-player *::before,
+    .scorm-player *::after {
+
+        animation-duration: 0.01ms !important;
+
+        animation-iteration-count: 1 !important;
+
+        transition-duration: 0.01ms !important;
+
+        scroll-behavior: auto !important;
+    }
+}
+
+
+/* =====================================================
+   20. HIGH CONTRAST ACCESSIBILITY
+===================================================== */
+
+@media (forced-colors: active) {
+
+    .scorm-player :where(
+        button,
+        a,
+        input,
+        select,
+        textarea,
+        summary,
+        [tabindex]
+    ):focus-visible {
+
+        outline: 2px solid Highlight;
+
+        box-shadow: none;
+    }
+}

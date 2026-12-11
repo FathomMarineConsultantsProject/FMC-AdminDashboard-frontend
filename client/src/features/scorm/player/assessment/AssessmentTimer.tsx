@@ -1,0 +1,1 @@
+import {useAssessmentCountdown,formatAssessmentTime} from "../hooks/useAssessmentTimer";export default function AssessmentTimer({deadline}:{deadline:string|null}){const t=useAssessmentCountdown(deadline);return <p role="timer">{deadline===null?"No time limit":formatAssessmentTime(t.remainingSeconds)}</p>;}
