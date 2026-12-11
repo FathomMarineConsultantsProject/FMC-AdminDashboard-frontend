@@ -1,0 +1,290 @@
+/* =====================================================
+   SCORM PLAYER — DESIGN SYSTEM
+
+   Theme variables are scoped to the SCORM player.
+   Existing course-specific theme overrides are supported.
+===================================================== */
+
+.scorm-player {
+
+    color-scheme: light;
+
+
+    /* =================================================
+       PRIMARY BRAND COLOURS
+    ================================================= */
+
+    --scorm-primary: #0f766e;
+
+    --scorm-primary-hover: #115e59;
+
+    --scorm-on-primary: #ffffff;
+
+
+    /* =================================================
+       SOFT ACCENT COLOURS
+    ================================================= */
+
+    --scorm-accent-soft: #e5f5ed;
+
+    --scorm-accent-border: #bfdfd2;
+
+    --scorm-accent-mint: #ecfdf5;
+
+    --scorm-accent-sky: #f0f9ff;
+
+    --scorm-accent-lime: #f2f9e7;
+
+
+    /* =================================================
+       BACKGROUND AND SURFACE COLOURS
+    ================================================= */
+
+    --scorm-background: #f2f7f5;
+
+    --scorm-surface: #ffffff;
+
+    --scorm-surface-muted: #f8fafc;
+
+
+    /* =================================================
+       TEXT COLOURS
+    ================================================= */
+
+    --scorm-text: #0f172a;
+
+    --scorm-text-secondary: #475569;
+
+    --scorm-text-muted: #64748b;
+
+
+    /* =================================================
+       BORDERS AND KEYBOARD FOCUS
+    ================================================= */
+
+    --scorm-border: #dde7e3;
+
+    --scorm-focus: #0f766e;
+
+
+    /* =================================================
+       SCROLLBAR COLOURS
+    ================================================= */
+
+    --scorm-scrollbar: #c6d9d2;
+
+    --scorm-scrollbar-hover: #9abbb1;
+
+
+    /* =================================================
+       SEMANTIC COLOURS
+
+       Available for future component styling.
+    ================================================= */
+
+    --scorm-success: #059669;
+
+    --scorm-success-soft: #ecfdf5;
+
+    --scorm-success-border: #a7f3d0;
+
+
+    --scorm-warning: #d97706;
+
+    --scorm-warning-soft: #fffbeb;
+
+    --scorm-warning-border: #fde68a;
+
+
+    --scorm-error: #dc2626;
+
+    --scorm-error-soft: #fef2f2;
+
+    --scorm-error-border: #fecaca;
+
+
+    /* =================================================
+       BORDER RADIUS
+    ================================================= */
+
+    --scorm-radius: 0.875rem;
+
+
+    /* =================================================
+       TYPOGRAPHY
+
+       Local font stack supports offline SCORM packages
+       without requiring external font downloads.
+    ================================================= */
+
+    --scorm-font:
+        "Inter",
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+
+
+    /* =================================================
+       SHADOWS
+    ================================================= */
+
+    --scorm-shadow:
+        0 2px 8px rgb(15 23 42 / 3%),
+        0 8px 28px rgb(15 23 42 / 4%);
+
+
+    --scorm-shadow-sm:
+        0 2px 6px rgb(15 23 42 / 4%);
+
+
+    --scorm-shadow-lg:
+        0 12px 40px rgb(15 23 42 / 8%);
+
+}
+
+
+/* =====================================================
+   TAILWIND THEME BRIDGE
+
+   Preserve compatibility with existing components
+   using Slate and Teal Tailwind utility classes.
+
+   Semantic success, warning and error colours
+   remain independent.
+===================================================== */
+
+
+/* =====================================================
+   1. BACKGROUND COLOURS
+===================================================== */
+
+.scorm-player .bg-slate-100 {
+    background-color: var(--scorm-background);
+}
+
+.scorm-player .bg-slate-50 {
+    background-color: var(--scorm-surface-muted);
+}
+
+.scorm-player .bg-white {
+    background-color: var(--scorm-surface);
+}
+
+
+/* =====================================================
+   2. BORDER COLOURS
+===================================================== */
+
+.scorm-player .border-slate-200 {
+    border-color: var(--scorm-border);
+}
+
+
+/* =====================================================
+   3. TEXT COLOURS
+===================================================== */
+
+.scorm-player .text-slate-800 {
+    color: var(--scorm-text);
+}
+
+.scorm-player .text-slate-600 {
+    color: var(--scorm-text-secondary);
+}
+
+.scorm-player .text-slate-500 {
+    color: var(--scorm-text-muted);
+}
+
+
+/* =====================================================
+   4. PRIMARY BUTTONS AND ACCENTS
+===================================================== */
+
+.scorm-player .bg-teal-700 {
+    background-color: var(--scorm-primary);
+}
+
+.scorm-player .bg-teal-600 {
+    background-color: var(--scorm-primary);
+}
+
+.scorm-player .text-teal-700 {
+    color: var(--scorm-primary);
+}
+
+
+/* =====================================================
+   5. SOFT TEAL SURFACES
+===================================================== */
+
+.scorm-player .bg-teal-50 {
+    background-color: var(--scorm-accent-soft);
+}
+
+.scorm-player .border-teal-200 {
+    border-color: var(--scorm-accent-border);
+}
+
+
+/* =====================================================
+   6. PRIMARY BORDERS
+===================================================== */
+
+.scorm-player .border-teal-600,
+.scorm-player .border-teal-700 {
+    border-color: var(--scorm-primary);
+}
+
+
+/* =====================================================
+   7. NATIVE RADIO BUTTONS AND CHECKBOXES
+===================================================== */
+
+.scorm-player .accent-teal-700 {
+    accent-color: var(--scorm-primary);
+}
+
+
+/* =====================================================
+   8. LOADING SPINNER
+===================================================== */
+
+.scorm-player .border-t-teal-700 {
+    border-top-color: var(--scorm-primary);
+}
+
+
+/* =====================================================
+   9. PRIMARY BUTTON TEXT
+===================================================== */
+
+.scorm-player .bg-teal-700.text-white {
+    color: var(--scorm-on-primary);
+}
+
+
+/* =====================================================
+   10. HOVER STATES
+
+   Only applied to devices that support hover.
+   Disabled buttons retain their existing behaviour.
+===================================================== */
+
+@media (hover: hover) {
+
+    .scorm-player
+    .hover\:bg-teal-800:hover:not(:disabled) {
+
+        background-color: var(--scorm-primary-hover);
+    }
+
+    .scorm-player
+    .hover\:bg-slate-50:hover:not(:disabled) {
+
+        background-color: var(--scorm-surface-muted);
+    }
+
+}

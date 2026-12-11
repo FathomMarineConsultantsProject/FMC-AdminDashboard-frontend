@@ -1,9 +1,28 @@
-import { useState, useMemo, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+    eModuleCatalogueApi
+} from "@/features/scorm/catalogue/eModuleCatalogueApi";
+
+import type {
+    EModuleCatalogueItem
+} from "@/features/scorm/catalogue/eModuleCatalogue.types";
 import {
     fetchAllCourses,
     deleteCourse,
 } from '../features/training/api';
+import DownloadEModule
+    from "@/features/scorm/catalogue/DownloadEModule";
+
+import {
+    eModulePermissions,
+    getStoredScormRole,
+    isAuthor
+} from "@/features/scorm/catalogue/eModulePermissions";
+
+import {
+    errorText
+} from "@/features/scorm/builder/shared/components/ErrorMessage";
 import { CourseSummary } from '../features/training/types';
 import { SHIP_TYPES, SHIP_RANKS, COURSE_DEPARTMENTS } from '../features/training/constants';
 import { ConfirmDeleteModal } from '@/components/layout/ConfirmDeleteModal';
@@ -23,15 +42,24 @@ type ViewMode = 'grid' | 'list';
 
 interface DisplayItem {
     id: string | number;
-    type: "Meeting" | "Training" | "Course";
+
+    type: "Meeting" | "Training" | "Course" | "E-Module";
+
     title: string;
     series: string;
     department: string;
     description: string;
+
     scheduled_at?: string | null;
     status?: string;
+
     ranks?: string[];
     ship_types?: string[];
+
+    can_start?: boolean;
+    can_edit?: boolean;
+    can_download?: boolean;
+    can_delete?: boolean;
 }
 
 interface GroupedData {
@@ -42,25 +70,44 @@ interface GroupedData {
 // Helper to consistently format department names without destroying uppercase acronyms
 const formatDeptName = (dept?: string | null) => {
     if (!dept) return "General";
-    
+
     // Convert to string and trim spaces (DO NOT use .toLowerCase() here to preserve acronyms like RISQ)
     let rawDept = String(dept).trim();
-    
+
     // Remove the word "department" if the backend accidentally includes it
     rawDept = rawDept.replace(/\b[Dd]epartments?\b/g, '').trim();
-    
+
     if (!rawDept) return "General";
 
     // Capitalize the FIRST letter, but leave the rest of the string exactly as the backend sent it
     return rawDept.charAt(0).toUpperCase() + rawDept.slice(1);
 };
 
+// Preserve E-module department labels, including custom values and All Departments.
+const formatEModuleDeptName = (dept?: string | null) =>
+    dept?.trim().toLowerCase() === "all departments"
+        ? "All Departments"
+        : formatDeptName(dept);
+
 const Training = () => {
     const navigate = useNavigate();
     const isSuperAdmin = localStorage.getItem('role') === 'super_admin';
-    
+    const scormRole = getStoredScormRole();
+
+    const launchLock = useRef(false);
+
+    const [startingCourseId, setStartingCourseId] =
+        useState<string | null>(null);
+
+    const [launchError, setLaunchError] =
+        useState<{
+            courseId: string;
+            message: string;
+        } | null>(null);
     // --- STATE ---
-    const [activeTabs, setActiveTabs] = useState<string>("Courses"); // Default to Courses
+    const [searchParams, setSearchParams] = useSearchParams();
+    const activeTabs = searchParams.get("tab") === "e-modules" ? "E-Modules" : "Courses";
+    const isEModuleTab = activeTabs === "E-Modules";
     const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
     // Filters
@@ -71,8 +118,13 @@ const Training = () => {
     const [activeCategory, setActiveCategory] = useState<string>("All");
 
     // API Data States
-    const [apiCoursesData, setApiCoursesData] = useState<CourseSummary[]>([]);
+    const [apiCoursesData, setApiCoursesData] =
+    useState<CourseSummary[]>([]);
     const [isLoading, setIsLoading] = useState<boolean>(false);
+    const [apiEModulesData, setApiEModulesData] =
+    useState<EModuleCatalogueItem[]>([]);
+    const [isEModulesLoading, setIsEModulesLoading] = useState(false);
+    const [eModuleError, setEModuleError] = useState<string | null>(null);
 
     // Delete modal state
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -91,7 +143,6 @@ const Training = () => {
 
     // Pagination states
     const [currentPage, setCurrentPage] = useState<number>(1);
-    const [totalItems, setTotalItems] = useState<number>(0);
     const [jumpPageInput, setJumpPageInput] = useState<string>("");
     const PAGE_LIMIT = 25;
 
@@ -112,6 +163,27 @@ const Training = () => {
         }
     }, []);
 
+    // --- E-MODULE DIRECT START ---
+    const startEModule = async (item: DisplayItem) => {
+        if (item.type !== "E-Module" || !item.can_start || launchLock.current) return;
+
+        const courseId = String(item.id);
+        launchLock.current = true;
+        setStartingCourseId(courseId);
+        setLaunchError(null);
+
+        try {
+            // Reuse an active assignment; create a new one for a completed retake.
+            const enrollment = await eModuleCatalogueApi.enroll(courseId, true);
+            navigate(`/training/e-modules/learn/${encodeURIComponent(enrollment.assignment_id)}`);
+        } catch (error) {
+            setLaunchError({ courseId, message: errorText(error) });
+        } finally {
+            launchLock.current = false;
+            setStartingCourseId(null);
+        }
+    };
+
     // --- DELETE HANDLERS ---
     const promptDelete = (id: string | number, type: string, title: string, e: React.MouseEvent) => {
         e.stopPropagation();
@@ -123,7 +195,12 @@ const Training = () => {
         if (!itemToDelete) return;
         setIsDeleting(true);
         try {
-            if (itemToDelete.type === "Course" || itemToDelete.type === "Training") {
+            if (itemToDelete.type === "E-Module") {
+                // The existing backend performs authorized soft deletion.
+                await eModuleCatalogueApi.delete(String(itemToDelete.id));
+                setCurrentPage(1);
+                setLaunchError(null);
+            } else if (itemToDelete.type === "Course" || itemToDelete.type === "Training") {
                 await deleteCourse(String(itemToDelete.id));
             }
             setRefreshKey(prev => prev + 1);
@@ -152,7 +229,8 @@ const Training = () => {
     // --- TABS DEFINITION ---
     const filters = [
         { name: "Courses", icon: "📖" },
-        { name: "Meetings", icon: "📅" } 
+        { name: "Meetings", icon: "📅" },
+        { name: "E-Modules", icon: "💻" }
     ];
 
     // --- DATA FETCHING ---
@@ -164,7 +242,6 @@ const Training = () => {
                 const cRes = await fetchAllCourses();
                 const currentCoursesArray = cRes.courses || [];
                 setApiCoursesData(currentCoursesArray);
-                setTotalItems(currentCoursesArray.length);
             } catch (error) {
                 console.error("Failed to load dashboard data:", error);
             } finally {
@@ -175,13 +252,44 @@ const Training = () => {
         loadData();
     }, [currentUserId, currentPage, refreshKey]);
 
+    // Fetch the authorized SCORM catalogue only when the E-Modules tab is active.
+    useEffect(() => {
+        if (!isEModuleTab) return;
+        if (!currentUserId) {
+            setApiEModulesData([]);
+            setIsEModulesLoading(false);
+            setEModuleError("Please sign in to load E-Modules.");
+            return;
+        }
+
+        const controller = new AbortController();
+        const loadEModules = async () => {
+            setIsEModulesLoading(true);
+            setEModuleError(null);
+            setApiEModulesData([]);
+            try {
+                const courses = await eModuleCatalogueApi.listAllAvailable(controller.signal);
+                if (!controller.signal.aborted) setApiEModulesData(courses);
+            } catch (error) {
+                if (!controller.signal.aborted) {
+                    console.error("Failed to load E-Modules:", error);
+                    setEModuleError("Unable to load E-Modules. Check your connection and permissions.");
+                }
+            } finally {
+                if (!controller.signal.aborted) setIsEModulesLoading(false);
+            }
+        };
+        void loadEModules();
+        return () => controller.abort();
+    }, [isEModuleTab, currentUserId, refreshKey]);
+
     // Reset pagination when filters change
     useEffect(() => {
         setCurrentPage(1);
     }, [activeTabs, selectedDepartment, selectedRank, selectedShipType, searchQuery, activeCategory]);
 
     const { displayData, availableDepartments, availableRanks, availableShipTypes, totalFilteredItems } = useMemo(() => {
-        
+
         // ---  Safely parse content_mode so we don't miss "Cargo" courses with null/empty values ---
         const formattedTrainings: DisplayItem[] = apiCoursesData
             .filter(c => {
@@ -218,7 +326,30 @@ const Training = () => {
                 ship_types: c.ship_types || []
             }));
 
-        const combinedItems: DisplayItem[] = [...formattedTrainings, ...formattedCourses];
+        // Choose the data source BEFORE applying the common filters.
+        const formattedEModules: DisplayItem[] =
+            apiEModulesData.map(course => {
+                const permissions = eModulePermissions(scormRole, course);
+
+                return {
+                    id: course.course_id,
+                    type: "E-Module",
+                    title: course.title,
+                    series: course.category || "General",
+                    department: formatEModuleDeptName(course.category),
+                    description: course.description || "",
+                    ranks: course.target_audience ?? [],
+                    ship_types: course.ship_types ?? [],
+                    can_start: permissions.start,
+                    can_edit: permissions.edit,
+                    can_download: permissions.download,
+                    can_delete: permissions.delete
+                };
+            });
+
+        const combinedItems: DisplayItem[] = isEModuleTab
+            ? formattedEModules
+            : [...formattedTrainings, ...formattedCourses];
 
         //  Search Query Filter
         let searchedItems = combinedItems;
@@ -230,10 +361,10 @@ const Training = () => {
         }
 
         // --- Generate Dynamic + Static Department Dropdown ---
-        const uniqueDepts = new Set<string>([...COURSE_DEPARTMENTS]); 
+        const uniqueDepts = new Set<string>([...COURSE_DEPARTMENTS]);
         searchedItems.forEach(item => {
             if (item.department && item.department.trim() !== '' && item.department.toLowerCase() !== 'all') {
-                uniqueDepts.add(formatDeptName(item.department));
+                uniqueDepts.add(item.type === "E-Module" ? item.department : formatDeptName(item.department));
             }
         });
         const departmentsList = ["All", ...Array.from(uniqueDepts).sort()];
@@ -245,7 +376,7 @@ const Training = () => {
 
         //  Dropdown Filters
         if (selectedDepartment !== "All") {
-            filteredItems = filteredItems.filter(item => 
+            filteredItems = filteredItems.filter(item =>
                 item.department && item.department.toLowerCase() === selectedDepartment.toLowerCase()
             );
         }
@@ -259,7 +390,7 @@ const Training = () => {
         // ---  Category Side Scroll Filter ---
         if (activeCategory !== "All") {
             const lowerCategory = activeCategory.trim().toLowerCase();
-            filteredItems = filteredItems.filter(item => 
+            filteredItems = filteredItems.filter(item =>
                 (item.series && item.series.trim().toLowerCase() === lowerCategory) ||
                 (item.department && item.department.trim().toLowerCase() === lowerCategory)
             );
@@ -274,7 +405,7 @@ const Training = () => {
 
         // Group by Department
         const grouped = paginatedItems.reduce<Record<string, DisplayItem[]>>((acc, item) => {
-            const deptName = formatDeptName(item.department);
+            const deptName = item.type === "E-Module" ? item.department : formatDeptName(item.department);
             if (!acc[deptName]) acc[deptName] = [];
             acc[deptName].push(item);
             return acc;
@@ -292,10 +423,17 @@ const Training = () => {
             availableShipTypes: shipsList,
             totalFilteredItems: trueFilteredCount
         };
-    }, [apiCoursesData, selectedDepartment, selectedRank, selectedShipType, currentPage, searchQuery, activeCategory]);
+    }, [apiCoursesData, apiEModulesData, isEModuleTab, selectedDepartment, selectedRank, selectedShipType, currentPage, searchQuery, activeCategory, scormRole]);
 
-    const actualTotalItems = (selectedDepartment === "All" && selectedRank === "All" && selectedShipType === "All" && activeCategory === "All" && searchQuery === "")
-        ? totalItems : totalFilteredItems;
+    // Only the E-module category strip is dynamic; keep the Courses strip unchanged.
+    const eModuleCategories = useMemo(() => [
+        "All",
+        ...Array.from(new Set(apiEModulesData.map(course => formatEModuleDeptName(course.category))))
+            .filter(department => department.toLowerCase() !== "all")
+            .sort()
+    ], [apiEModulesData]);
+
+    const actualTotalItems = totalFilteredItems;
 
     const totalPages = Math.ceil(actualTotalItems / PAGE_LIMIT);
     const startItemIndex = actualTotalItems === 0 ? 0 : ((currentPage - 1) * PAGE_LIMIT) + 1;
@@ -303,7 +441,7 @@ const Training = () => {
 
     const getVisiblePages = () => {
         const pages: number[] = [];
-        const maxPages = 5; 
+        const maxPages = 5;
         if (totalPages <= maxPages) {
             for (let i = 1; i <= totalPages; i++) pages.push(i);
         } else {
@@ -322,9 +460,9 @@ const Training = () => {
             const page = parseInt(jumpPageInput, 10);
             if (!isNaN(page) && page >= 1 && page <= totalPages) {
                 setCurrentPage(page);
-                setJumpPageInput(""); 
+                setJumpPageInput("");
             } else {
-                setJumpPageInput(""); 
+                setJumpPageInput("");
             }
         }
     };
@@ -339,42 +477,77 @@ const Training = () => {
                         Training management
                     </h1>
                     <div className="flex items-center gap-3">
-                        <button onClick={() => navigate('/training/createTraining')}
-                            className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-5 py-2.5 rounded-lg text-sm font-semibold shadow-sm transition-colors flex items-center gap-2">
-                            <span className="text-base">📚</span>
-                            Create Training / Course
-                        </button>
+                        {isEModuleTab ? (
+                            <>
+                                {/* <button type="button"
+                                    onClick={() => navigate('/training/e-modules')}
+                                    className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-5 py-2.5 rounded-lg text-sm font-semibold shadow-sm transition-colors flex items-center gap-2">
+                                    My SCORM Trainings
+                                </button> */}
+                                {isAuthor(scormRole) && (
+                                    <button type="button"
+                                        onClick={() => navigate('/training/e-modules/create')}
+                                        className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-5 py-2.5 rounded-lg text-sm font-semibold shadow-sm transition-colors flex items-center gap-2">
+                                        <span className="text-base">💻</span>
+                                        Create E-Module
+                                    </button>
+                                )}
+                            </>
+                        ) : (
+                            <button onClick={() => navigate('/training/createTraining')}
+                                className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-5 py-2.5 rounded-lg text-sm font-semibold shadow-sm transition-colors flex items-center gap-2">
+                                <span className="text-base">📚</span>
+                                Create Training / Course
+                            </button>
+                        )}
                     </div>
                 </div>
 
                 {/** --- NAVIGATION & FILTERS SECTION --- */}
                 <div className="flex flex-col gap-4 pt-2">
-                    
+
                     {/*  Main Navigation Tabs */}
+                    {/* Main Navigation Tabs */}
                     <div className="flex flex-wrap gap-3">
                         {filters.map((tab) => (
                             <button
                                 key={tab.name}
+                                type="button"
                                 onClick={() => {
+
                                     if (tab.name === "Meetings") {
-                                        navigate('/training/calendar'); // Go straight to Calendar
+                                        navigate("/training/calendar");
+
                                     } else {
-                                        setActiveTabs(tab.name);
+                                        const next = new URLSearchParams(searchParams);
+                                        if (tab.name === "E-Modules") next.set("tab", "e-modules");
+                                        else next.delete("tab");
+                                        setSearchParams(next);
+                                        setCurrentPage(1);
+                                        setExpandedCardId(null);
+                                        setJumpPageInput("");
+                                        // Preserve the current search text; reset tab-specific selections.
                                         setSelectedDepartment("All");
                                         setSelectedRank("All");
                                         setSelectedShipType("All");
                                         setActiveCategory("All");
                                     }
                                 }}
-                                className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 border ${
-                                    activeTabs === tab.name
-                                        ? "bg-blue-600 text-white border-blue-600 shadow-md"
-                                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-sm"
-                                }`}
+                                className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 border ${activeTabs === tab.name
+                                    ? "bg-blue-600 text-white border-blue-600 shadow-md"
+                                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-sm"
+                                    }`}
                             >
-                                <span className={activeTabs === tab.name ? "opacity-100" : "opacity-70 text-base"}>
+                                <span
+                                    className={
+                                        activeTabs === tab.name
+                                            ? "opacity-100"
+                                            : "opacity-70 text-base"
+                                    }
+                                >
                                     {tab.icon}
                                 </span>
+
                                 {tab.name}
                             </button>
                         ))}
@@ -382,7 +555,7 @@ const Training = () => {
 
                     {/*  Content Filters Toolbar (Search & Dropdowns) */}
                     <div className='flex flex-col sm:flex-row flex-wrap items-center gap-3 bg-white/60 p-3 rounded-xl border border-slate-200 shadow-sm backdrop-blur-sm'>
-                        
+
                         {/** Search bar */}
                         <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm w-full sm:w-64 shrink-0">
                             <svg className="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -390,7 +563,7 @@ const Training = () => {
                             </svg>
                             <input
                                 type="text"
-                                placeholder="Search Courses / training..."
+                                placeholder={isEModuleTab ? "Search E-Modules..." : "Search Courses / training..."}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="bg-transparent text-sm font-medium text-slate-700 outline-none w-full placeholder:text-slate-400 placeholder:font-normal py-1"
@@ -464,26 +637,51 @@ const Training = () => {
                     </div>
                 </div>
 
-                {/** --- TRAINING CATEGORY SIDE SCROLL --- */}
-                <TrainingCategoryScroll 
-                    activeCategory={activeCategory} 
-                    onCategoryChange={setActiveCategory} 
-                />
+                {/** --- SHARED TRAINING CATEGORY SIDE SCROLL --- */}
+                {isEModuleTab ? (
+                    <div className="flex gap-2 overflow-x-auto pb-2" aria-label="E-module departments">
+                        {eModuleCategories.map(category => (
+                            <button
+                                key={category}
+                                type="button"
+                                onClick={() => setActiveCategory(category)}
+                                aria-pressed={activeCategory === category}
+                                className={`shrink-0 px-4 py-2 rounded-full border text-sm font-semibold transition-colors ${activeCategory === category
+                                    ? "bg-blue-600 text-white border-blue-600"
+                                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                                }`}
+                            >
+                                {category}
+                            </button>
+                        ))}
+                    </div>
+                ) : (
+                    <TrainingCategoryScroll
+                        activeCategory={activeCategory}
+                        onCategoryChange={setActiveCategory}
+                    />
+                )}
 
                 {/** Main Content Area */}
-                {isLoading ? (
+                {(isEModuleTab ? isEModulesLoading : isLoading) ? (
                     <div className="text-center py-20">
                         <div className="animate-spin rounded-full h-8 w-8 border-2 border-slate-200 border-t-blue-600 mx-auto" />
                         <p className="text-sm font-medium text-slate-500 mt-4">Loading data...</p>
+                    </div>
+                ) : isEModuleTab && eModuleError ? (
+                    <div className="text-center py-16 bg-white rounded-xl border border-red-200">
+                        <p className="text-red-600 font-semibold">{eModuleError}</p>
+                        <button type="button" onClick={() => setRefreshKey(prev => prev + 1)}
+                            className="mt-4 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg">Retry</button>
                     </div>
                 ) : displayData.length > 0 ? (
                     <div className='space-y-6'>
                         {displayData.map((group, groupIdx) => (
                             <div key={groupIdx} className="space-y-4 pt-4">
-                                
+
                                 {/** Department Header */}
                                 <div className="flex items-center gap-3 border-b border-slate-200 pb-2">
-                                    <h2 className="text-xl font-bold text-slate-900">{group.departmentName.replace(/departments?/i, '').trim()}</h2>
+                                    <h2 className="text-xl font-bold text-slate-900">{isEModuleTab ? group.departmentName : group.departmentName.replace(/departments?/i, '').trim()}</h2>
                                     <span className="text-sm font-medium text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
                                         ({group.items.length} items)
                                     </span>
@@ -537,6 +735,27 @@ const Training = () => {
                                                 )}
                                             </div>
 
+                                            {item.type === "E-Module" && (item.can_edit || item.can_download || item.can_delete) && (
+                                                <div className="flex flex-wrap items-center justify-end gap-2 mb-3"
+                                                    onClick={e => e.stopPropagation()}>
+                                                    {item.can_edit && (
+                                                        <button type="button"
+                                                            onClick={() => navigate(`/training/e-modules/${item.id}/edit`)}
+                                                            className="text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1.5 rounded hover:bg-blue-100 transition-colors"
+                                                            title="Edit E-Module">Edit</button>
+                                                    )}
+                                                    {item.can_download && (
+                                                        <DownloadEModule courseId={String(item.id)} />
+                                                    )}
+                                                    {item.can_delete && (
+                                                        <button type="button"
+                                                            onClick={e => promptDelete(item.id, item.type, item.title, e)}
+                                                            className="text-xs font-semibold text-red-600 bg-red-50 px-3 py-1.5 rounded hover:bg-red-100 transition-colors"
+                                                            title="Delete E-Module">Delete</button>
+                                                    )}
+                                                </div>
+                                            )}
+
                                             {/** Card Header (Title & Date) **/}
                                             <div className={`flex flex-col gap-1 min-w-0 ${viewMode === 'list' ? "md:w-1/3 shrink-0 pr-24 md:pr-4" : "mb-4 pr-24"}`}>
                                                 <div className="flex items-center gap-3 min-w-0">
@@ -548,13 +767,19 @@ const Training = () => {
 
                                             {/** Card Details (Series, Ranks, Dept, View Course) **/}
                                             <div className={`flex flex-col flex-1 min-w-0 ${viewMode === 'list' ? "md:w-2/3 md:pl-6 md:border-l md:border-slate-100" : ""}`}>
-                                                
+
                                                 <div className="space-y-3">
                                                     {/* --- Series --- */}
                                                     <div className="flex items-center gap-2 text-sm text-blue-600 font-medium">
                                                         <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477-4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
                                                         <span className="truncate">{item.series}</span>
                                                     </div>
+
+                                                    {item.type === "E-Module" && (
+                                                        <div className="text-sm text-slate-500">
+                                                            Ships: {item.ship_types?.join(", ") || "Not specified"}
+                                                        </div>
+                                                    )}
 
                                                     {/* --- Ranks --- */}
                                                     {(item.ranks || item.type === "Course") && (
@@ -597,6 +822,28 @@ const Training = () => {
                                                     )}
                                                 </div>
 
+                                                {item.type === "E-Module" && (
+                                                    <div className="space-y-3 mt-3">
+                                                        {item.description && (
+                                                            <p className="text-sm text-slate-600">{item.description}</p>
+                                                        )}
+                                                        <button
+                                                            type="button"
+                                                            disabled={!item.can_start || startingCourseId !== null}
+                                                            onClick={e => {
+                                                                e.stopPropagation();
+                                                                void startEModule(item);
+                                                            }}
+                                                            className="w-fit px-6 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                                        >
+                                                            {startingCourseId === String(item.id) ? "Starting..." : "Start Training"}
+                                                        </button>
+                                                        {launchError?.courseId === String(item.id) && (
+                                                            <p role="alert" className="text-sm text-red-700">{launchError.message}</p>
+                                                        )}
+                                                    </div>
+                                                )}
+
                                                 {/* --- Expanded Description & Start Button --- */}
                                                 {(item.type === "Course" || item.type === "Training") && item.description ? (
                                                     expandedCardId === item.id && (
@@ -617,7 +864,7 @@ const Training = () => {
                                                         </div>
                                                     )
                                                 ) : (
-                                                    item.description && (
+                                                    item.type !== "E-Module" && item.description && (
                                                         <div
                                                             className="text-sm text-slate-600 line-clamp-2 mt-2 pt-2 border-t border-slate-100 [&>p]:inline [&>ul]:inline [&>li]:inline [&_strong]:font-bold [&_em]:italic [&_u]:underline"
                                                             dangerouslySetInnerHTML={{ __html: decodeHTML(item.description) }}
@@ -707,7 +954,7 @@ const Training = () => {
                     </div>
                 )}
             </div>
-            
+
             {/* --- Render the Delete Modal --- */}
             <ConfirmDeleteModal
                 isOpen={isDeleteModalOpen}
@@ -740,5 +987,6 @@ const Training = () => {
         </div>
     );
 }
+
 
 export default Training;

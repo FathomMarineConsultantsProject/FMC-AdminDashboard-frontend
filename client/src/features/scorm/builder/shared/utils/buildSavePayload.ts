@@ -1,0 +1,4 @@
+import type {BlockForm,LessonForm,QuestionForm} from "../types/wizard.types";
+export function lessonPayload(l:LessonForm){return {title:l.title.trim(),description:l.description,estimated_duration_minutes:l.estimated_duration_minutes,settings:l.settings,lesson_type:"learning" as const,is_mandatory:false};}
+export function blockPayload(b:BlockForm){return {block_type:b.block_type,block_variant:b.block_variant,content:b.content,settings:b.settings,styles:b.styles,is_mandatory:false,assets:b.assets};}
+export function questionPayload(q:QuestionForm){return {question_type:"mcq_single" as const,question_text:q.question_text.trim(),options:q.options.map(o=>({...o,text:o.text.trim()})),correct_answer:q.correct_answer,correct_feedback:q.correct_feedback,incorrect_feedback:q.incorrect_feedback,marks:1,settings:q.settings};}

@@ -1,0 +1,1 @@
+import type {ScormBlock,ScormCourse} from "./course.types";export interface BlockProps {block:ScormBlock;course:ScormCourse;completed?:boolean;readOnly?:boolean;disabled?:boolean;onComplete:()=>Promise<void>;onKnowledgeCheck:(selected:string[])=>Promise<{correct:boolean;feedback:string}>;}
