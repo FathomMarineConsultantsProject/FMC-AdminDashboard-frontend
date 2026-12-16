@@ -1,5 +1,15 @@
 import api from "../../config/axios";
 import axios from "axios";
+import type {
+    CourseCommentRecord,
+    CreateCommentPayload
+} from './helper/CourseComments';
+
+import type {
+    CourseReviewRecord,
+    CourseRatingSummary,
+    SaveCourseReviewPayload
+} from './helper/CourseRating';
 import { CreateMeetingPayload, SingleTrainingData, CourseData, CourseModule, MeetingFilterParams, MeetingHistoryResponse, CoursePayload, FetchCoursesResponse } from "./types";
 
 //create Meeting
@@ -433,5 +443,422 @@ export const generateCurriculumTOC = async (title: string, description?: string)
     } catch (error: any) {
         console.error("Error generating TOC:", error);
         throw new Error(error.response?.data?.error || "Failed to generate curriculum. Please try again.");
+    }
+};
+
+
+//======================================================
+
+// ============================================================
+// COURSE ENGAGEMENT - RESPONSE TYPES
+// ============================================================
+
+export interface CourseEngagementResponse {
+    success: boolean;
+    message: string;
+}
+
+export interface CourseCommentResponse
+    extends CourseEngagementResponse {
+
+    comment: CourseCommentRecord;
+}
+
+export interface CourseCommentsResponse
+    extends CourseEngagementResponse {
+
+    total_comments: number;
+    comments: CourseCommentRecord[];
+}
+
+export interface CourseCommentRepliesResponse
+    extends CourseEngagementResponse {
+
+    total_replies: number;
+    replies: CourseCommentRecord[];
+}
+
+export interface DeleteCourseCommentResponse
+    extends CourseEngagementResponse {
+
+    deleted_count: number;
+}
+
+export interface CourseReviewResponse
+    extends CourseEngagementResponse {
+
+    review: CourseReviewRecord;
+}
+
+export interface MyCourseReviewResponse
+    extends CourseEngagementResponse {
+
+    review: CourseReviewRecord | null;
+    can_review: boolean;
+}
+
+export interface CourseReviewsResponse
+    extends CourseEngagementResponse {
+
+    total_reviews: number;
+    reviews: CourseReviewRecord[];
+}
+
+export interface CourseRatingSummaryResponse
+    extends CourseEngagementResponse {
+
+    data: CourseRatingSummary;
+}
+
+export interface CourseReviewFilters {
+
+    rating?: 1 | 2 | 3 | 4 | 5;
+
+    sort?: 'latest' | 'oldest' | 'highest' | 'lowest';
+}
+
+
+// ============================================================
+// COURSE COMMENTS APIs
+// ============================================================
+
+
+// ============================================================
+// 1. CREATE COURSE COMMENT OR REPLY
+// POST /api/courses/:courseId/comments
+// ============================================================
+
+export const createCourseComment = async (
+    courseId: string | number,
+    payload: CreateCommentPayload
+): Promise<CourseCommentResponse> => {
+
+    try {
+
+        const response = await api.post<CourseCommentResponse>(
+            `/api/courses/${courseId}/comments`,
+            payload
+        );
+
+        return response.data;
+
+    } catch (error) {
+
+        console.error(
+            "Error creating course comment:",
+            error
+        );
+
+        throw error;
+    }
+};
+
+
+// ============================================================
+// 2. FETCH ALL COURSE COMMENTS
+// GET /api/courses/:courseId/comments
+// ============================================================
+
+export const fetchCourseComments = async (
+    courseId: string | number
+): Promise<CourseCommentsResponse> => {
+
+    try {
+
+        const response = await api.get<CourseCommentsResponse>(
+            `/api/courses/${courseId}/comments`
+        );
+
+        return response.data;
+
+    } catch (error) {
+
+        console.error(
+            "Error fetching course comments:",
+            error
+        );
+
+        throw error;
+    }
+};
+
+
+// ============================================================
+// 3. FETCH ALL COMMENT REPLIES
+// GET /api/courses/:courseId/comments/:commentId/replies
+// ============================================================
+
+export const fetchCourseCommentReplies = async (
+    courseId: string | number,
+    commentId: string | number
+): Promise<CourseCommentRepliesResponse> => {
+
+    try {
+
+        const response = await api.get<CourseCommentRepliesResponse>(
+            `/api/courses/${courseId}/comments/${commentId}/replies`
+        );
+
+        return response.data;
+
+    } catch (error) {
+
+        console.error(
+            "Error fetching course comment replies:",
+            error
+        );
+
+        throw error;
+    }
+};
+
+
+// ============================================================
+// 4. UPDATE COURSE COMMENT OR REPLY
+// PATCH /api/courses/:courseId/comments/:commentId
+// ============================================================
+
+export const updateCourseComment = async (
+    courseId: string | number,
+    commentId: string | number,
+    commentText: string
+): Promise<CourseCommentResponse> => {
+
+    try {
+
+        const response = await api.patch<CourseCommentResponse>(
+            `/api/courses/${courseId}/comments/${commentId}`,
+            {
+                comment_text: commentText
+            }
+        );
+
+        return response.data;
+
+    } catch (error) {
+
+        console.error(
+            "Error updating course comment:",
+            error
+        );
+
+        throw error;
+    }
+};
+
+
+// ============================================================
+// 5. DELETE COURSE COMMENT OR REPLY
+// DELETE /api/courses/:courseId/comments/:commentId
+// ============================================================
+
+export const deleteCourseComment = async (
+    courseId: string | number,
+    commentId: string | number
+): Promise<DeleteCourseCommentResponse> => {
+
+    try {
+
+        const response = await api.delete<DeleteCourseCommentResponse>(
+            `/api/courses/${courseId}/comments/${commentId}`
+        );
+
+        return response.data;
+
+    } catch (error) {
+
+        console.error(
+            "Error deleting course comment:",
+            error
+        );
+
+        throw error;
+    }
+};
+
+
+
+// ============================================================
+// COURSE RATINGS & REVIEWS APIs
+// ============================================================
+
+
+// ============================================================
+// 6. CREATE OR UPDATE COURSE RATING AND REVIEW
+// PUT /api/courses/:courseId/reviews/me
+// ============================================================
+
+export const upsertCourseReview = async (
+    courseId: string | number,
+    payload: SaveCourseReviewPayload
+): Promise<CourseReviewResponse> => {
+
+    try {
+
+        const response = await api.put<CourseReviewResponse>(
+            `/api/courses/${courseId}/reviews/me`,
+            payload
+        );
+
+        return response.data;
+
+    } catch (error) {
+
+        console.error(
+            "Error saving course rating and review:",
+            error
+        );
+
+        throw error;
+    }
+};
+
+
+// ============================================================
+// 7. FETCH LOGGED-IN USER'S COURSE REVIEW
+// GET /api/courses/:courseId/reviews/me
+// ============================================================
+
+export const fetchMyCourseReview = async (
+    courseId: string | number
+): Promise<MyCourseReviewResponse> => {
+
+    try {
+
+        const response = await api.get<MyCourseReviewResponse>(
+            `/api/courses/${courseId}/reviews/me`
+        );
+
+        return response.data;
+
+    } catch (error) {
+
+        console.error(
+            "Error fetching user's course review:",
+            error
+        );
+
+        throw error;
+    }
+};
+
+
+// ============================================================
+// 8. FETCH ALL COURSE REVIEWS
+// GET /api/courses/:courseId/reviews
+// ============================================================
+
+export const fetchCourseReviews = async (
+    courseId: string | number,
+    filters?: CourseReviewFilters
+): Promise<CourseReviewsResponse> => {
+
+    try {
+
+        const response = await api.get<CourseReviewsResponse>(
+            `/api/courses/${courseId}/reviews`,
+            {
+                params: filters
+            }
+        );
+
+        return response.data;
+
+    } catch (error) {
+
+        console.error(
+            "Error fetching course reviews:",
+            error
+        );
+
+        throw error;
+    }
+};
+
+
+// ============================================================
+// 9. DELETE LOGGED-IN USER'S RATING AND REVIEW
+// DELETE /api/courses/:courseId/reviews/me
+// ============================================================
+
+export const deleteMyCourseReview = async (
+    courseId: string | number
+): Promise<CourseEngagementResponse> => {
+
+    try {
+
+        const response = await api.delete<CourseEngagementResponse>(
+            `/api/courses/${courseId}/reviews/me`
+        );
+
+        return response.data;
+
+    } catch (error) {
+
+        console.error(
+            "Error deleting user's course review:",
+            error
+        );
+
+        throw error;
+    }
+};
+
+
+// ============================================================
+// 10. FETCH COURSE RATING SUMMARY
+// GET /api/courses/:courseId/ratings/summary
+// ============================================================
+
+export const fetchCourseRatingSummary = async (
+    courseId: string | number
+): Promise<CourseRatingSummaryResponse> => {
+
+    try {
+
+        const response = await api.get<CourseRatingSummaryResponse>(
+            `/api/courses/${courseId}/ratings/summary`
+        );
+
+        return response.data;
+
+    } catch (error) {
+
+        console.error(
+            "Error fetching course rating summary:",
+            error
+        );
+
+        throw error;
+    }
+};
+
+
+// ============================================================
+// 11. ADMIN REVIEW MODERATION
+// DELETE /api/courses/:courseId/reviews/:reviewId
+// ============================================================
+
+export const moderateCourseReview = async (
+    courseId: string | number,
+    reviewId: string | number
+): Promise<CourseEngagementResponse> => {
+
+    try {
+
+        const response = await api.delete<CourseEngagementResponse>(
+            `/api/courses/${courseId}/reviews/${reviewId}`
+        );
+
+        return response.data;
+
+    } catch (error) {
+
+        console.error(
+            "Error moderating course review:",
+            error
+        );
+
+        throw error;
     }
 };
