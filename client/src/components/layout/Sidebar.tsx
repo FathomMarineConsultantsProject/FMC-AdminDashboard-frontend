@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-
+import UserProfileModal from "./UserProfileModal";
 interface MenuItem {
   title: string;
   route: string;
@@ -11,7 +11,8 @@ interface MenuItem {
 
 const Sidebar: React.FC = () => {
   const [open, setOpen] = useState<boolean>(true);
-
+  const [isProfileOpen, setIsProfileOpen] =
+        useState<boolean>(false);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -1003,38 +1004,95 @@ Sent from Fathom Marine Dashboard`;
       </div>
 
       {/* =====================================================
-          USER PROFILE
-          DISPLAY ONLY - NOT CLICKABLE
-      ====================================================== */}
+    USER PROFILE
+====================================================== */}
 
-      <div
-        className={`flex items-center gap-x-3 px-4 py-4 whitespace-nowrap overflow-hidden shrink-0 ${
-          !open ? "justify-center" : ""
-        }`}
-        style={{
-          borderTop: `1px solid ${theme.divider}`,
-          background: "#FFFFFF",
-        }}
-      >
-        <div className="w-9 h-9 rounded-full bg-slate-200 shrink-0 overflow-hidden">
-          <img
+<button
+    type="button"
+    onClick={() => setIsProfileOpen(true)}
+    title="View My Profile"
+    aria-label="View My Profile"
+    aria-haspopup="dialog"
+    aria-expanded={isProfileOpen}
+    className={`
+        flex w-full items-center gap-x-3 px-4 py-4
+        whitespace-nowrap overflow-hidden shrink-0
+        cursor-pointer text-left
+        transition-colors duration-150
+        hover:bg-[#EAF2FF]
+        focus-visible:outline-2
+        focus-visible:outline-offset-[-2px]
+        focus-visible:outline-[#3B82F6]
+        ${!open ? "justify-center" : ""}
+    `}
+    style={{
+        borderTop: `1px solid ${theme.divider}`,
+    }}
+>
+    {/* USER AVATAR */}
+
+    <div
+        className="
+            w-9 h-9 rounded-full bg-slate-200
+            shrink-0 overflow-hidden
+        "
+    >
+        <img
             src="https://www.gravatar.com/avatar/?d=mp"
-            alt="user"
-          />
-        </div>
+            alt=""
+            className="w-full h-full object-cover"
+        />
+    </div>
 
-        <div
-          className={`leading-4 transition-all duration-300 ${
-            !open
-              ? "opacity-0 w-0"
-              : "opacity-100 w-auto"
-          }`}
+    {/* USERNAME */}
+
+    <div
+        className={`
+            min-w-0 flex-1 leading-4
+            transition-all duration-300
+            ${!open
+                ? "hidden"
+                : "opacity-100 w-auto"
+            }
+        `}
+    >
+        <h4 className="font-semibold text-slate-900 text-sm truncate">
+            {user || "User"}
+        </h4>
+
+        <p className="text-xs text-slate-500 mt-1">
+            View Profile
+        </p>
+    </div>
+
+    {/* CHEVRON ICON */}
+
+    {open && (
+        <svg
+            className="w-4 h-4 shrink-0 text-slate-400"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            aria-hidden="true"
         >
-          <h4 className="font-semibold text-slate-900 text-sm">
-            {user}
-          </h4>
-        </div>
-      </div>
+            <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M9 18l6-6-6-6"
+            />
+        </svg>
+    )}
+</button>
+
+{/* =====================================================
+    USER PROFILE MODAL
+====================================================== */}
+
+<UserProfileModal
+    isOpen={isProfileOpen}
+    onClose={() => setIsProfileOpen(false)}
+/>
     </div>
   );
 };

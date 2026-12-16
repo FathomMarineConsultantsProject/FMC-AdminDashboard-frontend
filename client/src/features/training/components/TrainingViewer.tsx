@@ -14,7 +14,7 @@ import type { CourseAssessmentLink } from '../api';
 
 import TrainingSidebar from '../helper/TrainingSidebar';
 import TrainingContentArea from '../helper/TrainingContentArea';
-
+import CourseEngagementTabs from './CourseEngagementTabs';
 import { RawBackendContent } from '../types';
 
 interface ViewerCourseData {
@@ -26,11 +26,7 @@ interface ViewerCourseData {
     contents: RawBackendContent[];
 }
 
-const decodeHTML = (html: string) => {
-    const txt = document.createElement('textarea');
-    txt.innerHTML = html;
-    return txt.value;
-};
+
 
 const TrainingViewer = () => {
     const { id } = useParams<{ id: string }>();
@@ -503,92 +499,45 @@ const TrainingViewer = () => {
                     </aside>
 
 
-                    {/* RIGHT: VIEWER AND DESCRIPTION */}
-                    <section className="
-    min-w-0
-    min-h-0
-    bg-white
-    border border-slate-200
-    rounded-xl
-    shadow-sm
-    overflow-y-auto
-    overflow-x-hidden
-    flex flex-col
-">
+                    {/* RIGHT: VIEWER AND COURSE ENGAGEMENT */}
 
-                        {/* Viewer area */}
+                    <section className="
+                        min-w-0
+                        min-h-0
+                        bg-white
+                        border border-slate-200
+                        rounded-xl
+                        shadow-sm
+                        overflow-y-auto
+                        overflow-x-hidden
+                        flex flex-col
+                    ">
+
+                        {/* TRAINING CONTENT VIEWER */}
+
                         <div className="
-        w-full
-        shrink-0
-        p-4 md:p-5 lg:p-6
-    ">
-                            <TrainingContentArea activeContent={activeContent} />
+                            w-full
+                            shrink-0
+                            p-4 md:p-5 lg:p-6
+                        ">
+
+                            <TrainingContentArea
+                                activeContent={activeContent}
+                            />
+
                         </div>
 
-                        {/* Course description */}
-                        {course.description && (
-                            <div className="
-            shrink-0
-            border-t border-slate-200
-            bg-white
-            p-4 md:px-6 md:py-5
-        ">
-                                <div className="
-                rounded-lg
-                border border-blue-100
-                bg-[#f7f9ff]
-                p-4
-            ">
 
-                                    <h2 className="
-                    flex items-center gap-2
-                    text-base font-bold
-                    text-slate-900
-                    mb-3
-                ">
-                                        <svg
-                                            className="w-5 h-5 text-blue-600 shrink-0"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            strokeWidth="2"
-                                        >
-                                            <circle cx="12" cy="12" r="10" />
-                                            <path d="M12 16v-4M12 8h.01" />
-                                        </svg>
+                        {/* COURSE ENGAGEMENT TABS */}
 
-                                        Course Description
-                                    </h2>
-
-                                    <div
-                                        className="
-                        text-sm
-                        leading-6
-                        text-slate-700
-                        break-words
-                        whitespace-normal
-                        [&>p]:mb-2
-                        [&>ul]:list-disc
-                        [&>ul]:pl-6
-                        [&>ul]:mb-2
-                        [&>ol]:list-decimal
-                        [&>ol]:pl-6
-                        [&>ol]:mb-2
-                        [&_strong]:font-bold
-                        [&_em]:italic
-                        [&_u]:underline
-                    "
-                                        dangerouslySetInnerHTML={{
-                                            __html: decodeHTML(course.description)
-                                        }}
-                                    />
-
-                                </div>
-                            </div>
-                        )}
+                        <CourseEngagementTabs
+                            key={course.id}
+                            courseId={course.id}
+                            description={course.description}
+                            isCompleted={isCompleted}
+                        />
 
                     </section>
-
                 </div>
             </main>
 
