@@ -77,7 +77,7 @@ const getApiErrorMessage = (err: unknown, fallback: string) => {
     return fallback;
 };
 
-const RANK_PRIORITY: Record<string, number> = {
+export const RANK_PRIORITY: Record<string, number> = {
     // Top Management
     "MASTER": 1, "MSTR": 1,
     "CHIEF ENGINEER": 2, "CENG": 2, "CHENG": 2,

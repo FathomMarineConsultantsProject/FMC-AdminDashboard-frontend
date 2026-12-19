@@ -1,11 +1,20 @@
 import { AMBER, Bar, Card, Donut, GREEN, GREY, INK, LegendItem, PILLAR_META, PILLAR_ORDER, RED, Ring, SectionTitle, Swatch, Unavailable, chipFor, num, toneStyle } from "./ui";
 import type { Attention, Certificates, CertBucket, CompanyComparison, Departments, PillarKey, RankMatrix, TopGaps } from "./types";
-
+import {RANK_PRIORITY} from "../../pages/Crew"
 /* ------------------------------------------------------------------ */
 /* Company Comparison                                                  */
 /* ------------------------------------------------------------------ */
 const CMP_COLORS = ["#1E3A8A", "#3B82F6", "#A5C8FA"];
+// const sortedRows = [...data.rows].sort((a, b) => {
+//     const rankA = a.rank.trim().toUpperCase();
+//     const rankB = b.rank.trim().toUpperCase();
 
+//     const priorityA = RANK_PRIORITY[rankA] ?? 999;
+//     const priorityB = RANK_PRIORITY[rankB] ?? 999;
+
+//     return priorityA - priorityB
+//         || rankA.localeCompare(rankB);
+// });
 export function CompanyComparisonCard({ data }: { data: CompanyComparison }) {
   const list = data.companies.slice(0, 3);
   return (
@@ -112,6 +121,16 @@ const lvClass = (l: number | null) => (l ? `al-lv al-l${l}` : "al-lv");
 const fmt1 = (v: number | null) => (v == null ? "—" : v.toFixed(1));
 
 export function RankMatrixSection({ data }: { data: RankMatrix }) {
+  const sortedRows = [...data.rows].sort((a, b) => {
+    const rankA = a.rank.trim().toUpperCase();
+    const rankB = b.rank.trim().toUpperCase();
+
+    const priorityA = RANK_PRIORITY[rankA] ?? 999;
+    const priorityB = RANK_PRIORITY[rankB] ?? 999;
+
+    return priorityA - priorityB
+      || rankA.localeCompare(rankB);
+  });
   const legend = [
     { l: 4, t: "Expert ≥3.5" },
     { l: 3, t: "Proficient 3.0–3.4" },
@@ -148,7 +167,7 @@ export function RankMatrixSection({ data }: { data: RankMatrix }) {
               </tr>
             </thead>
             <tbody>
-              {data.rows.map((r) => (
+              {sortedRows.map((r) => (
                 <tr key={r.rank}>
                   <th scope="row" style={{ textAlign: "left", fontWeight: 600 }}>{r.rank}</th>
                   <td style={{ textAlign: "center", color: INK }}>{r.crew}</td>

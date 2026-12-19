@@ -9,7 +9,7 @@ import { CompaniesSection, CompanyFleetSection, CrewReadinessCard, IndexTrendsCa
 import { AttentionCard, CertificatesSection, CompanyComparisonCard, DepartmentCard, RankMatrixSection, TopGapsCard } from "./SectionsC";
 import type { Filters, LiveData } from "./types";
 import { INK, LiveBadge } from "./ui";
-
+import CompanyOverview from "./CompanyOverview";
 const PERIODS = [
   { label: "Last 3 months", months: 3 },
   { label: "Last 6 months", months: 6 },
@@ -65,6 +65,16 @@ export default function AnalyticsLive() {
   useEffect(() => {
     fetchShipOptions(filters.companyId).then(setShips).catch(() => setShips([]));
   }, [filters.companyId]);
+
+  const handleCompanySelect = (companyId: string) => {
+    setFilters((prev) => ({
+      ...prev,
+      companyId,
+      shipId: "",
+    }));
+
+    setFleetCompanyId("");
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -144,7 +154,10 @@ export default function AnalyticsLive() {
             </button>
           </div>
         </header>
-
+        <CompanyOverview
+          companyId={filters.companyId}
+          onSelectCompany={handleCompanySelect}
+        />
         {exportMsg ? <div role="status" style={{ fontSize: 13, color: INK }}>{exportMsg}</div> : null}
         {fatal ? (
           <div className="al-card" role="alert" style={{ padding: 20, display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", color: "#A3271C", background: "#FEF3F2" }}>
