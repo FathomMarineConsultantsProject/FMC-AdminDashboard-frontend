@@ -1,181 +1,294 @@
+import { useEffect, useState } from "react";
+
+// Components
+import AnalyticsHeader from "../features/analytics/components/AnalyticsHeader";
+import AnalyticsFilterBar from "../features/analytics/components/AnalyticsFilters";
+
+// Hooks
+import { useAnalytics } from "../features/analytics/hooks/useAnalytics";
+
+// Services
+import { endpoints } from "../features/analytics/services/analyticsApi";
+
+// Types and utilities
 import {
-    LineChart,
-    Line,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    ResponsiveContainer,
-    BarChart,
-    Bar
-} from 'recharts';
+    id,
+    obj,
+    rows,
+    type AnalyticsFilters,
+    type AnalyticsTab,
+    type PageProps,
+    type Row,
+} from "../features/analytics/types/analytics.types";
 
-// --- Mock Data ---
-const completionData = [
-    { month: 'Jan', completion: 65, target: 80 },
-    { month: 'Feb', completion: 72, target: 80 },
-    { month: 'Mar', completion: 78, target: 80 },
-    { month: 'Apr', completion: 85, target: 85 },
-    { month: 'May', completion: 89, target: 85 },
-    { month: 'Jun', completion: 94, target: 90 },
-];
+// Analytics Pages
+import ExecutiveAnalytics from "../features/analytics/pages/ExecutiveAnalytics";
+import CompanyAnalytics from "../features/analytics/pages/CompanyAnalytics";
+import ShipsAnalytics from "../features/analytics/pages/ShipsAnalytics";
+import CrewAnalytics from "../features/analytics/pages/CrewAnalytics";
+import TrainingAnalytics from "../features/analytics/pages/TrainingAnalytics";
+import AssessmentAnalytics from "../features/analytics/pages/AssessmentAnalytics";
+import ComplianceAnalytics from "../features/analytics/pages/ComplianceAnalytics";
 
-const AnalyticsDashboard = () => {
-    return (
-        <div className="w-full font-sans text-slate-900 pb-12 max-w-7xl mx-auto">
-            
-            {/* Header */}
-            <div className="mb-8">
-                <h1 className="text-3xl font-bold text-slate-950">Analytics Overview</h1>
-                <p className="text-sm text-slate-500 font-medium mt-1">
-                    Monitor fleet performance, crew metrics, and training program completion.
-                </p>
-            </div>
+// ============================================================
+// ANALYTICS PAGE MAPPING
+// ============================================================
 
-            {/* KPI Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-                
-                {/* KPI 1: Total Ships */}
-                <div className="bg-red-50 p-6 rounded-xl border border-blue-100 shadow-sm flex flex-col transition-all hover:shadow-md">
-                    <div className="flex justify-between items-start mb-4">
-                        <div className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-blue-600 text-lg">
-                            🚢
-                        </div>
-                        <span className="text-xs font-bold text-blue-700 bg-blue-100/70 px-2 py-1 rounded-full">
-                            +2 This Year
-                        </span>
-                    </div>
-                    <span className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-1">Total Ships</span>
-                    <span className="text-3xl font-black text-slate-800">42</span>
-                </div>
-
-                {/* KPI 2: Active Seafarers */}
-                <div className="bg-indigo-50 p-6 rounded-xl border border-indigo-100 shadow-sm flex flex-col transition-all hover:shadow-md">
-                    <div className="flex justify-between items-start mb-4">
-                        <div className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-indigo-600 text-lg">
-                            👥
-                        </div>
-                        <span className="text-xs font-bold text-indigo-700 bg-indigo-100/70 px-2 py-1 rounded-full">
-                            +5% M/M
-                        </span>
-                    </div>
-                    <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider mb-1">Active Seafarers</span>
-                    <span className="text-3xl font-black text-slate-800">1,250</span>
-                </div>
-
-                {/* KPI 3: Fleet Size (Tonnage/Capacity) */}
-                <div className="bg-amber-50 p-6 rounded-xl border border-amber-100 shadow-sm flex flex-col transition-all hover:shadow-md">
-                    <div className="flex justify-between items-start mb-4">
-                        <div className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-amber-600 text-lg">
-                            ⚓
-                        </div>
-                        <span className="text-xs font-bold text-amber-700 bg-amber-100/70 px-2 py-1 rounded-full">
-                            Stable
-                        </span>
-                    </div>
-                    <span className="text-xs font-bold text-amber-500 uppercase tracking-wider mb-1">Fleet Size (GT)</span>
-                    <span className="text-3xl font-black text-slate-800">1.5M</span>
-                </div>
-
-                {/* KPI 4: % Completion */}
-                <div className="bg-emerald-50 p-6 rounded-xl border border-emerald-100 shadow-sm flex flex-col transition-all hover:shadow-md">
-                    <div className="flex justify-between items-start mb-4">
-                        <div className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-emerald-600 text-lg">
-                            📈
-                        </div>
-                        <span className="text-xs font-bold text-emerald-700 bg-emerald-100/70 px-2 py-1 rounded-full">
-                            On Track
-                        </span>
-                    </div>
-                    <span className="text-xs font-bold text-emerald-500 uppercase tracking-wider mb-1">Training Completion</span>
-                    <span className="text-3xl font-black text-slate-800">94%</span>
-                </div>
-
-            </div>
-
-            {/* Charts Section */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                
-                {/* Main Line Chart (Spans 2 columns on large screens) */}
-                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm col-span-1 lg:col-span-2">
-                    <div className="mb-6">
-                        <h2 className="text-lg font-bold text-slate-900">Training Completion Trend</h2>
-                        <p className="text-sm text-slate-500">Actual vs Target completion rate over the last 6 months.</p>
-                    </div>
-                    <div className="h-72 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={completionData} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                                <XAxis 
-                                    dataKey="month" 
-                                    axisLine={false} 
-                                    tickLine={false} 
-                                    tick={{ fill: '#64748b', fontSize: 12 }} 
-                                    dy={10}
-                                />
-                                <YAxis 
-                                    axisLine={false} 
-                                    tickLine={false} 
-                                    tick={{ fill: '#64748b', fontSize: 12 }}
-                                    dx={-10}
-                                    domain={[0, 100]}
-                                />
-                                <Tooltip 
-                                    contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                                />
-                                <Line 
-                                    type="monotone" 
-                                    dataKey="completion" 
-                                    name="Actual %"
-                                    stroke="#2563eb" 
-                                    strokeWidth={3} 
-                                    dot={{ r: 4, strokeWidth: 2 }} 
-                                    activeDot={{ r: 6 }} 
-                                />
-                                <Line 
-                                    type="monotone" 
-                                    dataKey="target" 
-                                    name="Target %"
-                                    stroke="#94a3b8" 
-                                    strokeWidth={2} 
-                                    strokeDasharray="4 4" 
-                                    dot={false} 
-                                />
-                            </LineChart>
-                        </ResponsiveContainer>
-                    </div>
-                </div>
-
-                {/* Secondary Bar Chart (Spans 1 column) */}
-                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm col-span-1">
-                    <div className="mb-6">
-                        <h2 className="text-lg font-bold text-slate-900">Module Breakdown</h2>
-                        <p className="text-sm text-slate-500">Completion by category.</p>
-                    </div>
-                    <div className="h-72 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart 
-                                data={[
-                                    { category: 'Safety', value: 98 },
-                                    { category: 'Enviro', value: 85 },
-                                    { category: 'Tech', value: 76 },
-                                ]} 
-                                layout="vertical"
-                                margin={{ top: 0, right: 0, bottom: 0, left: -20 }}
-                            >
-                                <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#e2e8f0" />
-                                <XAxis type="number" hide />
-                                <YAxis dataKey="category" type="category" axisLine={false} tickLine={false} tick={{ fill: '#475569', fontSize: 12, fontWeight: 600 }} />
-                                <Tooltip cursor={{fill: '#f8fafc'}} contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0' }} />
-                                <Bar dataKey="value" fill="#3b82f6" radius={[0, 4, 4, 0]} barSize={24} />
-                            </BarChart>
-                        </ResponsiveContainer>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-    );
+const pages = {
+    Executive: ExecutiveAnalytics,
+    Company: CompanyAnalytics,
+    Ships: ShipsAnalytics,
+    Crew: CrewAnalytics,
+    "Training": TrainingAnalytics,
+     Assessment: AssessmentAnalytics,
+     Compliance: ComplianceAnalytics,
 };
 
-export default AnalyticsDashboard;
+// ============================================================
+// PROPS
+// ============================================================
+
+export interface AnalyticsProps {
+    // Optional authorized company and ship dropdown options
+    companyOptions?: Row[];
+    shipOptions?: Row[];
+
+    // Authenticated company ID for Company Admin
+    lockedCompanyId?: string;
+}
+
+// ============================================================
+// MAIN ANALYTICS COMPONENT
+// ============================================================
+
+export default function Analytics({
+    companyOptions,
+    shipOptions,
+    lockedCompanyId,
+}: AnalyticsProps = {}) {
+
+    // ========================================================
+    // STATE
+    // ========================================================
+
+    const [active, setActive] = useState<AnalyticsTab>("Executive");
+
+    const [filters, setFilters] = useState<AnalyticsFilters>({
+        companyId: lockedCompanyId,
+    });
+
+    const [userId, setUserId] = useState<string>();
+
+    // ========================================================
+    // COMPANY AND SHIP OPTIONS
+    // ========================================================
+
+    const useSupplied =
+        companyOptions !== undefined &&
+        shipOptions !== undefined;
+
+    const companyState = useAnalytics(
+        useSupplied ? null : endpoints.companies
+    );
+
+    const fleetState = useAnalytics(
+        useSupplied ? null : endpoints.ships
+    );
+
+    const companies = useSupplied
+        ? companyOptions
+        : rows(companyState.data?.companyPerformanceMatrix);
+
+    const ships = useSupplied
+        ? shipOptions
+        : rows(fleetState.data?.vesselPerformanceMatrix);
+
+    // ========================================================
+    // COMPANY ADMIN SCOPE
+    // ========================================================
+
+    // The unfiltered combined response returns the company
+    // scope for Company Admin (role_id = 2).
+
+    const lockedCompany =
+        lockedCompanyId ||
+        id(obj(companyState.data?.filters).companyId) ||
+        undefined;
+
+    useEffect(() => {
+        if (lockedCompany) {
+            setFilters((previous) =>
+                previous.companyId === lockedCompany
+                    ? previous
+                    : { companyId: lockedCompany }
+            );
+        }
+    }, [lockedCompany]);
+
+    const effectiveFilters: AnalyticsFilters = {
+        ...filters,
+        companyId: lockedCompany || filters.companyId,
+    };
+
+    // ========================================================
+    // RESET FILTERS
+    // ========================================================
+
+    const reset = () => {
+        setFilters({
+            companyId: lockedCompany,
+        });
+
+        setUserId(undefined);
+    };
+
+    // ========================================================
+    // COMPANY FILTER
+    // ========================================================
+
+    const selectCompany = (companyId: string) => {
+        setFilters({
+            companyId:
+                lockedCompany ||
+                companyId ||
+                undefined,
+        });
+
+        // Clear the selected seafarer when company changes
+        setUserId(undefined);
+    };
+
+    // ========================================================
+    // SHIP FILTER
+    // ========================================================
+
+    const selectShip = (
+        shipId: string,
+        companyId?: string
+    ) => {
+        const ship = ships.find(
+            (item) => id(item.ship_id) === shipId
+        );
+
+        setFilters((previous) => ({
+            companyId:
+                lockedCompany ||
+                companyId ||
+                previous.companyId ||
+                (shipId
+                    ? id(ship?.company_id) || undefined
+                    : undefined),
+
+            shipId: shipId || undefined,
+        }));
+
+        // Clear the selected seafarer when ship changes
+        setUserId(undefined);
+    };
+
+    // ========================================================
+    // TAB NAVIGATION
+    // ========================================================
+
+    const onTab = (tab: AnalyticsTab) => {
+        setActive(tab);
+        setUserId(undefined);
+    };
+
+    // ========================================================
+    // RETRY FILTER OPTIONS
+    // ========================================================
+
+    const retryFilterOptions = () => {
+        if (companyState.error) {
+            companyState.retry();
+        }
+
+        if (fleetState.error) {
+            fleetState.retry();
+        }
+    };
+
+    // ========================================================
+    // SHARED PAGE PROPS
+    // ========================================================
+
+    const props: PageProps = {
+        filters: effectiveFilters,
+
+        // Navigate from Company to Ships
+        onCompany: (companyId) => {
+            if (companyId) {
+                selectCompany(companyId);
+                setActive("Ships");
+            }
+        },
+
+        // Select a specific ship
+        onShip: selectShip,
+
+        // Navigate to individual seafarer profile
+        onCrew: (crewId) => {
+            if (crewId) {
+                setUserId(crewId);
+                setActive("Crew");
+            }
+        },
+
+        // Navigate between analytics tabs
+        onTab,
+
+        // Currently selected seafarer
+        selectedUserId: userId,
+
+        // Return to crew overview
+        onBackToCrew: () => {
+            setUserId(undefined);
+        },
+    };
+
+    // ========================================================
+    // ACTIVE ANALYTICS PAGE
+    // ========================================================
+
+    const Page = pages[active];
+
+    // ========================================================
+    // RENDER
+    // ========================================================
+
+    return (
+        <main className="min-w-0 space-y-4 bg-slate-50 p-3 text-slate-900 sm:p-5 lg:p-6">
+
+            {/* Header and Analytics Tabs */}
+            <AnalyticsHeader
+                active={active}
+                onTab={onTab}
+            />
+
+            {/* Global Company and Ship Filters */}
+            <AnalyticsFilterBar
+                filters={effectiveFilters}
+                companies={companies ?? []}
+                ships={ships ?? []}
+                lockedCompany={lockedCompany}
+                loading={
+                    companyState.loading ||
+                    fleetState.loading
+                }
+                error={
+                    companyState.error ||
+                    fleetState.error
+                }
+                retry={retryFilterOptions}
+                onCompany={selectCompany}
+                onShip={selectShip}
+                onReset={reset}
+            />
+
+            {/* Active Analytics Page */}
+            <Page {...props} />
+
+        </main>
+    );
+}
