@@ -1,0 +1,22 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
+.al-root { font-family: Inter, system-ui, sans-serif; color: #112726; background: #F3F4F6; padding: 32px 24px 48px; box-sizing: border-box; margin: -16px; min-height: 100%; }
+.al-root *, .al-root *::before, .al-root *::after { box-sizing: border-box; }
+.al-root h1, .al-root h2, .al-root p { margin: 0; }
+.al-root a { color: #1F4FB0; }
+.al-root a:hover { color: #163A85; }
+.al-card { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; box-sizing: border-box; min-width: 0; }
+.al-lv { display: inline-block; min-width: 44px; padding: 5px 0; border-radius: 6px; font-weight: 600; font-size: 13px; text-align: center; }
+.al-l4 { background: #E3F5EC; color: #13704A; }
+.al-l3 { background: #E6EEFC; color: #1F4FB0; }
+.al-l2 { background: #FDF1DC; color: #8A5A06; }
+.al-l1 { background: #FCE6E4; color: #A3271C; }
+.al-st { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.al-mx { width: 100%; min-width: 920px; border-collapse: separate; border-spacing: 0; overflow: clip; font-size: 14px; }
+.al-mx th, .al-mx td { border-bottom: 1px solid #EEF0F3; padding: 10px 12px; }
+.al-mx thead th { background: #F9FAFB; font-size: 12px; font-weight: 600; color: #4B5563; text-align: center; }
+.al-mx tbody tr:last-child th, .al-mx tbody tr:last-child td { border-bottom: none; }
+.al-rk { width: 100%; border-collapse: separate; border-spacing: 0; overflow: clip; font-size: 13px; }
+.al-rk th, .al-rk td { border-bottom: 1px solid #EEF0F3; padding: 10px 8px; text-align: left; }
+.al-rk thead th { font-size: 12px; color: #4B5563; font-weight: 600; }
+.al-rk tbody tr:last-child td, .al-rk tbody tr:last-child th { border-bottom: none; }
