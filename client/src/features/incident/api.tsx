@@ -60,8 +60,8 @@ export const getIncidents = async (): Promise<IncidentList[]> => {
     try {
         const response = await api.get("/incidents");
 
-        // Support both a raw array and an object containing incidents.
         const data = response.data;
+
         const rows = Array.isArray(data)
             ? data
             : Array.isArray(data?.incidents)
@@ -72,6 +72,7 @@ export const getIncidents = async (): Promise<IncidentList[]> => {
 
         return rows.map((item: RawIncident) => ({
             ...item,
+
             incident_id: item.incident_id,
             title: item.title,
             description: item.description,
@@ -80,10 +81,22 @@ export const getIncidents = async (): Promise<IncidentList[]> => {
             status: item.status,
             location: item.location_on_ship,
             reportedAt: item.reported_at,
-            training_requested: item.training_requested,
-            training_request_type: item.training_request_type,
-            ai_dashboard_data: item.ai_dashboard_data,
+
+            training_requested:
+                item.training_requested,
+
+            training_request_type:
+                item.training_request_type,
+
+            ai_dashboard_data:
+                item.ai_dashboard_data,
+
+            // New field
+            training_status:
+                item.training_status,
+
         })) as IncidentList[];
+
     } catch (error) {
         console.error("Failed to fetch incidents:", error);
         throw error;
@@ -187,4 +200,37 @@ export const extractIncidentPdf = async (file: File) => {
     });
 
     return response.data;
+};
+
+
+// Get training created for an incident
+export const getTrainingByIncident = async (
+    incidentId: string
+) => {
+    try {
+        const response = await api.get(
+            `/incidents/${incidentId}/training`
+        );
+
+        return response.data.data;
+    } catch (error) {
+        console.error("Error fetching training by incident:", error);
+        throw error;
+    }
+};
+
+// Get prefill information for creating training from an incident
+export const createTrainingByIncident = async (
+    incidentId: string
+) => {
+    try {
+        const response = await api.get(
+            `/incidents/${incidentId}/training/prefill`
+        );
+
+        return response.data.data;
+    } catch (error) {
+        console.error("Error fetching incident training prefill:", error);
+        throw error;
+    }
 };

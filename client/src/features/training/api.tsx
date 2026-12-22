@@ -252,6 +252,27 @@ export const uploadCourseMedia = async (courseId: string | number, contentId: st
     });
     return response.data;
 };
+
+export const replaceCourseMedia = async (
+    courseId: string | number,
+    contentId: string | number,
+    mediaFileId: string | number,
+    file: File
+) => {
+    const formData = new FormData();
+
+    formData.append('file', file);
+
+    const response = await api.put(
+        `/api/courses/${courseId}/contents/${contentId}/media/${mediaFileId}`,
+        formData,
+        {
+            headers: { 'Content-Type': 'multipart/form-data' }
+        }
+    );
+
+    return response.data;
+};
 //  Save URL / YouTube Links
 export const saveContentUrl = async (courseId: string | number, contentId: string | number, url: string) => {
     const response = await api.put(`/api/courses/${courseId}/contents/${contentId}/url`, { url }, {
