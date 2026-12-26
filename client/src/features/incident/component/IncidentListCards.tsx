@@ -15,13 +15,19 @@ import {
     Play,
     Plus,
     Loader2,
+    Trash2,
 } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
 
+import { getDecodedToken } from "@/config/auth";
+
+import { ConfirmDeleteModal } from "@/components/layout/ConfirmDeleteModal";
+
 import {
     getIncidents,
     requestIncidentTraining,
+    deleteIncident,
 } from "@/features/incident/api";
 
 import type { IncidentList } from "@/features/incident/types";
@@ -73,7 +79,16 @@ type IncidentListWithTraining = IncidentList & {
 // ============================================================
 
 export default function IncidentListCards() {
+
     const navigate = useNavigate();
+
+    // ========================================================
+    // Role Check
+    // ========================================================
+
+    const user = getDecodedToken();
+
+    const isSuperAdmin = Number(user?.role_id) === 1;
 
     // ========================================================
     // Incident states
@@ -87,6 +102,22 @@ export default function IncidentListCards() {
     const [refreshing, setRefreshing] = useState(false);
 
     const [error, setError] = useState("");
+
+    // ========================================================
+    // Delete Incident States
+    // ========================================================
+
+    const [incidentToDelete, setIncidentToDelete] = useState<{
+        incidentId: string;
+        title: string;
+    } | null>(null);
+
+    const [isDeleting, setIsDeleting] = useState(false);
+
+    const [deleteFeedback, setDeleteFeedback] = useState<{
+        message: string;
+        success: boolean;
+    } | null>(null);
 
     // ========================================================
     // Fathom Marine training request states
@@ -110,6 +141,7 @@ export default function IncidentListCards() {
 
     const fetchIncidents = useCallback(
         async (isRefresh = false) => {
+
             if (isRefresh) {
                 setRefreshing(true);
             } else {
@@ -119,6 +151,7 @@ export default function IncidentListCards() {
             setError("");
 
             try {
+
                 const data = await getIncidents();
 
                 setIncidents(
@@ -126,6 +159,7 @@ export default function IncidentListCards() {
                 );
 
             } catch (err) {
+
                 console.error(
                     "Failed to fetch incidents:",
                     err
@@ -136,6 +170,7 @@ export default function IncidentListCards() {
                 );
 
             } finally {
+
                 setLoading(false);
                 setRefreshing(false);
             }
@@ -148,12 +183,135 @@ export default function IncidentListCards() {
     }, [fetchIncidents]);
 
     // ========================================================
+    // Open Delete Confirmation Modal
+    // ========================================================
+
+    const handleOpenDeleteModal = (
+        incidentId: string,
+        title: string
+    ) => {
+
+        // Only Super Admin can delete
+        if (
+            !isSuperAdmin ||
+            isDeleting ||
+            refreshing ||
+            submittingIncidentId !== null
+        ) {
+            return;
+        }
+
+        setDeleteFeedback(null);
+
+        setIncidentToDelete({
+            incidentId,
+            title,
+        });
+    };
+
+    // ========================================================
+    // Close Delete Confirmation Modal
+    // ========================================================
+
+    const handleCloseDeleteModal = () => {
+
+        if (isDeleting) return;
+
+        setIncidentToDelete(null);
+    };
+
+    // ========================================================
+    // Delete Incident
+    // ========================================================
+
+    const handleDeleteIncident = async () => {
+
+        // Prevent unauthorized deletion
+        if (
+            !isSuperAdmin ||
+            !incidentToDelete ||
+            isDeleting ||
+            refreshing ||
+            submittingIncidentId !== null
+        ) {
+            return;
+        }
+
+        const { incidentId } = incidentToDelete;
+
+        setIsDeleting(true);
+        setDeleteFeedback(null);
+
+        try {
+
+            await deleteIncident(incidentId);
+
+            // Remove incident only after successful API response
+            setIncidents((previous) =>
+                previous.filter(
+                    (incident) =>
+                        incident.incident_id !== incidentId
+                )
+            );
+
+            // Clear related training request states
+            if (activeRequestIncidentId === incidentId) {
+
+                setActiveRequestIncidentId(null);
+                setSelectedFormats([]);
+            }
+
+            setRequestFeedback((previous) =>
+                previous?.incidentId === incidentId
+                    ? null
+                    : previous
+            );
+
+            setDeleteFeedback({
+                message: "Incident deleted successfully.",
+                success: true,
+            });
+
+        } catch (err) {
+
+            console.error(
+                "Failed to delete incident:",
+                err
+            );
+
+            const apiError = err as {
+                response?: {
+                    data?: {
+                        error?: string;
+                        message?: string;
+                    };
+                };
+            };
+
+            setDeleteFeedback({
+                message:
+                    apiError?.response?.data?.error ||
+                    apiError?.response?.data?.message ||
+                    "Failed to delete incident. Please try again.",
+
+                success: false,
+            });
+
+        } finally {
+
+            setIncidentToDelete(null);
+            setIsDeleting(false);
+        }
+    };
+
+    // ========================================================
     // Create training by incident
     // ========================================================
 
     const handleCreateTrainingByIncident = (
         incidentId: string
     ) => {
+
         const params = new URLSearchParams({
             incidentId,
         });
@@ -170,10 +328,13 @@ export default function IncidentListCards() {
     const handleStartTrainingByIncident = (
         courseId: string | number
     ) => {
+
         if (!courseId) return;
 
         navigate(
-            `/training/view/${encodeURIComponent(String(courseId))}`
+            `/training/view/${encodeURIComponent(
+                String(courseId)
+            )}`
         );
     };
 
@@ -184,10 +345,9 @@ export default function IncidentListCards() {
     const handleOpenTrainingRequest = (
         incidentId: string
     ) => {
+
         setActiveRequestIncidentId(incidentId);
-
         setSelectedFormats([]);
-
         setRequestFeedback(null);
     };
 
@@ -196,8 +356,8 @@ export default function IncidentListCards() {
     // ========================================================
 
     const handleCloseTrainingRequest = () => {
-        setActiveRequestIncidentId(null);
 
+        setActiveRequestIncidentId(null);
         setSelectedFormats([]);
     };
 
@@ -208,6 +368,7 @@ export default function IncidentListCards() {
     const handleToggleFormat = (
         format: TrainingFormat
     ) => {
+
         setSelectedFormats((previous) =>
             previous.includes(format)
                 ? previous.filter(
@@ -224,11 +385,13 @@ export default function IncidentListCards() {
     const handleSubmitTrainingRequest = async (
         incidentId: string
     ) => {
+
         if (submittingIncidentId !== null) {
             return;
         }
 
         if (selectedFormats.length === 0) {
+
             setRequestFeedback({
                 incidentId,
                 message: "Please select at least one training format.",
@@ -239,8 +402,8 @@ export default function IncidentListCards() {
         }
 
         try {
-            setSubmittingIncidentId(incidentId);
 
+            setSubmittingIncidentId(incidentId);
             setRequestFeedback(null);
 
             await requestIncidentTraining(
@@ -255,10 +418,10 @@ export default function IncidentListCards() {
             });
 
             setActiveRequestIncidentId(null);
-
             setSelectedFormats([]);
 
         } catch (err) {
+
             console.error(
                 "Failed to request training:",
                 err
@@ -285,6 +448,7 @@ export default function IncidentListCards() {
             });
 
         } finally {
+
             setSubmittingIncidentId(null);
         }
     };
@@ -296,7 +460,9 @@ export default function IncidentListCards() {
     const getSeverityStyle = (
         severity?: string | null
     ) => {
+
         switch (severity?.toLowerCase()) {
+
             case "critical":
                 return "bg-red-100 text-red-800 ring-red-200";
 
@@ -321,7 +487,9 @@ export default function IncidentListCards() {
     const getStatusStyle = (
         status?: string | null
     ) => {
+
         switch (status?.toLowerCase()) {
+
             case "closed":
             case "resolved":
                 return "bg-emerald-50 text-emerald-700 ring-emerald-200";
@@ -345,6 +513,7 @@ export default function IncidentListCards() {
     const formatDate = (
         date?: string | null
     ) => {
+
         if (!date) return "Not available";
 
         const parsedDate = new Date(date);
@@ -365,6 +534,7 @@ export default function IncidentListCards() {
     // ========================================================
 
     if (loading) {
+
         return (
             <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-slate-200 bg-white">
 
@@ -383,6 +553,7 @@ export default function IncidentListCards() {
     // ========================================================
 
     if (error && incidents.length === 0) {
+
         return (
             <div className="rounded-xl border border-red-200 bg-red-50 p-6">
 
@@ -420,10 +591,11 @@ export default function IncidentListCards() {
     }
 
     // ========================================================
-    // Main component
+    // Main Component
     // ========================================================
 
     return (
+
         <section className="w-full min-w-0 space-y-5">
 
             {/* Header */}
@@ -445,7 +617,11 @@ export default function IncidentListCards() {
                 <button
                     type="button"
                     onClick={() => void fetchIncidents(true)}
-                    disabled={refreshing}
+                    disabled={
+                        refreshing ||
+                        isDeleting ||
+                        incidentToDelete !== null
+                    }
                     className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                 >
 
@@ -460,17 +636,72 @@ export default function IncidentListCards() {
 
             </div>
 
+            {/* =================================================
+                Delete Incident Feedback
+            ================================================== */}
+
+            {deleteFeedback && (
+
+                <div
+                    role={deleteFeedback.success ? "status" : "alert"}
+                    className={`
+                        flex items-center justify-between
+                        gap-3 rounded-lg border px-4 py-3
+                        text-sm font-medium
+                        ${
+                            deleteFeedback.success
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                : "border-red-200 bg-red-50 text-red-700"
+                        }
+                    `}
+                >
+
+                    <span className="flex items-center gap-2">
+
+                        {deleteFeedback.success ? (
+
+                            <Check size={16} />
+
+                        ) : (
+
+                            <AlertTriangle size={16} />
+
+                        )}
+
+                        {deleteFeedback.message}
+
+                    </span>
+
+                    <button
+                        type="button"
+                        onClick={() => setDeleteFeedback(null)}
+                        aria-label="Dismiss deletion feedback"
+                        className="shrink-0 rounded p-1 hover:bg-slate-100"
+                    >
+
+                        <X size={16} />
+
+                    </button>
+
+                </div>
+
+            )}
+
             {/* Fetch error */}
 
             {error && incidents.length > 0 && (
+
                 <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
 
                     {error} Showing the previously loaded incidents.
 
                 </div>
+
             )}
 
-            {/* Summary cards */}
+            {/* =================================================
+                Summary Cards
+            ================================================== */}
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
 
@@ -497,6 +728,7 @@ export default function IncidentListCards() {
                     </p>
 
                     <p className="mt-1 text-2xl font-bold text-red-600">
+
                         {
                             incidents.filter((incident) =>
                                 ["high", "critical"].includes(
@@ -504,6 +736,7 @@ export default function IncidentListCards() {
                                 )
                             ).length
                         }
+
                     </p>
 
                 </div>
@@ -517,6 +750,7 @@ export default function IncidentListCards() {
                     </p>
 
                     <p className="mt-1 text-2xl font-bold text-amber-600">
+
                         {
                             incidents.filter((incident) =>
                                 !["closed", "resolved"].includes(
@@ -524,13 +758,16 @@ export default function IncidentListCards() {
                                 )
                             ).length
                         }
+
                     </p>
 
                 </div>
 
             </div>
 
-            {/* Incident List */}
+            {/* =================================================
+                Incident List
+            ================================================== */}
 
             {incidents.length === 0 ? (
 
@@ -556,17 +793,14 @@ export default function IncidentListCards() {
                 <div className="space-y-4">
 
                     {incidents.map((incident) => {
+
                         const incidentId = incident.incident_id;
 
                         if (!incidentId) return null;
 
                         // ====================================
-                        // Training status
+                        // Training Status
                         // ====================================
-
-                        // Training status comes directly from
-                        // the GET /incidents response.
-                        // No individual training API calls.
 
                         const trainingStatus =
                             incident.training_status;
@@ -664,7 +898,9 @@ export default function IncidentListCards() {
 
                                 <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
 
-                                    {/* Incident information */}
+                                    {/* ====================================
+                                        Incident Information
+                                    ===================================== */}
 
                                     <div className="min-w-0 flex-1">
 
@@ -698,7 +934,7 @@ export default function IncidentListCards() {
 
                                         </div>
 
-                                        {/* Incident title */}
+                                        {/* Incident Title */}
 
                                         <h3 className="break-words text-lg font-bold text-slate-900">
 
@@ -716,11 +952,11 @@ export default function IncidentListCards() {
 
                                         </p>
 
-                                        {/* Incident metadata */}
+                                        {/* Incident Metadata */}
 
                                         <div className="mt-4 flex flex-wrap gap-x-5 gap-y-3 text-sm text-slate-500">
 
-                                            {/* Incident type */}
+                                            {/* Incident Type */}
 
                                             <span className="flex items-center gap-2">
 
@@ -748,7 +984,7 @@ export default function IncidentListCards() {
 
                                             </span>
 
-                                            {/* Reported date */}
+                                            {/* Reported Date */}
 
                                             <span className="flex items-center gap-2">
 
@@ -767,13 +1003,13 @@ export default function IncidentListCards() {
 
                                     </div>
 
-                                    {/* Actions */}
+                                    {/* ====================================
+                                        Action Buttons
+                                    ===================================== */}
 
                                     <div className="flex max-w-full shrink-0 flex-wrap gap-2 border-t border-slate-100 pt-4 lg:max-w-xl lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
 
-                                        {/* ================================= */}
-                                        {/* Request Training from Fathom      */}
-                                        {/* ================================= */}
+                                        {/* Request Training */}
 
                                         <button
                                             type="button"
@@ -796,7 +1032,7 @@ export default function IncidentListCards() {
 
                                         </button>
 
-                                        {/* Training loading */}
+                                        {/* Training Loading */}
 
                                         {isTrainingStatusLoading && (
 
@@ -813,7 +1049,7 @@ export default function IncidentListCards() {
 
                                         )}
 
-                                        {/* Training status error */}
+                                        {/* Training Status Error */}
 
                                         {!isTrainingStatusLoading &&
                                             trainingStatusError && (
@@ -828,9 +1064,7 @@ export default function IncidentListCards() {
 
                                             )}
 
-                                        {/* ================================= */}
-                                        {/* Start Existing Training           */}
-                                        {/* ================================= */}
+                                        {/* Start Existing Training */}
 
                                         {!isTrainingStatusLoading &&
                                             canStartTraining &&
@@ -854,9 +1088,7 @@ export default function IncidentListCards() {
 
                                             )}
 
-                                        {/* ================================= */}
-                                        {/* Create Training by Incident       */}
-                                        {/* ================================= */}
+                                        {/* Create Training */}
 
                                         {!isTrainingStatusLoading &&
                                             canCreateTraining && (
@@ -879,9 +1111,7 @@ export default function IncidentListCards() {
 
                                             )}
 
-                                        {/* ================================= */}
-                                        {/* Training Not Available            */}
-                                        {/* ================================= */}
+                                        {/* Training Not Available */}
 
                                         {!isTrainingStatusLoading &&
                                             !trainingStatusError &&
@@ -968,13 +1198,55 @@ export default function IncidentListCards() {
 
                                         </button>
 
+                                        {/* =================================
+                                            DELETE INCIDENT
+                                            SUPER ADMIN ONLY
+                                        ================================== */}
+
+                                        {isSuperAdmin && (
+
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleOpenDeleteModal(
+                                                        incidentId,
+                                                        incident.title ||
+                                                            "Untitled incident"
+                                                    )
+                                                }
+                                                disabled={
+                                                    isDeleting ||
+                                                    refreshing ||
+                                                    submittingIncidentId !== null
+                                                }
+                                                className="
+                                                    inline-flex items-center
+                                                    justify-center gap-2
+                                                    rounded-lg border border-red-200
+                                                    bg-red-50 px-4 py-2.5
+                                                    text-sm font-semibold
+                                                    text-red-700 transition
+                                                    hover:bg-red-100
+                                                    disabled:cursor-not-allowed
+                                                    disabled:opacity-50
+                                                "
+                                            >
+
+                                                <Trash2 size={16} />
+
+                                                Delete
+
+                                            </button>
+
+                                        )}
+
                                     </div>
 
                                 </div>
 
-                                {/* ====================================== */}
-                                {/* Fathom Marine Training Request Selector */}
-                                {/* ====================================== */}
+                                {/* ======================================
+                                    Fathom Marine Training Request
+                                ======================================= */}
 
                                 {activeRequestIncidentId === incidentId && (
 
@@ -1002,7 +1274,7 @@ export default function IncidentListCards() {
 
                                         </div>
 
-                                        {/* Format selection */}
+                                        {/* Format Selection */}
 
                                         <div className="mt-4 flex flex-wrap gap-3">
 
@@ -1032,11 +1304,19 @@ export default function IncidentListCards() {
                                                         disabled={
                                                             submittingIncidentId !== null
                                                         }
-                                                        className={`inline-flex min-w-24 items-center justify-center gap-2 rounded-lg border px-5 py-3 text-sm font-semibold transition disabled:opacity-50 ${
-                                                            isSelected
-                                                                ? "border-teal-600 bg-teal-600 text-white shadow-sm"
-                                                                : "border-slate-200 bg-white text-slate-700 hover:border-teal-400 hover:bg-teal-50"
-                                                        }`}
+                                                        className={`
+                                                            inline-flex min-w-24
+                                                            items-center justify-center
+                                                            gap-2 rounded-lg border
+                                                            px-5 py-3 text-sm
+                                                            font-semibold transition
+                                                            disabled:opacity-50
+                                                            ${
+                                                                isSelected
+                                                                    ? "border-teal-600 bg-teal-600 text-white shadow-sm"
+                                                                    : "border-slate-200 bg-white text-slate-700 hover:border-teal-400 hover:bg-teal-50"
+                                                            }
+                                                        `}
                                                     >
 
                                                         {isSelected && (
@@ -1052,7 +1332,7 @@ export default function IncidentListCards() {
 
                                         </div>
 
-                                        {/* Selected formats */}
+                                        {/* Selected Formats */}
 
                                         <p className="mt-3 text-xs text-slate-500">
 
@@ -1062,7 +1342,7 @@ export default function IncidentListCards() {
 
                                         </p>
 
-                                        {/* Submit and cancel */}
+                                        {/* Submit and Cancel */}
 
                                         <div className="mt-5 flex flex-wrap items-center gap-2">
 
@@ -1118,7 +1398,7 @@ export default function IncidentListCards() {
 
                                 )}
 
-                                {/* Training request feedback */}
+                                {/* Training Request Feedback */}
 
                                 {requestFeedback?.incidentId === incidentId && (
 
@@ -1142,6 +1422,28 @@ export default function IncidentListCards() {
                     })}
 
                 </div>
+
+            )}
+
+            {/* =================================================
+                DELETE CONFIRMATION MODAL
+                SUPER ADMIN ONLY
+            ================================================== */}
+
+            {isSuperAdmin && (
+
+                <ConfirmDeleteModal
+                    isOpen={incidentToDelete !== null}
+                    onClose={handleCloseDeleteModal}
+                    onConfirm={() =>
+                        void handleDeleteIncident()
+                    }
+                    itemName={
+                        incidentToDelete?.title ||
+                        "this incident"
+                    }
+                    isDeleting={isDeleting}
+                />
 
             )}
 

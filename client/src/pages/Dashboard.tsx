@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import RecentUsersTable from "@/features/dashboardMain/RecentUsersTable";
 import IncidentTrainingRequestsTable from "@/features/dashboardMain/IncidentTrainingRequestsTable";
 import RecentUserActivity from "@/features/dashboardMain/RecentUserActivity";
-
+import MyAssignments from "@/features/dashboardMain/MyAssignments";
 // Existing mock data for other roles
 const recentActivities = [
     {
@@ -377,7 +377,7 @@ const Dashboard = () => {
 
                 </div>
             </div>
-
+            <MyAssignments />
             {/* Superadmin Only: Recent Users */}
             {isSuperAdmin && (
                 <div className="w-full">

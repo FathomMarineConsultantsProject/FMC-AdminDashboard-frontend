@@ -117,12 +117,6 @@ export const updateIncident = async (
     return response.data;
 };
 
-export const deleteIncident = async (
-    incidentId: string | number
-) => {
-    const response = await api.delete(`/incidents/${incidentId}`);
-    return response.data;
-};
 
 // -------------------- Training APIs --------------------
 
@@ -231,6 +225,22 @@ export const createTrainingByIncident = async (
         return response.data.data;
     } catch (error) {
         console.error("Error fetching incident training prefill:", error);
+        throw error;
+    }
+};
+
+export const deleteIncident = async (
+    incidentId: string
+) => {
+    try {
+        const response = await api.delete(
+            `/incidents/${incidentId}`
+        );
+
+        return response.data;
+
+    } catch (error) {
+        console.error("Error deleting incident:", error);
         throw error;
     }
 };

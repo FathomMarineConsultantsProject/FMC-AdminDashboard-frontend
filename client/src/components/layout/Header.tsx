@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "@/config/axios";
 
 import LanguageSelector from "../LanguageSelector";
 
 const Header: React.FC = () => {
-
+    const navigate = useNavigate();
     const user = localStorage.getItem("username");
 
     const [seaMiles, setSeaMiles] = useState<number>(0);
@@ -202,25 +203,41 @@ const Header: React.FC = () => {
                         LANGUAGE TRANSLATION
                     ================================================= */}
 
-                     <LanguageSelector />
+                    <LanguageSelector />
 
 
                     {/* =================================================
                         SEAMILES
                     ================================================= */}
 
-                    <div
+                    {/* =================================================
+    SEAMILES BUTTON
+================================================= */}
+
+                    <button
+                        type="button"
                         translate="no"
+                        onClick={() => navigate("/seamiles")}
+                        title="View SeaMiles & Training Engagement"
+                        aria-label="Open SeaMiles page"
                         className="
-                            flex items-center gap-2 sm:gap-3
-                            px-2 sm:px-3 py-2
-                            rounded-xl
-                            bg-white/70
-                            border border-[#0B7285]/15
-                            shadow-sm
-                            transition-all duration-300
-                            hover:shadow-md
-                        "
+                                flex items-center gap-2 sm:gap-3
+                                px-2 sm:px-3 py-2
+                                rounded-xl
+                                bg-white/70
+                                border border-[#0B7285]/15
+                                shadow-sm
+                                transition-all duration-300
+                                cursor-pointer
+                                text-left
+                                hover:bg-white
+                                hover:shadow-md
+                                hover:border-[#0B7285]/40
+                                active:scale-[0.98]
+                                focus-visible:outline-none
+                                focus-visible:ring-2
+                                focus-visible:ring-[#0B7285]/40
+    "
                     >
 
                         {/* SeaMiles Logo */}
@@ -244,10 +261,9 @@ const Header: React.FC = () => {
                                     sm:w-8 sm:h-8
                                     object-contain
                                 "
-                            />
+                                                />
 
                         </div>
-
 
                         {/* SeaMiles Value */}
 
@@ -261,9 +277,7 @@ const Header: React.FC = () => {
                                 tracking-wider
                                 text-slate-400
                             ">
-
                                 SeaMiles
-
                             </span>
 
                             <span className="
@@ -273,17 +287,15 @@ const Header: React.FC = () => {
                                 text-[#0B7285]
                                 tabular-nums
                             ">
-
                                 {loadingSeaMiles
                                     ? "..."
                                     : seaMiles.toFixed(2)
                                 }
-
                             </span>
 
                         </div>
 
-                    </div>
+                    </button>
 
 
                     {/* =================================================

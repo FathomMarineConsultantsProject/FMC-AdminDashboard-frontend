@@ -5,7 +5,7 @@ export interface Filters {
   shipId: string;
   months: number;
 }
-
+import type { SeaMilesFleet } from "./api";
 export type PillarKey = "learn" | "competency" | "immersive" | "assurance" | "intelligence";
 
 export interface Snapshot {
@@ -223,6 +223,7 @@ export interface LiveData {
   certificates?: Certificates;
   attention?: Attention;
   topGaps?: TopGaps;
+  seamiles?: SeaMilesFleet;
 }
 
 export interface LiveResponse {

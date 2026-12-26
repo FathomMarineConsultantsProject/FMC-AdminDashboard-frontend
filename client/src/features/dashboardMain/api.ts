@@ -144,3 +144,46 @@ export const getUsersWithRecentActivity =
 
         return response.data;
     };
+
+
+// Get training assigned to the logged-in user
+export const getMyAssignedCourses = async (
+    signal?: AbortSignal
+) => {
+    try {
+        const response = await api.get(
+            "/api/courses/my-assigned",
+            { signal }
+        );
+
+        return response.data;
+
+    } catch (error) {
+        if (!signal?.aborted) {
+            console.error("Error fetching assigned training:", error);
+        }
+
+        throw error;
+    }
+};
+
+// Get assessments assigned to the logged-in user
+export const getAssignedAssessments = async (
+    signal?: AbortSignal
+) => {
+    try {
+        const response = await api.get(
+            "/assessments/assigned",
+            { signal }
+        );
+
+        return response.data;
+
+    } catch (error) {
+        if (!signal?.aborted) {
+            console.error("Error fetching assigned assessments:", error);
+        }
+
+        throw error;
+    }
+};

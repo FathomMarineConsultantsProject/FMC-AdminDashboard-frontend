@@ -21,7 +21,7 @@ import Register from "./pages/Register.tsx";
 
 import ForgotPassword from "./pages/ForgotPassword.tsx";
 import NewUsersLast7Days from "./features/dashboardMain/NewUsersLast7Days.tsx";
-
+import SeaMilesEngagement from "./components/layout/SeaMilesEngagement.tsx";
 import Dashboard from "./pages/Dashboard.tsx";
 
 import Assessment from "./pages/Assessment.tsx";
@@ -251,7 +251,7 @@ createRoot(document.getElementById("root")!).render(
               {/* =================================================
                             MAIN ROUTES
                         ================================================= */}
-
+              
               <Route
                 path="dashboard"
                 element={<Dashboard />}
@@ -659,6 +659,7 @@ createRoot(document.getElementById("root")!).render(
                   </SubscriptionGuard>
                 }
               />
+
               {/* =================================================
                             SUBSCRIPTION MANAGEMENT
                         ================================================= */}
@@ -667,7 +668,10 @@ createRoot(document.getElementById("root")!).render(
                 path="subscription-management"
                 element={<SubscriptionManagement />}
               />
-
+              <Route
+                path="/seamiles"
+                element={<SeaMilesEngagement />}
+            />
               {/* =================================================
                             404
                         ================================================= */}

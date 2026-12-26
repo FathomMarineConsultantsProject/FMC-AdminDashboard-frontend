@@ -10,6 +10,8 @@ import { AttentionCard, CertificatesSection, CompanyComparisonCard, DepartmentCa
 import type { Filters, LiveData } from "./types";
 import { INK, LiveBadge } from "./ui";
 import CompanyOverview from "./CompanyOverview";
+//import SeaMilesEngagement from "./SeaMilesEngagement";
+import { getDecodedToken } from "@/config/auth";
 const PERIODS = [
   { label: "Last 3 months", months: 3 },
   { label: "Last 6 months", months: 6 },
@@ -48,6 +50,7 @@ function SectionError({ name, message }: { name: string; message: string }) {
 const row = { display: "flex", flexWrap: "wrap", gap: 20, alignItems: "stretch" } as const;
 
 export default function AnalyticsLive() {
+  const currentUser = getDecodedToken();
   const [filters, setFilters] = useState<Filters>({ companyId: "", shipId: "", months: 6 });
   const [fleetCompanyId, setFleetCompanyId] = useState("");
   const [companies, setCompanies] = useState<Option[]>([]);
@@ -57,7 +60,8 @@ export default function AnalyticsLive() {
   const [loading, setLoading] = useState(true);
   const [fatal, setFatal] = useState<string | null>(null);
   const [exportMsg, setExportMsg] = useState<string | null>(null);
-
+  
+  
   useEffect(() => {
     fetchCompanyOptions().then(setCompanies).catch(() => setCompanies([]));
   }, []);
@@ -179,6 +183,22 @@ export default function AnalyticsLive() {
             {err("incidentRequests", "Incident Training Requests")}
             {data.incidentRequests ? <IncidentRequestsCard data={data.incidentRequests} /> : null}
           </div>
+          {/* =====================================================
+    SEAMILES & TRAINING ENGAGEMENT
+===================================================== */}
+
+{/* {currentUser?.user_id != null && (
+    <SeaMilesEngagement
+        key={String(currentUser.user_id)}
+        userId={currentUser.user_id}
+        roleId={Number(currentUser.role_id)}
+        fleetData={data.seamiles ?? null}
+        fleetLoading={loading}
+        fleetError={errors.seamiles || fatal || null}
+
+        onRefreshFleet={load}
+    />
+)} */}
 
           <div style={row}>
             {err("pillars", "Competency Index")}
