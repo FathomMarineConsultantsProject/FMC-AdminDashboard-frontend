@@ -85,20 +85,20 @@ const EARNING_RULES = [
     },
 ];
 
-const PLANNED_RULES = [
-    {
-        activity: "Incident converted into a training request",
-        miles: 5,
-    },
-    {
-        activity: "Anandam activity",
-        miles: 2,
-    },
-    {
-        activity: "Task completion",
-        miles: 1,
-    },
-];
+// const PLANNED_RULES = [
+//     {
+//         activity: "Incident converted into a training request",
+//         miles: 5,
+//     },
+//     {
+//         activity: "Anandam activity",
+//         miles: 2,
+//     },
+//     {
+//         activity: "Task completion",
+//         miles: 1,
+//     },
+// ];
 
 // ======================================================
 // FIVE TIERS

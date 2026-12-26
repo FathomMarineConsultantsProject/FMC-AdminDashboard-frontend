@@ -11,7 +11,7 @@ import type { Filters, LiveData } from "./types";
 import { INK, LiveBadge } from "./ui";
 import CompanyOverview from "./CompanyOverview";
 //import SeaMilesEngagement from "./SeaMilesEngagement";
-import { getDecodedToken } from "@/config/auth";
+//import { getDecodedToken } from "@/config/auth";
 const PERIODS = [
   { label: "Last 3 months", months: 3 },
   { label: "Last 6 months", months: 6 },
@@ -50,7 +50,7 @@ function SectionError({ name, message }: { name: string; message: string }) {
 const row = { display: "flex", flexWrap: "wrap", gap: 20, alignItems: "stretch" } as const;
 
 export default function AnalyticsLive() {
-  const currentUser = getDecodedToken();
+  //const currentUser = getDecodedToken();
   const [filters, setFilters] = useState<Filters>({ companyId: "", shipId: "", months: 6 });
   const [fleetCompanyId, setFleetCompanyId] = useState("");
   const [companies, setCompanies] = useState<Option[]>([]);
