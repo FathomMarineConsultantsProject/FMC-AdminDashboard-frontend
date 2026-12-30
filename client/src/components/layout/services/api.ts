@@ -1,5 +1,5 @@
 import api from "@/config/axios";
-
+import { isAxiosError } from "axios";
 // ======================================================
 // DROPDOWN OPTIONS
 // ======================================================
@@ -460,6 +460,163 @@ export const fetchShipOptions = async (
             console.error(
                 "fetchShipOptions error:",
                 error
+            );
+        }
+
+        throw error;
+    }
+};
+
+// ======================================================
+// SEAMILES EVENT TYPES
+// ======================================================
+
+export type SeaMilesEventType =
+    | "TRAINING_COMPLETED"
+    | "ASSESSMENT_PASSED"
+    | "CERTIFICATE_ISSUED"
+    | "AI_USED";
+
+// ======================================================
+// SEAMILES EARNING RULE
+// ======================================================
+
+export interface SeaMilesRule {
+    event_type: SeaMilesEventType;
+
+    pillar: string;
+
+    activity: string;
+
+    rule: string;
+
+    seamiles: number;
+
+    default_seamiles: number;
+
+    source: "DEFAULT" | "COMPANY";
+
+    updated_at?: string | null;
+
+    updated_by?: number | string | null;
+}
+
+// ======================================================
+// COMPANY-WISE RULES RESPONSE
+// ======================================================
+
+export interface SeaMilesRulesData {
+    company_id: string | null;
+
+    can_edit: boolean;
+
+    data: SeaMilesRule[];
+}
+
+interface SeaMilesRulesResponse
+    extends SeaMilesResponse<SeaMilesRule[]> {
+
+    company_id?: string | null;
+
+    can_edit?: boolean;
+}
+
+// ======================================================
+// GET COMPANY-WISE SEAMILES RULES
+// ======================================================
+
+export const getSeaMilesRules = async (
+    companyId?: string | null,
+    signal?: AbortSignal
+): Promise<SeaMilesRulesData> => {
+    try {
+        const res = await api.get<SeaMilesRulesResponse>(
+            "/api/seamiles/rules",
+            {
+                params: companyId
+                    ? { companyId }
+                    : {},
+
+                signal,
+            }
+        );
+
+        if (
+            !res.data.success ||
+            !Array.isArray(res.data.data)
+        ) {
+            throw new Error(
+                res.data.message ||
+                "Failed to fetch SeaMiles rules"
+            );
+        }
+
+        return {
+            company_id:
+                res.data.company_id ?? null,
+
+            can_edit:
+                res.data.can_edit === true,
+
+            data:
+                res.data.data,
+        };
+
+    } catch (error) {
+        if (!signal?.aborted) {
+            console.error(
+                "getSeaMilesRules error:",
+                error
+            );
+        }
+
+        throw error;
+    }
+};
+
+
+
+// ======================================================
+// UPDATE GLOBAL OR COMPANY-SPECIFIC SEAMILES RULE
+// ======================================================
+
+export const updateSeaMilesRule = async (
+    eventType: SeaMilesEventType,
+    seamiles: number,
+    companyId: string | null
+): Promise<void> => {
+    try {
+        const res = await api.patch<
+            SeaMilesResponse<unknown>
+        >(
+            `/api/seamiles/rules/${eventType}`,
+            {
+                seamiles,
+            },
+            {
+                params: companyId
+                    ? { companyId }
+                    : {},
+            }
+        );
+
+        if (!res.data.success) {
+            throw new Error(
+                res.data.message ||
+                "Failed to update SeaMiles rule"
+            );
+        }
+
+    } catch (error) {
+        console.error(
+            "updateSeaMilesRule error:",
+            error
+        );
+
+        if (isAxiosError<{ message?: string }>(error)) {
+            throw new Error(
+                error.response?.data?.message ||
+                "Failed to update SeaMiles rule"
             );
         }
 
