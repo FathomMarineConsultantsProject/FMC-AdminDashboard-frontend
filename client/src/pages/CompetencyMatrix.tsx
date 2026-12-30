@@ -92,15 +92,7 @@ const CompetencyMatrix: React.FC = () => {
         useState<TabType>('dashboard');
 
     // ========================================================
-    // 2. INCLUDE TEST DATA
-    // Only applicable to Super Admin in Pillars and Ranks
-    // ========================================================
-
-    const [includeTestData, setIncludeTestData] =
-        useState<boolean>(true);
-
-    // ========================================================
-    // 3. FILTER STATE
+    // 2. FILTER STATE
     // ========================================================
 
     const [filters, setFilters] =
@@ -128,7 +120,7 @@ const CompetencyMatrix: React.FC = () => {
         });
 
     // ========================================================
-    // 4. ROLE BASED ACCESS
+    // 3. ROLE BASED ACCESS
     // ========================================================
 
     const roleId = Number(filters.role_id);
@@ -156,7 +148,7 @@ const CompetencyMatrix: React.FC = () => {
     });
 
     // ========================================================
-    // 5. SHIPS STATE
+    // 4. SHIPS STATE
     // ========================================================
 
     const [shipsList, setShipsList] =
@@ -166,7 +158,7 @@ const CompetencyMatrix: React.FC = () => {
         useState(false);
 
     // ========================================================
-    // 6. FETCH SHIPS
+    // 5. FETCH SHIPS
     // ========================================================
 
     useEffect(() => {
@@ -234,7 +226,7 @@ const CompetencyMatrix: React.FC = () => {
     ]);
 
     // ========================================================
-    // 7. FETCH COMPETENCY MATRIX
+    // 6. FETCH COMPETENCY MATRIX
     // ========================================================
 
     const {
@@ -243,7 +235,7 @@ const CompetencyMatrix: React.FC = () => {
     } = useMatrixData(filters);
 
     // ========================================================
-    // 8. HANDLE SHIP SELECTION FROM DASHBOARD
+    // 7. HANDLE SHIP SELECTION FROM DASHBOARD
     // ========================================================
 
     const handleShipSelection = (
@@ -271,7 +263,7 @@ const CompetencyMatrix: React.FC = () => {
     };
 
     // ========================================================
-    // 9. HANDLE TAB CHANGE
+    // 8. HANDLE TAB CHANGE
     // ========================================================
 
     const handleTabChange = (
@@ -298,7 +290,7 @@ const CompetencyMatrix: React.FC = () => {
     };
 
     // ========================================================
-    // 10. MAIN UI
+    // 9. MAIN UI
     // ========================================================
 
     return (
@@ -316,15 +308,11 @@ const CompetencyMatrix: React.FC = () => {
                 <div>
 
                     <h1 className="text-2xl font-bold text-gray-900">
-
                         Competency & Readiness
-
                     </h1>
 
                     <p className="text-sm text-gray-500 mt-1">
-
                         Monitor fleet compliance and seafarer readiness
-
                     </p>
 
                 </div>
@@ -334,60 +322,6 @@ const CompetencyMatrix: React.FC = () => {
                 ============================================ */}
 
                 <div className="flex flex-wrap items-center gap-4">
-
-                    {/* ========================================
-                        INCLUDE TEST DATA
-                        SUPER ADMIN ONLY
-                        PILLARS AND RANKS TAB ONLY
-                    ======================================== */}
-
-                    {/* {isSuperAdmin && activeTab === 'pillars' && (
-
-                        <label
-                            className="
-                                inline-flex
-                                items-center
-                                gap-2
-                                cursor-pointer
-                                border
-                                border-gray-300
-                                rounded-md
-                                bg-white
-                                px-3
-                                py-2
-                                text-sm
-                                text-slate-700
-                                select-none
-                            "
-                        >
-
-                            <input
-                                type="checkbox"
-                                checked={includeTestData}
-                                onChange={event =>
-                                    setIncludeTestData(
-                                        event.target.checked
-                                    )
-                                }
-                                className="
-                                    w-4
-                                    h-4
-                                    rounded
-                                    border-gray-300
-                                    accent-[#1C9290]
-                                    cursor-pointer
-                                "
-                            />
-
-                            <span className="font-medium">
-
-                                Include test data
-
-                            </span>
-
-                        </label>
-
-                    )} */}
 
                     {/* ========================================
                         VESSEL FILTER
@@ -437,9 +371,7 @@ const CompetencyMatrix: React.FC = () => {
                                     key={ship.ship_id}
                                     value={ship.ship_id}
                                 >
-
                                     {ship.ship_name}
-
                                 </option>
 
                             ))}
@@ -482,9 +414,7 @@ const CompetencyMatrix: React.FC = () => {
                         >
 
                             <option value="">
-
                                 All Departments
-
                             </option>
 
                             {DEPARTMENT_COLUMNS.map(column => (
@@ -493,9 +423,7 @@ const CompetencyMatrix: React.FC = () => {
                                     key={column.prefix}
                                     value={column.label}
                                 >
-
                                     {column.label}
-
                                 </option>
 
                             ))}
@@ -532,14 +460,19 @@ const CompetencyMatrix: React.FC = () => {
                     {visibleTabs.map(tab => (
 
                         <button
+
                             key={tab.id}
+
                             type="button"
+
                             onClick={() =>
                                 handleTabChange(tab.id)
                             }
+
                             aria-pressed={
                                 activeTab === tab.id
                             }
+
                             className={`
                                 whitespace-nowrap
                                 px-5
@@ -559,6 +492,7 @@ const CompetencyMatrix: React.FC = () => {
                                         : 'text-slate-700 hover:bg-slate-50'
                                 }
                             `}
+
                         >
 
                             {tab.label}
@@ -682,6 +616,8 @@ const CompetencyMatrix: React.FC = () => {
                 {/* ============================================
                     TAB 4: PILLARS AND RANKS
                     SUPER ADMIN AND ADMIN ONLY
+
+                    INCLUDE ALL DATA
                 ============================================ */}
 
                 {activeTab === 'pillars' &&
@@ -693,9 +629,7 @@ const CompetencyMatrix: React.FC = () => {
 
                                 filters={filters}
 
-                                includeTestData={
-                                    isSuperAdmin && includeTestData
-                                }
+                                includeTestData={true}
 
                             />
 
