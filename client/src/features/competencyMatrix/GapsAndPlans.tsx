@@ -58,19 +58,19 @@ const CARD =
     'bg-white border border-slate-200 rounded-xl overflow-hidden';
 
 const INPUT =
-    'w-full rounded-md border border-slate-300 bg-[#F8FAFB] px-3 py-2.5 text-[18px] text-slate-800 outline-none focus:border-[#2D6B63]';
+    'w-full rounded-md border border-slate-300 bg-[#F8FAFB] px-3 py-2.5 text-[16px] text-slate-800 outline-none focus:border-[#2D6B63]';
 
 const BUTTON =
-    'rounded-md border border-slate-300 bg-white px-4 py-2.5 text-[18px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed';
+    'rounded-md border border-slate-300 bg-white px-4 py-2.5 text-[16px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed';
 
 const PRIMARY_BUTTON =
-    'rounded-md bg-[#153E46] px-4 py-2.5 text-[18px] font-medium text-white hover:bg-[#245E51] disabled:opacity-50 disabled:cursor-not-allowed';
+    'rounded-md bg-[#153E46] px-4 py-2.5 text-[16px] font-medium text-white hover:bg-[#245E51] disabled:opacity-50 disabled:cursor-not-allowed';
 
 const TH =
-    'px-4 py-3 text-left text-[16px] font-semibold text-slate-600';
+    'px-4 py-3 text-left text-[14px] font-semibold text-slate-600';
 
 const TD =
-    'px-4 py-4 text-[18px] text-slate-700 align-top';
+    'px-4 py-4 text-[16px] text-slate-700 align-top';
 // ============================================================
 // HELPERS
 // ============================================================
