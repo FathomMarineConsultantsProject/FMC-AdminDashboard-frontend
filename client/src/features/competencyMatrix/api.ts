@@ -127,7 +127,7 @@ const buildCompetencyParams = <
         string,
         string | number | boolean
     > = {
-        excludeTest: 'true'
+        excludeTest: 'false'
     };
 
     Object.entries(filters ?? {}).forEach(

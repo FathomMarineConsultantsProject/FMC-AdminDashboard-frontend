@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 
 import { getPillarsAndRanks } from './api';
 
@@ -172,9 +173,13 @@ const getRankPriority = (
 ): number => {
 
     const candidates = [
+
         row.name,
+
         row.rank,
+
         ...(row.rank_variants || [])
+
     ];
 
     for (const candidate of candidates) {
@@ -184,12 +189,12 @@ const getRankPriority = (
         const priority = RANK_PRIORITY[normalized];
 
         if (typeof priority === 'number') {
+
             return priority;
+
         }
 
     }
-
-    // Unrecognized ranks appear at the bottom.
 
     return 999;
 
@@ -206,10 +211,13 @@ const sortRankRows = (
     return [...rows].sort((a, b) => {
 
         const priorityA = getRankPriority(a);
+
         const priorityB = getRankPriority(b);
 
         if (priorityA !== priorityB) {
+
             return priorityA - priorityB;
+
         }
 
         return a.name.localeCompare(b.name);
@@ -290,11 +298,15 @@ const formatNumber = (
         value == null ||
         !Number.isFinite(Number(value))
     ) {
+
         return '—';
+
     }
 
     return Number(value).toLocaleString('en-US', {
+
         maximumFractionDigits: digits
+
     });
 
 };
@@ -307,36 +319,12 @@ const formatPercent = (
         value == null ||
         !Number.isFinite(Number(value))
     ) {
+
         return '—';
+
     }
 
     return `${formatNumber(value)}%`;
-
-};
-
-const formatDate = (
-    value?: string | null
-): string => {
-
-    if (!value) return '—';
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-        return '—';
-    }
-
-    return date.toLocaleDateString('en-GB', {
-
-        day: 'numeric',
-
-        month: 'short',
-
-        year: 'numeric',
-
-        timeZone: 'UTC'
-
-    });
 
 };
 
@@ -345,12 +333,17 @@ const clampPercent = (
 ): number => {
 
     if (!Number.isFinite(Number(value))) {
+
         return 0;
+
     }
 
     return Math.min(
+
         100,
+
         Math.max(0, Number(value))
+
     );
 
 };
@@ -433,12 +426,19 @@ const PillarProgress: React.FC<{
         <div className="flex items-center gap-3 min-w-[230px]">
 
             <div
+
                 className="relative flex-1 h-3 bg-[#F0F0EA] rounded"
+
                 role="img"
+
                 aria-label={
+
                     `Achieved ${formatPercent(achieved)}, ` +
+
                     `required ${formatPercent(pillar.required)}`
+
                 }
+
             >
 
                 {/* Achieved percentage */}
@@ -476,7 +476,9 @@ const PillarProgress: React.FC<{
                     }}
 
                     title={
+
                         `Required: ${formatPercent(pillar.required)}`
+
                     }
 
                 />
@@ -541,7 +543,9 @@ const PillarGapBadge: React.FC<{
         <span className="inline-block rounded bg-[#F4D8CF] px-2.5 py-1 text-[14px] leading-5 font-medium text-[#963E2D] whitespace-nowrap">
 
             {pillar.gap != null
+
                 ? `${formatNumber(pillar.gap)} points short`
+
                 : 'Below target'}
 
         </span>
@@ -645,8 +649,11 @@ const RankScoreCell: React.FC<RankScoreCellProps> = ({
 }) => {
 
     const value =
+
         mode === 'level'
+
             ? score
+
             : percentage;
 
     if (
@@ -667,11 +674,15 @@ const RankScoreCell: React.FC<RankScoreCellProps> = ({
     }
 
     const color =
+
         level != null
 
             ? (
+
                 LEVEL_COLORS[level] ||
+
                 'bg-slate-100 text-slate-600'
+
             )
 
             : 'bg-slate-100 text-slate-600';
@@ -681,7 +692,9 @@ const RankScoreCell: React.FC<RankScoreCellProps> = ({
         <span className={`inline-flex min-w-[70px] justify-center rounded px-2 py-1.5 text-[16px] leading-6 font-semibold ${color}`}>
 
             {mode === 'level'
+
                 ? Number(value).toFixed(1)
+
                 : formatPercent(value)}
 
         </span>
@@ -721,6 +734,7 @@ const RankStatusBadge: React.FC<{
             className={`inline-block whitespace-nowrap rounded px-2.5 py-1 text-[14px] leading-5 font-medium ${
 
                 STATUS_COLORS[status] ||
+
                 'bg-slate-100 text-slate-600'
 
             }`}
@@ -744,15 +758,21 @@ const escapeCSV = (
 ): string => {
 
     let text =
+
         value == null
+
             ? ''
+
             : String(value);
 
     // Prevent spreadsheet formula injection.
 
     if (
+
         typeof value === 'string' &&
+
         /^\s*[=+\-@]/.test(text)
+
     ) {
 
         text = `'${text}`;
@@ -794,8 +814,11 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
     // ========================================================
 
     const companyId =
+
         filters.company_id === 'All Companies'
+
             ? undefined
+
             : filters.company_id;
 
     const shipId = filters.ship_id;
@@ -887,13 +910,19 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
                     );
 
                 if (
+
                     !response.pillars ||
+
                     !response.ranks ||
+
                     !response.pillars.summary
+
                 ) {
 
                     throw new Error(
+
                         'Incomplete competency data received'
+
                     );
 
                 }
@@ -917,8 +946,11 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
             } catch (error) {
 
                 if (
+
                     !isMounted ||
+
                     controller.signal.aborted
+
                 ) {
 
                     return;
@@ -928,8 +960,11 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
                 controller.abort();
 
                 console.error(
+
                     'Failed to load pillars and ranks:',
+
                     error
+
                 );
 
                 const apiError = error as {
@@ -999,8 +1034,11 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
     // ========================================================
 
     if (
+
         state.key !== requestKey ||
+
         state.loading
+
     ) {
 
         return (
@@ -1054,7 +1092,9 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
                     type="button"
 
                     onClick={() =>
+
                         setRevision(previous => previous + 1)
+
                     }
 
                     className="rounded-md bg-[#2D6B63] px-5 py-2 text-[16px] leading-6 font-medium text-white hover:bg-[#245E51]"
@@ -1200,7 +1240,9 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
         ]
 
             .map(row =>
+
                 row.map(escapeCSV).join(',')
+
             )
 
             .join('\r\n');
@@ -1210,7 +1252,9 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
             ['\uFEFF', csv],
 
             {
+
                 type: 'text/csv;charset=utf-8;'
+
             }
 
         );
@@ -1228,7 +1272,9 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
             `competency-rank-matrix-${displayMode}${
 
                 includeTestData
+
                     ? '-including-test-data'
+
                     : ''
 
             }.csv`;
@@ -1358,7 +1404,9 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
             <td className="px-4 py-3 text-center">
 
                 <RankStatusBadge
+
                     status={row.status}
+
                 />
 
             </td>
@@ -1386,7 +1434,11 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
                     label="Competency index"
 
                     value={
-                        formatNumber(summary.competency_index)
+
+                        formatNumber(
+                            summary.competency_index
+                        )
+
                     }
 
                     description="Average of pillars with results"
@@ -1400,10 +1452,13 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
                     label="Pillars at the required level"
 
                     value={
+
                         `${summary.pillars_met} of ${summary.pillars_measured}`
+
                     }
 
                     description={
+
                         `${summary.pillars_without_results} ${
 
                             summary.pillars_without_results === 1
@@ -1413,6 +1468,7 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
                                 : 'pillars'
 
                         } without results`
+
                     }
 
                     color="text-[#805B13]"
@@ -1428,11 +1484,13 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
                         summary.largest_shortfall?.label ||
 
                         (
+
                             summary.pillars_measured > 0
 
                                 ? 'None'
 
                                 : 'No results'
+
                         )
 
                     }
@@ -1470,17 +1528,27 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
                     label="People with results"
 
                     value={
+
                         formatNumber(
+
                             summary.people_with_results,
+
                             0
+
                         )
+
                     }
 
                     description={
+
                         `of ${formatNumber(
+
                             summary.total_crew,
+
                             0
+
                         )} crew`
+
                     }
 
                     color="text-[#205B64]"
@@ -1495,7 +1563,9 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
 
             <div className={CARD}>
 
-                {/* Section header */}
+                {/* ============================================
+                    SECTION HEADER
+                ============================================ */}
 
                 <div className="px-6 py-5">
 
@@ -1659,7 +1729,9 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
                                         <td className={TABLE_CELL}>
 
                                             <PillarProgress
+
                                                 pillar={pillar}
+
                                             />
 
                                         </td>
@@ -1683,17 +1755,21 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
                                         <td className={TABLE_CELL}>
 
                                             <PillarGapBadge
+
                                                 pillar={pillar}
+
                                             />
 
                                         </td>
 
-                                        {/* Monthly Change */}
+                                        {/* Monthly change */}
 
                                         <td className={TABLE_CELL}>
 
                                             <MonthlyChange
+
                                                 change={pillar.change}
+
                                             />
 
                                         </td>
@@ -1773,24 +1849,44 @@ const PillarsAndRanks: React.FC<PillarsAndRanksProps> = ({
                 </div>
 
                 {/* ============================================
-                    MONTHLY REFERENCE
+                    ANALYTICS NAVIGATION BUTTON
+
+                    Replaces the monthly reference footer.
+                    Navigates to /analytics.
                 ============================================ */}
 
-                {pillarsData.last_month_end && (
+                <div className="border-t border-slate-200 px-6 py-4">
 
-                    <div className="border-t border-slate-200 px-6 py-3 text-[14px] leading-6 text-slate-500">
+                    <Link
 
-                        Monthly changes are compared with
+                        to="/analytics"
 
-                        {' '}
+                        className="
+                            inline-flex
+                            items-center
+                            justify-center
+                            rounded-md
+                            border
+                            border-slate-300
+                            bg-white
+                            px-4
+                            py-2.5
+                            text-[16px]
+                            font-medium
+                            text-slate-800
+                            hover:bg-[#F4FAFC]
+                            hover:border-slate-400
+                            transition-colors
+                            cursor-pointer
+                        "
 
-                        {formatDate(
-                            pillarsData.last_month_end
-                        )}.
+                    >
 
-                    </div>
+                        See trends and compare companies
 
-                )}
+                    </Link>
+
+                </div>
 
             </div>
 

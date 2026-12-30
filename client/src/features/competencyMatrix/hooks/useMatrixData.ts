@@ -1,51 +1,257 @@
 import { useState, useEffect } from 'react';
+
 import api from '../../../config/axios';
-import { MatrixRow } from '../types';
+
+import type { MatrixRow } from '../types';
+
+// ============================================================
+// MATRIX FILTER TYPES
+// ============================================================
 
 export interface MatrixFilters {
+
     department?: string;
-    ship_id?: number | string; 
+
+    ship_id?: number | string;
+
+    company_id?: string;
+
 }
 
-//  Apply the interface to the parameter
-export const useMatrixData = (filters: MatrixFilters) => {
-    
-    const [data, setData] = useState<MatrixRow[]>([]); 
-    const [loading, setLoading] = useState(true);
+// ============================================================
+// COMPETENCY MATRIX HOOK
+// ============================================================
+
+export const useMatrixData = (
+    filters: MatrixFilters
+) => {
+
+    // ========================================================
+    // 1. NORMALIZE FILTERS
+    // ========================================================
+
+    const companyId =
+
+        filters.company_id === 'All Companies'
+
+            ? undefined
+
+            : filters.company_id;
+
+    const shipId = filters.ship_id;
+
+    const department = filters.department;
+
+    // ========================================================
+    // 2. REQUEST KEY
+    // ========================================================
+
+    const requestKey = JSON.stringify([
+
+        companyId || '',
+
+        shipId || '',
+
+        department || ''
+
+    ]);
+
+    // ========================================================
+    // 3. API STATE
+    // ========================================================
+
+    const [state, setState] = useState<{
+
+        key: string;
+
+        data: MatrixRow[];
+
+        loading: boolean;
+
+    }>({
+
+        key: '',
+
+        data: [],
+
+        loading: true
+
+    });
+
+    // ========================================================
+    // 4. FETCH COMPETENCY MATRIX
+    // ========================================================
 
     useEffect(() => {
-        let isMounted = true; 
+
+        let isMounted = true;
+
+        const controller =
+            new AbortController();
 
         const fetchMatrix = async () => {
-            setLoading(true);
+
+            setState({
+
+                key: requestKey,
+
+                data: [],
+
+                loading: true
+
+            });
+
             try {
-                //  Tell TypeScript that this object is allowed to hold our filter keys
+
                 const params: MatrixFilters = {};
-                
-                if (filters.department) params.department = filters.department;
-                if (filters.ship_id !== undefined && filters.ship_id !== '') {
-                    params.ship_id = filters.ship_id;
+
+                // ============================================
+                // COMPANY FILTER
+                // ============================================
+
+                if (companyId) {
+
+                    params.company_id = companyId;
+
                 }
-                const response = await api.get('/api/matrix', { params });
+
+                // ============================================
+                // VESSEL FILTER
+                // ============================================
+
+                if (
+                    shipId !== undefined &&
+                    shipId !== null &&
+                    shipId !== ''
+                ) {
+
+                    params.ship_id = shipId;
+
+                }
+
+                // ============================================
+                // DEPARTMENT FILTER
+                // ============================================
+
+                if (department) {
+
+                    params.department = department;
+
+                }
+
+                // ============================================
+                // FETCH DATA
+                // ============================================
+
+                const response = await api.get(
+
+                    '/api/matrix',
+
+                    {
+
+                        params,
+
+                        signal: controller.signal
+
+                    }
+
+                );
 
                 if (isMounted) {
-                    setData(response.data.data || []);
+
+                    setState({
+
+                        key: requestKey,
+
+                        data: response.data.data || [],
+
+                        loading: false
+
+                    });
+
                 }
+
             } catch (error) {
-                console.error("Failed to fetch matrix data:", error);
-            } finally {
-                if (isMounted) {
-                    setLoading(false);
+
+                if (
+                    !isMounted ||
+                    controller.signal.aborted
+                ) {
+
+                    return;
+
                 }
+
+                console.error(
+
+                    'Failed to fetch matrix data:',
+
+                    error
+
+                );
+
+                setState({
+
+                    key: requestKey,
+
+                    data: [],
+
+                    loading: false
+
+                });
+
             }
+
         };
 
         fetchMatrix();
 
         return () => {
-            isMounted = false;
-        };
-    }, [filters.department, filters.ship_id]); 
 
-    return { data, loading };
+            isMounted = false;
+
+            controller.abort();
+
+        };
+
+    }, [
+
+        companyId,
+
+        shipId,
+
+        department,
+
+        requestKey
+
+    ]);
+
+    // ========================================================
+    // 5. PREVENT STALE DATA
+    // ========================================================
+
+    if (state.key !== requestKey) {
+
+        return {
+
+            data: [],
+
+            loading: true
+
+        };
+
+    }
+
+    // ========================================================
+    // 6. RETURN RESPONSE
+    // ========================================================
+
+    return {
+
+        data: state.data,
+
+        loading: state.loading
+
+    };
+
 };

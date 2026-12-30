@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 
+import api from '@/config/axios';
+
 import { useMatrixData } from '../features/competencyMatrix/hooks/useMatrixData';
 
 import MatrixTable from '../features/competencyMatrix/MatrixTable';
@@ -18,24 +20,54 @@ import Signoffs from '../features/competencyMatrix/Signoffs';
 // TYPES AND UTILITIES
 // ============================================================
 
-import { DEPARTMENT_COLUMNS } from '@/features/competencyMatrix/types';
 import type { MatrixFilters } from '@/features/competencyMatrix/types';
 
 import { getDecodedToken } from '@/config/auth';
+
 import { fetchShipOptions } from '@/features/crew/api';
 
 import type { Ships } from '@/types/ship';
+
+// ============================================================
+// COMPANY TYPES
+// ============================================================
+
+interface CompanyOption {
+
+    companyId: string;
+
+    name: string;
+
+}
+
+interface CompaniesApiResponse {
+
+    success: boolean;
+
+    data: {
+
+        companies: CompanyOption[];
+
+    };
+
+}
 
 // ============================================================
 // TAB TYPES
 // ============================================================
 
 type TabType =
+
     | 'dashboard'
+
     | 'matrix'
+
     | 'readiness'
+
     | 'pillars'
+
     | 'gaps'
+
     | 'signoffs';
 
 // ============================================================
@@ -43,40 +75,103 @@ type TabType =
 // ============================================================
 
 interface TabConfig {
+
     id: TabType;
+
     label: string;
+
     adminOnly?: boolean;
+
 }
 
 const TABS: TabConfig[] = [
+
     {
+
         id: 'dashboard',
+
         label: 'Executive dashboard'
+
     },
+
     {
+
         id: 'matrix',
+
         label: 'Competency matrix'
+
     },
+
     {
+
         id: 'readiness',
+
         label: 'User readiness'
+
     },
+
     {
+
         id: 'pillars',
+
         label: 'Pillars and ranks',
+
         adminOnly: true
+
     },
+
     {
+
         id: 'gaps',
+
         label: 'Gaps and plans',
+
         adminOnly: true
+
     },
+
     {
+
         id: 'signoffs',
+
         label: 'Sign-offs',
+
         adminOnly: true
+
     }
+
 ];
+
+// ============================================================
+// COMMON FILTER STYLES
+// ============================================================
+
+const FILTER_SELECT = `
+    w-full
+    sm:w-[250px]
+    h-11
+    px-3
+    border
+    border-gray-300
+    rounded-md
+    bg-white
+    text-[14px]
+    text-slate-800
+    cursor-pointer
+    outline-none
+    focus:border-[#1C9290]
+    focus:ring-1
+    focus:ring-[#1C9290]
+    disabled:opacity-50
+    disabled:cursor-not-allowed
+`;
+
+const FILTER_LABEL = `
+    text-[14px]
+    font-medium
+    text-slate-700
+    whitespace-nowrap
+`;
 
 // ============================================================
 // COMPETENCY MATRIX COMPONENT
@@ -92,7 +187,7 @@ const CompetencyMatrix: React.FC = () => {
         useState<TabType>('dashboard');
 
     // ========================================================
-    // 2. FILTER STATE
+    // 2. GLOBAL FILTER STATE
     // ========================================================
 
     const [filters, setFilters] =
@@ -100,21 +195,42 @@ const CompetencyMatrix: React.FC = () => {
 
             const user = getDecodedToken();
 
+            const roleId =
+
+                user?.role_id != null
+
+                    ? Number(user.role_id)
+
+                    : null;
+
             return {
+
                 department: '',
 
                 category: '',
 
-                ship_id:
-                    user?.ship_id?.toString() || '',
+                // Super Admin starts with all companies.
 
                 company_id:
-                    user?.company_id || '',
 
-                role_id:
-                    user?.role_id != null
-                        ? Number(user.role_id)
-                        : null
+                    roleId === 1
+
+                        ? ''
+
+                        : user?.company_id || '',
+
+                // Super Admin starts with all vessels.
+
+                ship_id:
+
+                    roleId === 1
+
+                        ? ''
+
+                        : user?.ship_id?.toString() || '',
+
+                role_id: roleId
+
             };
 
         });
@@ -140,7 +256,9 @@ const CompetencyMatrix: React.FC = () => {
     const visibleTabs = TABS.filter(tab => {
 
         if (tab.adminOnly) {
+
             return canManageCompetency;
+
         }
 
         return true;
@@ -148,7 +266,20 @@ const CompetencyMatrix: React.FC = () => {
     });
 
     // ========================================================
-    // 4. SHIPS STATE
+    // 4. COMPANIES STATE
+    // ========================================================
+
+    const [companiesList, setCompaniesList] =
+        useState<CompanyOption[]>([]);
+
+    const [companiesLoading, setCompaniesLoading] =
+        useState(false);
+
+    const [companiesError, setCompaniesError] =
+        useState(false);
+
+    // ========================================================
+    // 5. SHIPS STATE
     // ========================================================
 
     const [shipsList, setShipsList] =
@@ -157,17 +288,155 @@ const CompetencyMatrix: React.FC = () => {
     const [shipsLoading, setShipsLoading] =
         useState(false);
 
+    const [shipsError, setShipsError] =
+        useState(false);
+
     // ========================================================
-    // 5. FETCH SHIPS
+    // 6. FETCH COMPANIES
+    //
+    // Super Admin only.
+    // Fetch once when the component is mounted.
     // ========================================================
 
     useEffect(() => {
 
-        // Only roles that can change the vessel filter
-        // need to fetch vessel options.
+        if (!isSuperAdmin) {
+
+            return;
+
+        }
+
+        let isMounted = true;
+
+        const controller =
+            new AbortController();
+
+        const loadCompanies = async () => {
+
+            setCompaniesLoading(true);
+
+            setCompaniesError(false);
+
+            try {
+
+                const response =
+                    await api.get<CompaniesApiResponse>(
+
+                        '/api/analytics-live/companies',
+
+                        {
+
+                            params: {
+
+                                excludeTest: false
+
+                            },
+
+                            signal: controller.signal
+
+                        }
+
+                    );
+
+                if (
+
+                    !response.data.success ||
+
+                    !Array.isArray(
+                        response.data.data?.companies
+                    )
+
+                ) {
+
+                    throw new Error(
+                        'Invalid company response'
+                    );
+
+                }
+
+                const companies = [
+
+                    ...response.data.data.companies
+
+                ].sort((a, b) =>
+
+                    a.name.localeCompare(b.name)
+
+                );
+
+                if (isMounted) {
+
+                    setCompaniesList(companies);
+
+                }
+
+            } catch (error) {
+
+                if (
+
+                    !isMounted ||
+
+                    controller.signal.aborted
+
+                ) {
+
+                    return;
+
+                }
+
+                console.error(
+
+                    'Failed to fetch company options:',
+
+                    error
+
+                );
+
+                setCompaniesList([]);
+
+                setCompaniesError(true);
+
+            } finally {
+
+                if (isMounted) {
+
+                    setCompaniesLoading(false);
+
+                }
+
+            }
+
+        };
+
+        loadCompanies();
+
+        return () => {
+
+            isMounted = false;
+
+            controller.abort();
+
+        };
+
+    }, [isSuperAdmin]);
+
+    // ========================================================
+    // 7. FETCH SHIPS
+    //
+    // Super Admin:
+    // All companies -> all vessels
+    // Selected company -> company vessels
+    //
+    // Admin:
+    // Own company vessels
+    // ========================================================
+
+    useEffect(() => {
 
         if (!canManageCompetency) {
+
             return;
+
         }
 
         let isMounted = true;
@@ -176,13 +445,30 @@ const CompetencyMatrix: React.FC = () => {
 
             setShipsLoading(true);
 
+            setShipsError(false);
+
+            setShipsList([]);
+
             try {
 
                 const targetCompanyId =
+
                     filters.company_id &&
+
                     filters.company_id !== 'All Companies'
+
                         ? filters.company_id
+
                         : undefined;
+
+                // Do not request unrestricted vessel options
+                // for an Admin without a valid company scope.
+
+                if (!isSuperAdmin && !targetCompanyId) {
+
+                    return;
+
+                }
 
                 const shipRes =
                     await fetchShipOptions(
@@ -190,24 +476,47 @@ const CompetencyMatrix: React.FC = () => {
                     );
 
                 if (isMounted) {
-                    setShipsList(shipRes || []);
+
+                    const sortedShips = [
+
+                        ...(shipRes || [])
+
+                    ].sort((a, b) =>
+
+                        a.ship_name.localeCompare(
+                            b.ship_name
+                        )
+
+                    );
+
+                    setShipsList(sortedShips);
+
                 }
 
             } catch (error) {
 
                 console.error(
+
                     'Failed to load ship options:',
+
                     error
+
                 );
 
                 if (isMounted) {
+
                     setShipsList([]);
+
+                    setShipsError(true);
+
                 }
 
             } finally {
 
                 if (isMounted) {
+
                     setShipsLoading(false);
+
                 }
 
             }
@@ -217,25 +526,97 @@ const CompetencyMatrix: React.FC = () => {
         loadShips();
 
         return () => {
+
             isMounted = false;
+
         };
 
     }, [
+
         filters.company_id,
-        canManageCompetency
+
+        canManageCompetency,
+
+        isSuperAdmin
+
     ]);
 
     // ========================================================
-    // 6. FETCH COMPETENCY MATRIX
+    // 8. FETCH COMPETENCY MATRIX
     // ========================================================
 
     const {
+
         data,
+
         loading
+
     } = useMatrixData(filters);
 
     // ========================================================
-    // 7. HANDLE SHIP SELECTION FROM DASHBOARD
+    // 9. HANDLE COMPANY CHANGE
+    //
+    // Reset the vessel filter whenever the company changes.
+    // ========================================================
+
+    const handleCompanyChange = (
+        companyId: string
+    ) => {
+
+        if (!isSuperAdmin) {
+
+            return;
+
+        }
+
+        if (companyId === (filters.company_id || '')) {
+
+            return;
+
+        }
+
+        setShipsList([]);
+
+        setShipsLoading(true);
+
+        setFilters(previous => ({
+
+            ...previous,
+
+            company_id: companyId,
+
+            ship_id: ''
+
+        }));
+
+    };
+
+    // ========================================================
+    // 10. HANDLE VESSEL CHANGE
+    // ========================================================
+
+    const handleVesselChange = (
+        shipId: string
+    ) => {
+
+        if (!canManageCompetency) {
+
+            return;
+
+        }
+
+        setFilters(previous => ({
+
+            ...previous,
+
+            ship_id: shipId
+
+        }));
+
+    };
+
+    // ========================================================
+    // 11. HANDLE SHIP SELECTION FROM DASHBOARD
     // ========================================================
 
     const handleShipSelection = (
@@ -243,19 +624,25 @@ const CompetencyMatrix: React.FC = () => {
     ) => {
 
         if (!canManageCompetency) {
+
             return;
+
         }
 
         setFilters(previous => ({
 
             ...previous,
 
-            // Clicking the selected vessel again
-            // clears the vessel filter.
+            // Clicking the same vessel again clears
+            // only the vessel filter.
+            // The selected company remains unchanged.
 
             ship_id:
+
                 String(previous.ship_id) === String(shipId)
+
                     ? ''
+
                     : String(shipId)
 
         }));
@@ -263,7 +650,7 @@ const CompetencyMatrix: React.FC = () => {
     };
 
     // ========================================================
-    // 8. HANDLE TAB CHANGE
+    // 12. HANDLE TAB CHANGE
     // ========================================================
 
     const handleTabChange = (
@@ -271,18 +658,27 @@ const CompetencyMatrix: React.FC = () => {
     ) => {
 
         const selectedTab = TABS.find(
+
             tab => tab.id === tabId
+
         );
 
         if (!selectedTab) {
+
             return;
+
         }
 
         if (
+
             selectedTab.adminOnly &&
+
             !canManageCompetency
+
         ) {
+
             return;
+
         }
 
         setActiveTab(tabId);
@@ -290,7 +686,22 @@ const CompetencyMatrix: React.FC = () => {
     };
 
     // ========================================================
-    // 9. MAIN UI
+    // 13. SCOPE KEY
+    //
+    // Reset tab-local state when the company or vessel changes.
+    // Prevent previous scope data from remaining visible.
+    // ========================================================
+
+    const scopeKey = JSON.stringify([
+
+        filters.company_id || '',
+
+        filters.ship_id || ''
+
+    ]);
+
+    // ========================================================
+    // 14. MAIN UI
     // ========================================================
 
     return (
@@ -298,143 +709,208 @@ const CompetencyMatrix: React.FC = () => {
         <div className="p-6 bg-gray-50 min-h-screen">
 
             {/* ================================================
-                PAGE HEADER AND FILTERS
+                PAGE HEADER
             ================================================ */}
 
-            <div className="flex flex-col md:flex-row md:justify-between md:items-end mb-6 gap-4">
+            <div className="mb-5">
 
-                {/* PAGE HEADING */}
+                <h1 className="text-2xl font-bold text-gray-900">
 
-                <div>
+                    Competency & Readiness
 
-                    <h1 className="text-2xl font-bold text-gray-900">
-                        Competency & Readiness
-                    </h1>
+                </h1>
 
-                    <p className="text-sm text-gray-500 mt-1">
-                        Monitor fleet compliance and seafarer readiness
-                    </p>
+                <p className="text-sm text-gray-500 mt-1">
 
-                </div>
+                    Monitor fleet compliance and seafarer readiness
 
-                {/* ============================================
-                    FILTERS
-                ============================================ */}
+                </p>
 
-                <div className="flex flex-wrap items-center gap-4">
+            </div>
+
+            {/* ================================================
+                GLOBAL COMPANY AND VESSEL FILTERS
+            ================================================ */}
+
+            {canManageCompetency && (
+
+                <div className="
+                    flex
+                    flex-col
+                    sm:flex-row
+                    sm:flex-wrap
+                    sm:items-center
+                    gap-4
+                    mb-6
+                ">
+
+                    {/* ========================================
+                        COMPANY FILTER
+
+                        SUPER ADMIN ONLY
+                    ======================================== */}
+
+                    {isSuperAdmin && (
+
+                        <div className="flex items-center gap-3">
+
+                            <label
+
+                                htmlFor="competency-company-filter"
+
+                                className={FILTER_LABEL}
+
+                            >
+
+                                Company
+
+                            </label>
+
+                            <select
+
+                                id="competency-company-filter"
+
+                                className={FILTER_SELECT}
+
+                                value={filters.company_id || ''}
+
+                                disabled={
+
+                                    companiesLoading ||
+
+                                    companiesError
+
+                                }
+
+                                onChange={event =>
+
+                                    handleCompanyChange(
+                                        event.target.value
+                                    )
+
+                                }
+
+                            >
+
+                                <option value="">
+
+                                    {companiesLoading
+
+                                        ? 'Loading companies...'
+
+                                        : companiesError
+
+                                            ? 'Unable to load companies'
+
+                                            : 'All companies'}
+
+                                </option>
+
+                                {companiesList.map(company => (
+
+                                    <option
+
+                                        key={company.companyId}
+
+                                        value={company.companyId}
+
+                                    >
+
+                                        {company.name}
+
+                                    </option>
+
+                                ))}
+
+                            </select>
+
+                        </div>
+
+                    )}
 
                     {/* ========================================
                         VESSEL FILTER
+
                         SUPER ADMIN AND ADMIN ONLY
                     ======================================== */}
 
-                    {canManageCompetency && (
+                    <div className="flex items-center gap-3">
+
+                        <label
+
+                            htmlFor="competency-vessel-filter"
+
+                            className={FILTER_LABEL}
+
+                        >
+
+                            Vessel
+
+                        </label>
 
                         <select
-                            aria-label="Filter by vessel"
-                            className="
-                                border
-                                border-gray-300
-                                rounded-md
-                                p-2
-                                text-sm
-                                bg-white
-                                disabled:opacity-50
-                            "
+
+                            id="competency-vessel-filter"
+
+                            className={FILTER_SELECT}
+
                             value={filters.ship_id || ''}
-                            disabled={shipsLoading}
-                            onChange={event =>
 
-                                setFilters(previous => ({
+                            disabled={
 
-                                    ...previous,
+                                shipsLoading ||
 
-                                    ship_id:
-                                        event.target.value
-
-                                }))
+                                shipsError
 
                             }
+
+                            onChange={event =>
+
+                                handleVesselChange(
+                                    event.target.value
+                                )
+
+                            }
+
                         >
 
                             <option value="">
 
                                 {shipsLoading
-                                    ? 'Loading ships...'
-                                    : 'All Ships'}
+
+                                    ? 'Loading vessels...'
+
+                                    : shipsError
+
+                                        ? 'Unable to load vessels'
+
+                                        : 'All vessels'}
 
                             </option>
 
                             {shipsList.map(ship => (
 
                                 <option
+
                                     key={ship.ship_id}
+
                                     value={ship.ship_id}
+
                                 >
+
                                     {ship.ship_name}
+
                                 </option>
 
                             ))}
 
                         </select>
 
-                    )}
-
-                    {/* ========================================
-                        DEPARTMENT FILTER
-                        COMPETENCY MATRIX TAB ONLY
-                    ======================================== */}
-
-                    {activeTab === 'matrix' && (
-
-                        <select
-                            aria-label="Filter by department"
-                            className="
-                                border
-                                border-gray-300
-                                rounded-md
-                                p-2
-                                text-sm
-                                bg-white
-                                animate-fade-in
-                            "
-                            value={filters.department || ''}
-                            onChange={event =>
-
-                                setFilters(previous => ({
-
-                                    ...previous,
-
-                                    department:
-                                        event.target.value
-
-                                }))
-
-                            }
-                        >
-
-                            <option value="">
-                                All Departments
-                            </option>
-
-                            {DEPARTMENT_COLUMNS.map(column => (
-
-                                <option
-                                    key={column.prefix}
-                                    value={column.label}
-                                >
-                                    {column.label}
-                                </option>
-
-                            ))}
-
-                        </select>
-
-                    )}
+                    </div>
 
                 </div>
 
-            </div>
+            )}
 
             {/* ================================================
                 TAB NAVIGATION
@@ -443,6 +919,7 @@ const CompetencyMatrix: React.FC = () => {
             <div className="mb-6 overflow-x-auto">
 
                 <nav
+
                     className="
                         inline-flex
                         min-w-max
@@ -454,7 +931,9 @@ const CompetencyMatrix: React.FC = () => {
                         rounded-md
                         p-1.5
                     "
+
                     aria-label="Competency navigation"
+
                 >
 
                     {visibleTabs.map(tab => (
@@ -466,11 +945,15 @@ const CompetencyMatrix: React.FC = () => {
                             type="button"
 
                             onClick={() =>
+
                                 handleTabChange(tab.id)
+
                             }
 
                             aria-pressed={
+
                                 activeTab === tab.id
+
                             }
 
                             className={`
@@ -485,11 +968,13 @@ const CompetencyMatrix: React.FC = () => {
                                 duration-200
 
                                 ${
+
                                     activeTab === tab.id
 
                                         ? 'bg-[#D4E5DB] text-[#245E51]'
 
                                         : 'text-slate-700 hover:bg-slate-50'
+
                                 }
                             `}
 
@@ -509,15 +994,21 @@ const CompetencyMatrix: React.FC = () => {
                 TAB CONTENT
             ================================================ */}
 
-            <div className="
-                bg-white
-                rounded-2xl
-                shadow-sm
-                border
-                border-slate-100
-                p-6
-                min-h-[400px]
-            ">
+            <div
+
+                key={scopeKey}
+
+                className="
+                    bg-white
+                    rounded-2xl
+                    shadow-sm
+                    border
+                    border-slate-100
+                    p-6
+                    min-h-[400px]
+                "
+
+            >
 
                 {/* ============================================
                     TAB 1: EXECUTIVE DASHBOARD
@@ -532,9 +1023,13 @@ const CompetencyMatrix: React.FC = () => {
                             filters={filters}
 
                             onSelectShip={
+
                                 canManageCompetency
+
                                     ? handleShipSelection
+
                                     : undefined
+
                             }
 
                         />
@@ -545,16 +1040,27 @@ const CompetencyMatrix: React.FC = () => {
 
                 {/* ============================================
                     TAB 2: COMPETENCY MATRIX
+
+                    Includes:
+                    - Search by name or rank
+                    - Department filter
+                    - Export CSV
+                    - Competency matrix table
+
+                    These controls are managed internally
+                    by the MatrixTable component.
                 ============================================ */}
 
                 {activeTab === 'matrix' && (
 
-                    <div className="animate-fade-in -mx-6 -my-6">
+                    <div className="animate-fade-in">
 
                         {loading ? (
 
                             <div
+
                                 role="status"
+
                                 className="
                                     text-center
                                     py-20
@@ -563,6 +1069,7 @@ const CompetencyMatrix: React.FC = () => {
                                     flex-col
                                     items-center
                                 "
+
                             >
 
                                 <div className="
@@ -585,10 +1092,6 @@ const CompetencyMatrix: React.FC = () => {
 
                                 data={data}
 
-                                selectedDepartment={
-                                    filters.department
-                                }
-
                             />
 
                         )}
@@ -606,7 +1109,9 @@ const CompetencyMatrix: React.FC = () => {
                     <div className="animate-fade-in">
 
                         <ReadinessTab
+
                             filters={filters}
+
                         />
 
                     </div>
@@ -615,12 +1120,14 @@ const CompetencyMatrix: React.FC = () => {
 
                 {/* ============================================
                     TAB 4: PILLARS AND RANKS
+
                     SUPER ADMIN AND ADMIN ONLY
 
                     INCLUDE ALL DATA
                 ============================================ */}
 
                 {activeTab === 'pillars' &&
+
                     canManageCompetency && (
 
                         <div className="animate-fade-in">
@@ -639,16 +1146,20 @@ const CompetencyMatrix: React.FC = () => {
 
                 {/* ============================================
                     TAB 5: GAPS AND PLANS
+
                     SUPER ADMIN AND ADMIN ONLY
                 ============================================ */}
 
                 {activeTab === 'gaps' &&
+
                     canManageCompetency && (
 
                         <div className="animate-fade-in">
 
                             <GapsAndPlans
+
                                 filters={filters}
+
                             />
 
                         </div>
@@ -657,16 +1168,20 @@ const CompetencyMatrix: React.FC = () => {
 
                 {/* ============================================
                     TAB 6: SIGN-OFFS
+
                     SUPER ADMIN AND ADMIN ONLY
                 ============================================ */}
 
                 {activeTab === 'signoffs' &&
+
                     canManageCompetency && (
 
                         <div className="animate-fade-in">
 
                             <Signoffs
+
                                 filters={filters}
+
                             />
 
                         </div>
