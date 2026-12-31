@@ -1,10 +1,14 @@
 import {
     useCallback,
     useEffect,
+    useRef,
     useState,
 } from "react";
 
-import type { ReactNode } from "react";
+import type {
+    FormEvent,
+    ReactNode,
+} from "react";
 
 import { getDecodedToken } from "@/config/auth";
 
@@ -16,6 +20,11 @@ import {
     fetchShipOptions,
     getSeaMilesRules,
     updateSeaMilesRule,
+    getSeaMilesResults,
+    getSeaMilesInformation,
+    createSeaMilesInformation,
+    updateSeaMilesInformation,
+    deleteSeaMilesInformation,
 } from "./services/api";
 
 import type {
@@ -25,7 +34,12 @@ import type {
     SeaMilesRule,
     SeaMilesEventType,
     SeaMilesRulesData,
+    SeaMilesResult,
+    SeaMilesInformation,
+    SeaMilesInformationData,
+    SeaMilesInformationSection,
 } from "./services/api";
+
 
 // ======================================================
 // TYPES
@@ -33,7 +47,10 @@ import type {
 
 type Track = "deck" | "engine";
 
-type LeaderboardType = "ships" | "companies" | "crew";
+type LeaderboardType =
+    | "ships"
+    | "companies"
+    | "crew";
 
 type ResourceStatus =
     | "idle"
@@ -45,6 +62,7 @@ interface ResourceState<T> {
     key: string;
     data: T | null;
     status: ResourceStatus;
+    error?: string;
 }
 
 interface LeaderboardRow {
@@ -55,67 +73,102 @@ interface LeaderboardRow {
     miles: number;
 }
 
+interface StaticEarningRule {
+    id: number;
+    pillar: string;
+    activity: string;
+    miles: number;
+    rule: string;
+}
+
+type InformationModalState =
+    | {
+        mode: "add";
+        section: SeaMilesInformationSection;
+    }
+    | {
+        mode: "edit";
+        record: SeaMilesInformation;
+    }
+    | {
+        mode: "delete";
+        record: SeaMilesInformation;
+    };
+
+
 // ======================================================
 // SHARED UI STYLES
 // ======================================================
 
 const BUTTON_STYLE = `
-    rounded-md
-    border border-[#C8DAEE]
-    bg-white
-    px-4 py-2.5
-    text-[18px]
-    font-medium
-    text-slate-700
-    transition-colors
-    hover:bg-blue-50
-    disabled:cursor-not-allowed
-    disabled:opacity-50
+    rounded-md border border-[#C8DAEE]
+    bg-white px-4 py-2.5 text-[18px]
+    font-medium text-slate-700
+    transition-colors hover:bg-blue-50
+    disabled:cursor-not-allowed disabled:opacity-50
+`;
+
+const PRIMARY_BUTTON_STYLE = `
+    rounded-md bg-[#0B7285]
+    px-4 py-2.5 text-[18px]
+    font-medium text-white
+    transition-colors hover:bg-[#095D6D]
+    disabled:cursor-not-allowed disabled:opacity-50
+`;
+
+const EDIT_BUTTON_STYLE = `
+    inline-flex items-center justify-center gap-1.5
+    rounded-md border border-[#B7D7E2]
+    bg-white px-3 py-2 text-[16px]
+    font-medium text-[#0B7285]
+    hover:bg-teal-50
+    disabled:cursor-not-allowed disabled:opacity-50
+`;
+
+const DELETE_BUTTON_STYLE = `
+    inline-flex items-center justify-center gap-1.5
+    rounded-md border border-red-200
+    bg-white px-3 py-2 text-[16px]
+    font-medium text-red-600 hover:bg-red-50
+    disabled:cursor-not-allowed disabled:opacity-50
 `;
 
 const SELECT_STYLE = `
-    min-w-0
-    flex-1
-    rounded-md
-    border border-[#D6E5F3]
-    bg-white
-    px-3 py-3
-    text-[18px]
-    text-slate-700
-    outline-none
-    focus:border-teal-500
-    focus:ring-2
-    focus:ring-teal-100
-    disabled:bg-slate-50
-    sm:w-60
+    min-w-0 flex-1 rounded-md
+    border border-[#D6E5F3] bg-white
+    px-3 py-3 text-[18px] text-slate-700
+    outline-none focus:border-teal-500
+    focus:ring-2 focus:ring-teal-100
+    disabled:bg-slate-50 sm:w-60
+`;
+
+const INPUT_STYLE = `
+    w-full rounded-md border border-[#D6E5F3]
+    bg-white px-3 py-3
+    text-[18px] text-slate-800 outline-none
+    focus:border-teal-500 focus:ring-2
+    focus:ring-teal-100 disabled:bg-slate-100
 `;
 
 const TABLE_WRAPPER_STYLE = `
-    overflow-x-auto
-    rounded-md
-    border border-[#D6E5F3]
-    bg-white
+    overflow-x-auto rounded-md
+    border border-[#D6E5F3] bg-white
 `;
 
 const TABLE_STYLE = `
-    w-full
-    min-w-[760px]
-    border-collapse
-    bg-white
-    text-left
+    w-full min-w-[760px]
+    border-collapse bg-white text-left
 `;
 
 const TABLE_HEADER_STYLE = `
-    bg-[#F4FAFC]
-    border-b border-[#D6E5F3]
+    bg-[#F4FAFC] border-b border-[#D6E5F3]
 `;
 
 const TABLE_ROW_STYLE = `
-    bg-white
-    border-b border-[#D6E5F3]
-    last:border-b-0
-    text-[18px]
+    bg-white border-b border-[#D6E5F3]
+    last:border-b-0 text-[18px]
 `;
+
 
 // ======================================================
 // PILLAR COLORS
@@ -133,9 +186,102 @@ const PILLAR_COLORS: Record<string, string> = {
     Intelligence: "bg-pink-100 text-pink-700",
 };
 
+
+// ======================================================
+// STATIC EARNING RULES
+// ======================================================
+
+const STATIC_EARNING_RULES: StaticEarningRule[] = [
+    {
+        id: 1,
+        pillar: "Learn",
+        activity: "Complete an e-learning module",
+        miles: 10,
+        rule: "5 more if done before the due date",
+    },
+    {
+        id: 2,
+        pillar: "Learn",
+        activity: "Seven-day learning streak",
+        miles: 25,
+        rule: "Once a week",
+    },
+    {
+        id: 3,
+        pillar: "Competency",
+        activity: "Pass an assessment first time",
+        miles: 25,
+        rule: "Once per assessment",
+    },
+    {
+        id: 4,
+        pillar: "Competency",
+        activity: "Pass an assessment on a retake",
+        miles: 10,
+        rule: "Once per assessment",
+    },
+    {
+        id: 5,
+        pillar: "Competency",
+        activity: "Competency signed off by an assessor",
+        miles: 40,
+        rule: "Counts once per competency",
+    },
+    {
+        id: 6,
+        pillar: "Immersive",
+        activity:
+            "Finish a VR, bridge or engine-room simulator scenario",
+        miles: 20,
+        rule: "15 more for a score of 80% or above",
+    },
+    {
+        id: 7,
+        pillar: "Immersive",
+        activity: "Incident-linked training within 14 days",
+        miles: 30,
+        rule: "Double miles while the incident is open",
+    },
+    {
+        id: 8,
+        pillar: "Assurance",
+        activity: "Take part in a drill on board",
+        miles: 15,
+        rule: "Logged by the Master",
+    },
+    {
+        id: 9,
+        pillar: "Assurance",
+        activity: "Report a near miss",
+        miles: 10,
+        rule: "For reporting, never for the outcome",
+    },
+    {
+        id: 10,
+        pillar: "Assurance",
+        activity: "Vessel passes an audit with no findings",
+        miles: 50,
+        rule: "Shared by the crew on board",
+    },
+    {
+        id: 11,
+        pillar: "Intelligence",
+        activity: "Complete a recommended next action",
+        miles: 20,
+        rule: "Assigned by the risk model",
+    },
+    {
+        id: 12,
+        pillar: "Intelligence",
+        activity: "Weekly fatigue and wellbeing self-check",
+        miles: 5,
+        rule: "Answers stay private, only completion counts",
+    },
+];
+
+
 // ======================================================
 // FIVE TIERS
-// Population counts are fetched from the backend.
 // ======================================================
 
 const TIERS = [
@@ -143,142 +289,59 @@ const TIERS = [
         id: 1,
         name: "The Explorer",
         subtitle: "The Curious Mind",
-
         min: 0,
         max: 500,
-
         color: "bg-[#D4E5DA] text-[#205E50]",
-
         deck: "Ship familiarisation and safety induction",
-
         engine: "Engine-room familiarisation and PPE",
-
         perks: "Welcome badge, weekly challenges unlocked",
     },
     {
         id: 2,
         name: "The Navigator of Knowledge",
         subtitle: "Developing knowledge",
-
         min: 500,
         max: 1500,
-
         color: "bg-[#FCE9C1] text-[#795800]",
-
         deck: "Passage planning and ECDIS basics",
-
         engine: "Watchkeeping routines and machinery basics",
-
         perks: "Redeem rewards, name on the ship leaderboard",
     },
     {
         id: 3,
         name: "The Specialist",
         subtitle: "Operations expertise",
-
         min: 1500,
         max: 3000,
-
         color: "bg-[#D5E7E5] text-[#245E63]",
-
         deck: "Cargo operations module set",
-
         engine: "Fuel, lube oil and purifier systems",
-
         perks: "Priority on bridge and engine-room simulators",
     },
     {
         id: 4,
         name: "The Expert",
         subtitle: "Troubleshooter and firefighter",
-
         min: 3000,
         max: 5000,
-
         color: "bg-[#F8DDCF] text-[#984D32]",
-
         deck: "Bridge resource management simulator",
-
         engine: "Engine-room resource management simulator",
-
         perks: "Double-miles weekends, assessor nomination",
     },
     {
         id: 5,
         name: "The Master Commander",
         subtitle: "With a curious mind",
-
         min: 5000,
         max: null,
-
         color: "bg-[#E3DBE9] text-[#685079]",
-
         deck: "Command and emergency leadership",
-
         engine: "Chief Engineer plant management",
-
         perks: "Mentor role, company recognition",
     },
 ];
 
-// ======================================================
-// WHAT MILES CAN BUY
-// ======================================================
-
-const REWARDS = [
-    {
-        title: "Wellbeing sessions",
-        description:
-            "Counselling and wellness sessions through Anandam",
-    },
-    {
-        title: "Connection on board",
-        description:
-            "Data or Wi-Fi bundles while at sea",
-    },
-    {
-        title: "Course and certificate fees",
-        description:
-            "Vouchers towards revalidation and new courses",
-    },
-    {
-        title: "Shore perks",
-        description:
-            "Company store, travel and shore-leave partners",
-    },
-    {
-        title: "Give back",
-        description:
-            "Donate miles to seafarer welfare charities",
-    },
-];
-
-// ======================================================
-// LIMITS
-// ======================================================
-
-const LIMITS = [
-    {
-        title: "Daily limit",
-        description:
-            "100 miles per person per day. Proposed; not enforced yet.",
-    },
-    {
-        title: "Repeats",
-        description:
-            "Doing the same completed course again earns nothing.",
-    },
-    {
-        title: "Expiry",
-        description:
-            "24 months after earning. Proposed; not enforced yet.",
-    },
-    {
-        title: "Mistakes",
-        description:
-            "Miles are not deducted for mistakes. AI usage is a separate charge.",
-    },
-];
 
 // ======================================================
 // SIX WAYS TO LIFT ENGAGEMENT
@@ -287,53 +350,42 @@ const LIMITS = [
 const ENGAGEMENT_STRATEGIES = [
     {
         title: "Short modules that work offline",
-
         description:
             "Ten-minute lessons that download in port and sync when the ship is back online.",
-
         improve: "On-time completion",
     },
     {
         title: "Streaks and weekly ship challenges",
-
         description:
             "A small weekly goal for each ship, with bonus miles for the whole crew.",
-
         improve: "Weekly active learners",
     },
     {
         title: "Ship against ship",
-
         description:
             "Compare vessels to encourage teamwork and collective improvement.",
-
         improve: "Vessels above target",
     },
     {
         title: "Reminders at the right moment",
-
         description:
             "Sent before a certificate or course falls due, and at crew change.",
-
         improve: "Overdue training",
     },
     {
         title: "Training after an incident",
-
         description:
             "Assign matching 3D or VR modules to similar ships, with proposed double miles for 14 days.",
-
         improve: "Repeat incidents",
     },
     {
         title: "Recognition from the Master",
-
         description:
             "A ship of the month and messages of thanks, worth bonus miles.",
-
         improve: "Assessment pass rate",
     },
 ];
+
 
 // ======================================================
 // FORMATTING UTILITIES
@@ -343,11 +395,8 @@ const formatNumber = (
     value: number | string | null | undefined,
     decimals = 0
 ): string => {
-    if (
-        value === null ||
-        value === undefined ||
-        value === ""
-    ) {
+
+    if (value == null || value === "") {
         return "—";
     }
 
@@ -359,22 +408,21 @@ const formatNumber = (
 
     return number.toLocaleString("en-US", {
         minimumFractionDigits: decimals,
-        maximumFractionDigits: Math.max(
-            decimals,
-            2
-        ),
+        maximumFractionDigits: Math.max(decimals, 2),
     });
 };
 
 const formatMiles = (
     value: number | string | null | undefined
 ): string => {
+
     return formatNumber(value, 2);
 };
 
 const formatSignedMiles = (
     value: number | string | null | undefined
 ): string => {
+
     if (
         value == null ||
         value === "" ||
@@ -391,6 +439,7 @@ const formatSignedMiles = (
 const formatPercentage = (
     value: number | null | undefined
 ): string => {
+
     if (
         value == null ||
         !Number.isFinite(Number(value))
@@ -405,6 +454,7 @@ const formatTierRange = (
     min: number,
     max: number | null
 ): string => {
+
     if (max === null) {
         return `${formatNumber(min)} miles and up`;
     }
@@ -416,10 +466,12 @@ const getErrorMessage = (
     error: unknown,
     fallback: string
 ): string => {
+
     return error instanceof Error
         ? error.message
         : fallback;
 };
+
 
 // ======================================================
 // REUSABLE RESOURCE HOOK
@@ -439,6 +491,7 @@ function useResource<T>(
         });
 
     useEffect(() => {
+
         if (!enabled) {
             return;
         }
@@ -452,12 +505,15 @@ function useResource<T>(
         });
 
         const loadData = async () => {
+
             try {
+
                 const data = await loader(
                     controller.signal
                 );
 
                 if (!controller.signal.aborted) {
+
                     setState({
                         key,
                         data,
@@ -466,7 +522,9 @@ function useResource<T>(
                 }
 
             } catch (error) {
+
                 if (!controller.signal.aborted) {
+
                     console.error(
                         "SeaMiles resource error:",
                         error
@@ -476,6 +534,10 @@ function useResource<T>(
                         key,
                         data: null,
                         status: "error",
+                        error: getErrorMessage(
+                            error,
+                            "Failed to fetch information"
+                        ),
                     });
                 }
             }
@@ -490,6 +552,7 @@ function useResource<T>(
     }, [key, loader, enabled]);
 
     if (!enabled) {
+
         return {
             key,
             data: null,
@@ -497,9 +560,8 @@ function useResource<T>(
         };
     }
 
-    // Prevent stale data when filters change.
-
     if (state.key !== key) {
+
         return {
             key,
             data: null,
@@ -510,9 +572,9 @@ function useResource<T>(
     return state;
 }
 
+
 // ======================================================
 // REUSABLE CARD
-// SOLID #F4FAFC BACKGROUND
 // ======================================================
 
 const Card = ({
@@ -522,19 +584,18 @@ const Card = ({
     children: ReactNode;
     className?: string;
 }) => (
+
     <section
         className={`
-            rounded-lg
-            border border-[#D6E5F3]
-            bg-[#F4FAFC]
-            p-5 sm:p-6
-            text-[18px]
+            rounded-lg border border-[#D6E5F3]
+            bg-[#F4FAFC] p-5 sm:p-6 text-[18px]
             ${className}
         `}
     >
         {children}
     </section>
 );
+
 
 // ======================================================
 // SECTION HEADING
@@ -547,21 +608,10 @@ const SectionHeading = ({
     title: string;
     children?: ReactNode;
 }) => (
-    <div className="
-        mb-5
-        flex
-        flex-wrap
-        items-center
-        justify-between
-        gap-3
-    ">
 
-        <h2 className="
-            text-[22px]
-            font-semibold
-            leading-snug
-            text-slate-900
-        ">
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+
+        <h2 className="text-[22px] font-semibold leading-snug text-slate-900">
             {title}
         </h2>
 
@@ -570,23 +620,84 @@ const SectionHeading = ({
     </div>
 );
 
+
 // ======================================================
 // PROPOSED LABEL
 // ======================================================
 
 const ProposedLabel = () => (
+
     <span className="
-        rounded
-        border border-[#D6E5F3]
-        bg-[#E4EFFA]
-        px-2.5 py-1
-        text-[16px]
-        font-medium
-        text-slate-600
+        rounded border border-[#D6E5F3]
+        bg-[#E4EFFA] px-2.5 py-1
+        text-[16px] font-medium text-slate-600
     ">
         Proposed
     </span>
 );
+
+
+// ======================================================
+// PILLAR BADGE
+// ======================================================
+
+const PillarBadge = ({
+    pillar,
+}: {
+    pillar: string;
+}) => (
+
+    <span
+        className={`
+            inline-flex rounded-full px-3 py-1
+            text-[16px] font-semibold
+            ${
+                PILLAR_COLORS[pillar] ||
+                "bg-slate-100 text-slate-700"
+            }
+        `}
+    >
+        {pillar}
+    </span>
+);
+
+
+// ======================================================
+// INFORMATION SOURCE BADGE
+// ======================================================
+
+const InformationSourceBadge = ({
+    source,
+}: {
+    source: SeaMilesInformation["source"];
+}) => {
+
+    const styles = {
+        GLOBAL: "bg-slate-100 text-slate-600",
+        COMPANY: "bg-teal-100 text-teal-700",
+        COMPANY_OVERRIDE: "bg-blue-100 text-blue-700",
+    };
+
+    const labels = {
+        GLOBAL: "General",
+        COMPANY: "Company specific",
+        COMPANY_OVERRIDE: "Company override",
+    };
+
+    return (
+
+        <span
+            className={`
+                mt-2 inline-flex rounded px-2 py-1
+                text-[13px] font-medium
+                ${styles[source]}
+            `}
+        >
+            {labels[source]}
+        </span>
+    );
+};
+
 
 // ======================================================
 // TAB BUTTON
@@ -601,18 +712,15 @@ const TabButton = ({
     children: ReactNode;
     onClick: () => void;
 }) => (
+
     <button
         type="button"
         onClick={onClick}
         aria-pressed={active}
         className={`
-            rounded-md
-            border
-            px-4 py-2.5
-            text-[16px]
-            sm:text-[18px]
-            font-medium
-            transition-colors
+            rounded-md border px-4 py-2.5
+            text-[16px] sm:text-[18px]
+            font-medium transition-colors
             ${
                 active
                     ? "border-teal-300 bg-teal-50 text-teal-900"
@@ -624,6 +732,7 @@ const TabButton = ({
     </button>
 );
 
+
 // ======================================================
 // MESSAGE
 // ======================================================
@@ -633,18 +742,95 @@ const Message = ({
 }: {
     children: ReactNode;
 }) => (
+
     <div className="
-        rounded-md
-        border border-[#D6E5F3]
-        bg-[#F4FAFC]
-        px-4 py-6
-        text-center
-        text-[18px]
-        text-slate-600
+        rounded-md border border-[#D6E5F3]
+        bg-white px-4 py-6 text-center
+        text-[18px] text-slate-600
     ">
         {children}
     </div>
 );
+
+
+// ======================================================
+// SUCCESS / ERROR MESSAGE
+// ======================================================
+
+const StatusMessage = ({
+    message,
+    type,
+}: {
+    message: string;
+    type: "success" | "error";
+}) => {
+
+    if (!message) {
+        return null;
+    }
+
+    return (
+
+        <div
+            role={type === "error" ? "alert" : "status"}
+            className={`
+                mb-4 rounded-md border px-4 py-3
+                text-[16px]
+                ${
+                    type === "success"
+                        ? "border-green-200 bg-green-50 text-green-700"
+                        : "border-red-200 bg-red-50 text-red-700"
+                }
+            `}
+        >
+            {message}
+        </div>
+    );
+};
+
+
+// ======================================================
+// ICONS
+// ======================================================
+
+const EditIcon = () => (
+
+    <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-4 w-4"
+        aria-hidden="true"
+    >
+        <path d="m16 3 5 5" />
+        <path d="M4 20l5-1 12-12-5-5L4 14z" />
+    </svg>
+);
+
+const DeleteIcon = () => (
+
+    <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-4 w-4"
+        aria-hidden="true"
+    >
+        <path d="M3 6h18" />
+        <path d="M9 6V3h6v3" />
+        <path d="M5 6l1 15h12l1-15" />
+        <path d="M10 10v7M14 10v7" />
+    </svg>
+);
+
 
 // ======================================================
 // KPI ITEM
@@ -661,6 +847,7 @@ const KPI = ({
     description: string;
     color: string;
 }) => (
+
     <div className="min-w-0">
 
         <p className="text-[18px] font-medium text-slate-700">
@@ -669,29 +856,21 @@ const KPI = ({
 
         <div
             className={`
-                mt-2
-                text-[38px]
-                font-semibold
-                tracking-tight
-                leading-tight
-                tabular-nums
+                mt-2 text-[38px] font-semibold
+                tracking-tight leading-tight tabular-nums
                 ${color}
             `}
         >
             {value}
         </div>
 
-        <p className="
-            mt-2
-            text-[16px]
-            leading-relaxed
-            text-slate-500
-        ">
+        <p className="mt-2 text-[16px] leading-relaxed text-slate-500">
             {description}
         </p>
 
     </div>
 );
+
 
 // ======================================================
 // LEADERBOARD DATA TRANSFORMATION
@@ -706,20 +885,13 @@ const getLeaderboardRows = (
         return [];
     }
 
-    // ==================================================
-    // SHIP LEADERBOARD
-    // ==================================================
-
     if (type === "ships") {
+
         return (fleet.leaderboards.ships ?? [])
             .map((row) => ({
                 id: String(row.ship_id),
-
                 rank: Number(row.rank),
-
-                name:
-                    row.ship_name ||
-                    "Unnamed vessel",
+                name: row.ship_name || "Unnamed vessel",
 
                 description:
                     row.crew_count != null
@@ -734,11 +906,8 @@ const getLeaderboardRows = (
             .slice(0, 10);
     }
 
-    // ==================================================
-    // COMPANY LEADERBOARD
-    // ==================================================
-
     if (type === "companies") {
+
         return (fleet.leaderboards.companies ?? [])
             .map((row, index) => ({
                 id: String(
@@ -765,14 +934,9 @@ const getLeaderboardRows = (
             .slice(0, 10);
     }
 
-    // ==================================================
-    // CREW LEADERBOARD
-    // ==================================================
-
     return (fleet.leaderboards.crew ?? [])
         .map((row) => ({
             id: String(row.user_id),
-
             rank: Number(row.rank),
 
             name:
@@ -781,8 +945,7 @@ const getLeaderboardRows = (
 
             description: [
                 row.crew_rank,
-                row.ship_name ||
-                row.company_name,
+                row.ship_name || row.company_name,
             ]
                 .filter(Boolean)
                 .join(", "),
@@ -795,9 +958,9 @@ const getLeaderboardRows = (
         .slice(0, 10);
 };
 
+
 // ======================================================
 // LEADERBOARD COMPONENT
-// WHITE ROWS
 // ======================================================
 
 const Leaderboard = ({
@@ -811,10 +974,7 @@ const Leaderboard = ({
     const [type, setType] =
         useState<LeaderboardType>("ships");
 
-    const rows = getLeaderboardRows(
-        fleet,
-        type
-    );
+    const rows = getLeaderboardRows(fleet, type);
 
     const maxMiles = Math.max(
         0,
@@ -824,6 +984,7 @@ const Leaderboard = ({
     );
 
     return (
+
         <Card>
 
             <SectionHeading title="Leaderboard">
@@ -865,7 +1026,7 @@ const Leaderboard = ({
                     Loading leaderboard...
                 </Message>
 
-            ) : status === "error" ||
+            ) : status !== "success" ||
                 !fleet?.leaderboards ? (
 
                 <Message>
@@ -882,10 +1043,8 @@ const Leaderboard = ({
             ) : (
 
                 <div className="
-                    overflow-hidden
-                    rounded-md
-                    border border-[#D6E5F3]
-                    bg-white
+                    overflow-hidden rounded-md
+                    border border-[#D6E5F3] bg-white
                     divide-y divide-[#D6E5F3]
                 ">
 
@@ -904,92 +1063,62 @@ const Leaderboard = ({
                                 : 0;
 
                         return (
+
                             <div
                                 key={`${type}-${row.id}`}
                                 className="
                                     grid
                                     grid-cols-[24px_minmax(0,1fr)_auto]
                                     sm:grid-cols-[24px_minmax(0,1.2fr)_minmax(60px,1fr)_auto]
-                                    items-center
-                                    gap-x-3 gap-y-2
-                                    bg-white
-                                    px-4 py-3
+                                    items-center gap-x-3 gap-y-2
+                                    bg-white px-4 py-3
                                 "
                             >
-
-                                {/* Rank */}
 
                                 <span className="text-[18px] text-slate-500">
                                     {row.rank}
                                 </span>
 
-                                {/* Name and description */}
-
                                 <div className="min-w-0">
 
-                                    <p className="
-                                        break-words
-                                        text-[18px]
-                                        font-medium
-                                        text-slate-800
-                                    ">
+                                    <p className="break-words text-[18px] font-medium text-slate-800">
                                         {row.name}
                                     </p>
 
                                     {row.description && (
-                                        <p className="
-                                            text-[16px]
-                                            leading-relaxed
-                                            text-slate-500
-                                        ">
+
+                                        <p className="text-[16px] leading-relaxed text-slate-500">
                                             {row.description}
                                         </p>
+
                                     )}
 
                                 </div>
 
-                                {/* Progress bar */}
-
                                 <div
                                     aria-hidden="true"
                                     className="
-                                        col-start-2
-                                        col-end-4
-                                        row-start-2
-                                        sm:col-start-3
-                                        sm:col-end-4
-                                        sm:row-start-1
-                                        h-2.5
-                                        overflow-hidden
-                                        rounded-sm
+                                        col-start-2 col-end-4 row-start-2
+                                        sm:col-start-3 sm:col-end-4 sm:row-start-1
+                                        h-2.5 overflow-hidden rounded-sm
                                         bg-[#DDE8F2]
                                     "
                                 >
+
                                     <div
-                                        className="
-                                            h-full
-                                            rounded-sm
-                                            bg-[#30766F]
-                                            transition-all
-                                            duration-500
-                                        "
+                                        className="h-full rounded-sm bg-[#30766F] transition-all duration-500"
                                         style={{
                                             width: `${width}%`,
                                         }}
                                     />
+
                                 </div>
 
-                                {/* Total miles */}
-
                                 <div className="
-                                    col-start-3
-                                    row-start-1
-                                    sm:col-start-4
-                                    text-right
-                                    text-[18px]
-                                    font-semibold
-                                    tabular-nums
-                                    text-slate-800
+                                    col-start-3 row-start-1
+                                    sm:col-start-4 text-right
+                                    text-[18px] font-semibold
+                                    tabular-nums text-slate-800
                                 ">
                                     {formatNumber(row.miles)}
                                 </div>
@@ -999,12 +1128,12 @@ const Leaderboard = ({
                     })}
 
                 </div>
-
             )}
 
         </Card>
     );
 };
+
 
 // ======================================================
 // FIVE TIERS COMPONENT
@@ -1022,6 +1151,7 @@ const FiveTiers = ({
         useState<Track>("deck");
 
     return (
+
         <Card>
 
             <SectionHeading title="Five tiers">
@@ -1047,12 +1177,8 @@ const FiveTiers = ({
             </SectionHeading>
 
             <div className="
-                grid
-                grid-cols-1
-                sm:grid-cols-2
-                lg:grid-cols-3
-                xl:grid-cols-5
-                gap-5
+                grid grid-cols-1 sm:grid-cols-2
+                lg:grid-cols-3 xl:grid-cols-5 gap-5
             ">
 
                 {TIERS.map((tier) => {
@@ -1064,14 +1190,11 @@ const FiveTiers = ({
                         );
 
                     const count =
-                        distribution?.crew_count ??
-                        null;
+                        distribution?.crew_count ?? null;
 
                     const min =
                         distribution?.min_seamiles != null
-                            ? Number(
-                                distribution.min_seamiles
-                            )
+                            ? Number(distribution.min_seamiles)
                             : tier.min;
 
                     const max = distribution
@@ -1083,37 +1206,26 @@ const FiveTiers = ({
                         : tier.max;
 
                     return (
+
                         <article
                             key={tier.id}
                             className="min-w-0"
                         >
 
-                            {/* Tier population */}
-
                             <div
                                 className={`
-                                    min-h-[130px]
-                                    rounded
+                                    min-h-[130px] rounded
                                     px-3.5 py-3
                                     ${tier.color}
                                 `}
                             >
 
-                                <p className="
-                                    text-[16px]
-                                    font-medium
-                                    leading-relaxed
-                                ">
+                                <p className="text-[16px] font-medium leading-relaxed">
                                     Tier {tier.id},{" "}
                                     {formatTierRange(min, max)}
                                 </p>
 
-                                <p className="
-                                    mt-1
-                                    text-[32px]
-                                    font-semibold
-                                    tabular-nums
-                                ">
+                                <p className="mt-1 text-[32px] font-semibold tabular-nums">
                                     {status === "loading"
                                         ? "..."
                                         : formatNumber(count)}
@@ -1125,26 +1237,15 @@ const FiveTiers = ({
 
                             </div>
 
-                            {/* Tier details */}
-
                             <div className="space-y-3 pt-4">
 
                                 <div>
 
-                                    <h3 className="
-                                        text-[18px]
-                                        font-semibold
-                                        leading-relaxed
-                                        text-slate-900
-                                    ">
+                                    <h3 className="text-[18px] font-semibold leading-relaxed text-slate-900">
                                         {tier.name}
                                     </h3>
 
-                                    <p className="
-                                        mt-1
-                                        text-[18px]
-                                        text-slate-600
-                                    ">
+                                    <p className="mt-1 text-[18px] text-slate-600">
                                         {tier.subtitle}
                                     </p>
 
@@ -1152,20 +1253,11 @@ const FiveTiers = ({
 
                                 <div>
 
-                                    <p className="
-                                        text-[16px]
-                                        font-semibold
-                                        text-slate-900
-                                    ">
+                                    <p className="text-[16px] font-semibold text-slate-900">
                                         To unlock
                                     </p>
 
-                                    <p className="
-                                        mt-1
-                                        text-[18px]
-                                        leading-relaxed
-                                        text-slate-600
-                                    ">
+                                    <p className="mt-1 text-[18px] leading-relaxed text-slate-600">
                                         {track === "deck"
                                             ? tier.deck
                                             : tier.engine}
@@ -1175,20 +1267,11 @@ const FiveTiers = ({
 
                                 <div>
 
-                                    <p className="
-                                        text-[16px]
-                                        font-semibold
-                                        text-slate-900
-                                    ">
+                                    <p className="text-[16px] font-semibold text-slate-900">
                                         Perks
                                     </p>
 
-                                    <p className="
-                                        mt-1
-                                        text-[18px]
-                                        leading-relaxed
-                                        text-slate-600
-                                    ">
+                                    <p className="mt-1 text-[18px] leading-relaxed text-slate-600">
                                         {tier.perks}
                                     </p>
 
@@ -1203,44 +1286,50 @@ const FiveTiers = ({
             </div>
 
             <p className="
-                mt-6
-                border-t border-[#D6E5F3]
-                pt-4
-                text-[16px]
-                leading-relaxed
+                mt-6 border-t border-[#D6E5F3]
+                pt-4 text-[16px] leading-relaxed
                 text-slate-500
             ">
-                Tiers are calculated using lifetime SeaMiles
-                earned. Deck and engine tracks share the
-                same thresholds and crew counts. Achievement
-                requirements and perks are proposed and
-                are not automatically activated.
+                Tiers are calculated using lifetime SeaMiles earned.
+                Deck and engine tracks share the same thresholds and
+                crew counts. Achievement requirements and perks
+                are proposed and are not automatically activated.
             </p>
 
         </Card>
     );
 };
 
+
 // ======================================================
-// DYNAMIC EARNING RULES
-// GLOBAL + COMPANY-SPECIFIC CONFIGURATION
+// EARNING RULES PROPS
 // ======================================================
 
 interface EarningRulesProps {
+
     companyId: string;
+
     refreshCount: number;
+
     isSuperAdmin: boolean;
+
+    roleId: number;
+
+    resultsState: ResourceState<SeaMilesResult[]>;
 }
+
+
+// ======================================================
+// HOW CREW EARN SEAMILES
+// ======================================================
 
 const EarningRules = ({
     companyId,
     refreshCount,
     isSuperAdmin,
+    roleId,
+    resultsState,
 }: EarningRulesProps) => {
-
-    // ==================================================
-    // EDITING STATE
-    // ==================================================
 
     const [editingEvent, setEditingEvent] =
         useState<SeaMilesEventType | null>(null);
@@ -1260,16 +1349,19 @@ const EarningRules = ({
     const [reloadCount, setReloadCount] =
         useState(0);
 
+
     // ==================================================
-    // FETCH GLOBAL OR COMPANY-SPECIFIC RULES
+    // FETCH DYNAMIC RULES
     // ==================================================
 
     const loadRules = useCallback(
         (signal: AbortSignal) =>
+
             getSeaMilesRules(
                 companyId || null,
                 signal
             ),
+
         [companyId]
     );
 
@@ -1283,8 +1375,9 @@ const EarningRules = ({
 
     const rules = rulesResponse?.data ?? [];
 
+
     // ==================================================
-    // GLOBAL AND COMPANY-SPECIFIC PERMISSIONS
+    // EDIT PERMISSIONS
     // ==================================================
 
     const isGlobalRule =
@@ -1307,13 +1400,56 @@ const EarningRules = ({
         )
     );
 
+    const columnCount = canEdit ? 6 : 5;
+
+
     // ==================================================
-    // START EDITING A RULE
+    // LIVE RESULTS SCOPE
+    // ==================================================
+
+    const resultsScope =
+        roleId === 1
+            ? "All users within the selected company and vessel filters"
+            : roleId === 2
+                ? "Crew members in your company within the selected filters"
+                : "Your personal activities";
+
+
+    // ==================================================
+    // GET LIVE RESULTS
+    // ==================================================
+
+    const getResultValue = (
+        eventType: SeaMilesEventType
+    ): string => {
+
+        if (resultsState.status === "loading") {
+            return "...";
+        }
+
+        if (resultsState.status !== "success") {
+            return "—";
+        }
+
+        const result = resultsState.data?.find(
+            (row) =>
+                row.event_type === eventType
+        );
+
+        return formatNumber(
+            result?.results_so_far
+        );
+    };
+
+
+    // ==================================================
+    // START EDITING
     // ==================================================
 
     const handleEdit = (
         rule: SeaMilesRule
     ) => {
+
         if (
             !canEdit ||
             isSaving ||
@@ -1322,37 +1458,35 @@ const EarningRules = ({
             return;
         }
 
-        setEditingEvent(
-            rule.event_type
-        );
+        setEditingEvent(rule.event_type);
 
         setEditedMiles(
             String(rule.seamiles)
         );
 
         setSaveError("");
-
         setSuccessMessage("");
     };
+
 
     // ==================================================
     // CANCEL EDITING
     // ==================================================
 
     const handleCancel = () => {
+
         if (isSaving) {
             return;
         }
 
         setEditingEvent(null);
-
         setEditedMiles("");
-
         setSaveError("");
     };
 
+
     // ==================================================
-    // SAVE GLOBAL OR COMPANY-SPECIFIC RULE
+    // SAVE EARNING RULE
     // ==================================================
 
     const handleSave = async (
@@ -1371,29 +1505,22 @@ const EarningRules = ({
         const targetCompanyId =
             rulesResponse.company_id;
 
-        // Only Superadmin can update global rules.
-
         if (
             targetCompanyId === null &&
             !isGlobalRule
         ) {
             setSaveError(
-                "Only Superadmin can update global SeaMiles rules."
+                "Only Super Admin can update general earning rules."
             );
 
             return;
         }
 
         setSaveError("");
-
         setSuccessMessage("");
 
         const trimmedValue =
             editedMiles.trim();
-
-        // ==================================================
-        // VALIDATE SEAMILES VALUE
-        // ==================================================
 
         if (
             !/^-?\d{1,8}(\.\d{1,2})?$/.test(
@@ -1407,9 +1534,7 @@ const EarningRules = ({
             return;
         }
 
-        const amount = Number(
-            trimmedValue
-        );
+        const amount = Number(trimmedValue);
 
         if (
             !Number.isFinite(amount) ||
@@ -1422,10 +1547,6 @@ const EarningRules = ({
             return;
         }
 
-        // ==================================================
-        // VALIDATE AI DEDUCTION
-        // ==================================================
-
         if (
             rule.event_type === "AI_USED" &&
             amount >= 0
@@ -1436,10 +1557,6 @@ const EarningRules = ({
 
             return;
         }
-
-        // ==================================================
-        // VALIDATE POSITIVE EARNING ACTIVITIES
-        // ==================================================
 
         if (
             rule.event_type !== "AI_USED" &&
@@ -1452,10 +1569,6 @@ const EarningRules = ({
             return;
         }
 
-        // ==================================================
-        // UPDATE RULE
-        // ==================================================
-
         try {
 
             setIsSaving(true);
@@ -1467,16 +1580,13 @@ const EarningRules = ({
             );
 
             setEditingEvent(null);
-
             setEditedMiles("");
 
             setSuccessMessage(
                 isGlobalRule
-                    ? "Global SeaMiles rule updated successfully."
+                    ? "General SeaMiles rule updated successfully."
                     : "Company SeaMiles rule updated successfully."
             );
-
-            // Reload rules from backend.
 
             setReloadCount(
                 (previous) => previous + 1
@@ -1484,24 +1594,19 @@ const EarningRules = ({
 
         } catch (error) {
 
-            console.error(
-                "Failed to update SeaMiles rule:",
-                error
-            );
-
             setSaveError(
                 getErrorMessage(
                     error,
-                    "Failed to update SeaMiles rule. Please try again."
+                    "Failed to update SeaMiles rule."
                 )
             );
 
         } finally {
 
             setIsSaving(false);
-
         }
     };
+
 
     // ==================================================
     // RETRY
@@ -1510,11 +1615,8 @@ const EarningRules = ({
     const handleRetry = () => {
 
         setSaveError("");
-
         setSuccessMessage("");
-
         setEditingEvent(null);
-
         setEditedMiles("");
 
         setReloadCount(
@@ -1522,25 +1624,23 @@ const EarningRules = ({
         );
     };
 
+
     // ==================================================
     // EARNING RULES UI
     // ==================================================
 
     return (
-        <Card>
 
-            {/* SECTION HEADING */}
+        <Card>
 
             <SectionHeading title="How crew earn SeaMiles (SM)">
 
                 {canEdit && (
+
                     <span
                         className={`
-                            rounded-md
-                            border
-                            px-3 py-1.5
-                            text-[16px]
-                            font-medium
+                            rounded-md border px-3 py-1.5
+                            text-[16px] font-medium
                             ${
                                 isGlobalRule
                                     ? "border-blue-200 bg-blue-100 text-blue-700"
@@ -1549,490 +1649,1193 @@ const EarningRules = ({
                         `}
                     >
                         {isGlobalRule
-                            ? "Global default rules"
+                            ? "General default rules"
                             : "Company-specific rules"}
                     </span>
+
                 )}
 
             </SectionHeading>
 
-            {/* GLOBAL DEFAULT RULES INFORMATION */}
 
-            {isGlobalRule && (
+            {/* RESULTS SCOPE */}
+
+            <div className="
+                mb-4 rounded-md border border-[#D6E5F3]
+                bg-white px-4 py-3
+                text-[16px] text-slate-600
+            ">
+
+                <span className="font-semibold text-slate-800">
+                    Results scope:{" "}
+                </span>
+
+                {resultsScope}
+
+            </div>
+
+
+            {/* CONFIGURATION SCOPE */}
+
+            {canEdit && (
+
                 <div className="
-                    mb-5
-                    rounded-md
-                    border border-blue-200
-                    bg-white
-                    px-4 py-3
-                    text-[16px]
-                    leading-relaxed
-                    text-blue-800
+                    mb-5 rounded-md border border-[#D6E5F3]
+                    bg-white px-4 py-3
+                    text-[16px] leading-relaxed text-slate-700
                 ">
 
-                    <p className="font-semibold">
-                        Global SeaMiles configuration
-                    </p>
-
-                    <p className="mt-1">
-                        You are managing the global default
-                        SeaMiles rules. Changes apply to all
-                        companies that do not have a
-                        company-specific configuration.
-                        Existing company overrides and
-                        previously earned SeaMiles remain
-                        unchanged.
-                    </p>
+                    {isGlobalRule
+                        ? "Changes apply to all companies without company-specific overrides. Historical SeaMiles remain unchanged."
+                        : "Changes apply only to this company and override general values for future transactions."}
 
                 </div>
+
             )}
 
-            {/* COMPANY-SPECIFIC INFORMATION */}
 
-            {canEdit && !isGlobalRule && (
-                <div className="
-                    mb-5
-                    rounded-md
-                    border border-teal-200
-                    bg-white
-                    px-4 py-3
-                    text-[16px]
-                    leading-relaxed
-                    text-teal-800
+            <StatusMessage
+                type="success"
+                message={successMessage}
+            />
+
+            <StatusMessage
+                type="error"
+                message={saveError}
+            />
+
+            {resultsState.status === "error" && (
+
+                <StatusMessage
+                    type="error"
+                    message="Live result counts are temporarily unavailable. Refresh the page to try again."
+                />
+
+            )}
+
+
+            {/* COMBINED TABLE */}
+
+            <div className={TABLE_WRAPPER_STYLE}>
+
+                <table className="
+                    w-full min-w-[1050px]
+                    border-collapse bg-white text-left
                 ">
 
-                    <p className="font-semibold">
-                        Company SeaMiles configuration
-                    </p>
+                    <thead className={TABLE_HEADER_STYLE}>
 
-                    <p className="mt-1">
-                        Changes apply only to this company
-                        and override the global default
-                        values for future transactions.
-                    </p>
+                        <tr className="text-[16px] font-semibold text-slate-700">
 
-                </div>
-            )}
+                            <th className="px-4 py-4">
+                                Pillar
+                            </th>
 
-            {/* SAVE SUCCESS */}
+                            <th className="px-4 py-4">
+                                Activity
+                            </th>
 
-            {successMessage && (
-                <div
-                    role="status"
-                    className="
-                        mb-4
-                        rounded-md
-                        border border-green-200
-                        bg-green-50
-                        px-4 py-3
-                        text-[16px]
-                        text-green-700
-                    "
-                >
-                    {successMessage}
-                </div>
-            )}
+                            <th className="px-4 py-4 text-center">
+                                Miles
+                            </th>
 
-            {/* SAVE ERROR */}
+                            <th className="px-4 py-4">
+                                Rule
+                            </th>
 
-            {saveError && (
-                <div
-                    role="alert"
-                    className="
-                        mb-4
-                        rounded-md
-                        border border-red-200
-                        bg-red-50
-                        px-4 py-3
-                        text-[16px]
-                        text-red-700
-                    "
-                >
-                    {saveError}
-                </div>
-            )}
+                            <th className="px-4 py-4 text-right">
+                                Results so far
+                            </th>
 
-            {/* LOADING AND ERROR STATES */}
+                            {canEdit && (
 
-            {rulesState.status === "loading" ? (
-
-                <Message>
-                    Loading SeaMiles earning rules...
-                </Message>
-
-            ) : rulesState.status === "error" ? (
-
-                <div className="space-y-4">
-
-                    <Message>
-                        Unable to load SeaMiles earning rules.
-                    </Message>
-
-                    <button
-                        type="button"
-                        onClick={handleRetry}
-                        className={BUTTON_STYLE}
-                    >
-                        Retry
-                    </button>
-
-                </div>
-
-            ) : rules.length === 0 ? (
-
-                <Message>
-                    No SeaMiles earning rules are available.
-                </Message>
-
-            ) : (
-
-                // ==========================================
-                // EARNING RULES TABLE
-                // WHITE ROWS
-                // ==========================================
-
-                <div className={TABLE_WRAPPER_STYLE}>
-
-                    <table className={TABLE_STYLE}>
-
-                        {/* TABLE HEADER */}
-
-                        <thead className={TABLE_HEADER_STYLE}>
-
-                            <tr className="
-                                text-[16px]
-                                font-semibold
-                                text-slate-700
-                            ">
-
-                                <th className="px-4 py-4">
-                                    Pillar
+                                <th className="px-4 py-4 text-right">
+                                    Action
                                 </th>
 
-                                <th className="px-4 py-4">
-                                    Activity
-                                </th>
+                            )}
 
-                                <th className="px-4 py-4 text-center">
-                                    Miles
-                                </th>
+                        </tr>
 
-                                <th className="px-4 py-4">
-                                    Rule
-                                </th>
+                    </thead>
 
-                                {canEdit && (
-                                    <th className="px-4 py-4 text-right">
-                                        Action
-                                    </th>
-                                )}
+                    <tbody>
+
+
+                        {/* LOADING */}
+
+                        {rulesState.status === "loading" && (
+
+                            <tr className={TABLE_ROW_STYLE}>
+
+                                <td
+                                    colSpan={columnCount}
+                                    className="px-4 py-6 text-center text-slate-500"
+                                >
+                                    Loading SeaMiles rules...
+                                </td>
 
                             </tr>
 
-                        </thead>
+                        )}
 
-                        {/* TABLE BODY */}
 
-                        <tbody className="bg-white">
+                        {/* ERROR */}
 
-                            {rules.map((rule) => {
+                        {rulesState.status === "error" && (
 
-                                const isEditing =
-                                    editingEvent === rule.event_type;
+                            <tr className={TABLE_ROW_STYLE}>
 
-                                const pillarColor =
-                                    PILLAR_COLORS[rule.pillar] ||
-                                    "bg-slate-100 text-slate-700";
+                                <td
+                                    colSpan={columnCount}
+                                    className="px-4 py-6 text-center"
+                                >
 
-                                const milesColor =
-                                    Number(rule.seamiles) < 0
-                                        ? "text-red-600"
-                                        : "text-teal-700";
+                                    <p className="mb-3 text-slate-600">
+                                        Unable to load active SeaMiles rules.
+                                    </p>
 
-                                return (
-                                    <tr
-                                        key={rule.event_type}
-                                        className={TABLE_ROW_STYLE}
+                                    <button
+                                        type="button"
+                                        onClick={handleRetry}
+                                        className={BUTTON_STYLE}
                                     >
+                                        Retry
+                                    </button>
 
-                                        {/* PILLAR */}
+                                </td>
 
-                                        <td className="px-4 py-5">
+                            </tr>
+
+                        )}
+
+
+                        {rulesState.status === "success" &&
+                            rules.length === 0 && (
+
+                            <tr className={TABLE_ROW_STYLE}>
+
+                                <td
+                                    colSpan={columnCount}
+                                    className="px-4 py-6 text-center text-slate-500"
+                                >
+                                    No active SeaMiles rules configured.
+                                </td>
+
+                            </tr>
+                        )}
+
+
+                        {/* FOUR ACTIVE DYNAMIC RULES */}
+
+                        {rules.map((rule) => {
+
+                            const isEditing =
+                                editingEvent === rule.event_type;
+
+                            return (
+
+                                <tr
+                                    key={rule.event_type}
+                                    className={TABLE_ROW_STYLE}
+                                >
+
+                                    <td className="px-4 py-5">
+
+                                        <PillarBadge
+                                            pillar={rule.pillar}
+                                        />
+
+                                    </td>
+
+                                    <td className="
+                                        px-4 py-5 font-medium
+                                        leading-relaxed text-slate-800
+                                    ">
+
+                                        {rule.activity}
+
+                                        {canEdit && (
+
+                                            <div className="mt-1">
+
+                                                <span
+                                                    className={`
+                                                        inline-flex rounded px-2 py-0.5
+                                                        text-[12px] font-medium
+                                                        ${
+                                                            rule.source === "COMPANY"
+                                                                ? "bg-teal-100 text-teal-700"
+                                                                : "bg-slate-100 text-slate-500"
+                                                        }
+                                                    `}
+                                                >
+                                                    {rule.source === "COMPANY"
+                                                        ? "Company override"
+                                                        : "General default"}
+                                                </span>
+
+                                            </div>
+
+                                        )}
+
+                                    </td>
+
+
+                                    {/* MILES */}
+
+                                    <td className="px-4 py-5 text-center">
+
+                                        {isEditing ? (
+
+                                            <input
+                                                type="number"
+                                                step="0.01"
+                                                value={editedMiles}
+                                                onChange={(event) =>
+                                                    setEditedMiles(
+                                                        event.target.value
+                                                    )
+                                                }
+                                                aria-label={`${rule.activity} SeaMiles`}
+                                                disabled={isSaving}
+                                                className="
+                                                    w-28 rounded-md border border-teal-300
+                                                    bg-white px-3 py-2 text-center
+                                                    text-[18px] outline-none
+                                                    focus:ring-2 focus:ring-teal-100
+                                                "
+                                            />
+
+                                        ) : (
 
                                             <span
                                                 className={`
-                                                    inline-flex
-                                                    rounded-full
-                                                    px-3 py-1
-                                                    text-[16px]
-                                                    font-semibold
-                                                    ${pillarColor}
+                                                    font-semibold tabular-nums
+                                                    ${
+                                                        Number(rule.seamiles) < 0
+                                                            ? "text-red-600"
+                                                            : "text-teal-700"
+                                                    }
                                                 `}
                                             >
-                                                {rule.pillar}
+                                                {formatSignedMiles(
+                                                    rule.seamiles
+                                                )}
                                             </span>
 
-                                        </td>
+                                        )}
 
-                                        {/* ACTIVITY */}
+                                    </td>
 
-                                        <td className="
-                                            px-4 py-5
-                                            font-medium
-                                            text-slate-800
-                                        ">
-                                            {rule.activity}
-                                        </td>
 
-                                        {/* SEAMILES */}
+                                    <td className="
+                                        px-4 py-5 leading-relaxed
+                                        text-slate-600
+                                    ">
+                                        {rule.rule}
+                                    </td>
 
-                                        <td className="px-4 py-5 text-center">
 
-                                            {isEditing && canEdit ? (
+                                    {/* REAL RESULTS FROM DATABASE */}
 
-                                                <input
-                                                    type="text"
-                                                    inputMode="decimal"
-                                                    aria-label={`SeaMiles for ${rule.activity}`}
-                                                    autoFocus
-                                                    value={editedMiles}
-                                                    disabled={isSaving}
-                                                    onChange={(event) =>
-                                                        setEditedMiles(
-                                                            event.target.value
-                                                        )
-                                                    }
-                                                    onKeyDown={(event) => {
+                                    <td className="
+                                        px-4 py-5 text-right
+                                        font-semibold tabular-nums
+                                        text-slate-800
+                                    ">
 
-                                                        if (event.key === "Enter") {
-                                                            event.preventDefault();
+                                        {getResultValue(
+                                            rule.event_type
+                                        )}
 
-                                                            void handleSave(rule);
+                                    </td>
+
+
+                                    {/* EDIT ACTION */}
+
+                                    {canEdit && (
+
+                                        <td className="px-4 py-5 text-right">
+
+                                            {isEditing ? (
+
+                                                <div className="
+                                                    flex flex-wrap
+                                                    justify-end gap-2
+                                                ">
+
+                                                    <button
+                                                        type="button"
+                                                        disabled={isSaving}
+                                                        onClick={() =>
+                                                            void handleSave(rule)
                                                         }
+                                                        className={PRIMARY_BUTTON_STYLE}
+                                                    >
+                                                        {isSaving
+                                                            ? "Saving..."
+                                                            : "Save"}
+                                                    </button>
 
-                                                        if (event.key === "Escape") {
-                                                            handleCancel();
-                                                        }
-                                                    }}
-                                                    className="
-                                                        w-32
-                                                        rounded-md
-                                                        border border-teal-300
-                                                        bg-white
-                                                        px-3 py-2
-                                                        text-center
-                                                        text-[18px]
-                                                        font-semibold
-                                                        text-slate-800
-                                                        outline-none
-                                                        focus:border-teal-500
-                                                        focus:ring-2
-                                                        focus:ring-teal-100
-                                                        disabled:opacity-50
-                                                    "
-                                                />
+                                                    <button
+                                                        type="button"
+                                                        disabled={isSaving}
+                                                        onClick={handleCancel}
+                                                        className={BUTTON_STYLE}
+                                                    >
+                                                        Cancel
+                                                    </button>
+
+                                                </div>
 
                                             ) : (
 
-                                                <div>
+                                                <button
+                                                    type="button"
+                                                    disabled={
+                                                        isSaving ||
+                                                        editingEvent !== null
+                                                    }
+                                                    onClick={() =>
+                                                        handleEdit(rule)
+                                                    }
+                                                    className={EDIT_BUTTON_STYLE}
+                                                >
 
-                                                    <span
-                                                        className={`
-                                                            font-semibold
-                                                            tabular-nums
-                                                            ${milesColor}
-                                                        `}
-                                                    >
-                                                        {formatSignedMiles(
-                                                            rule.seamiles
-                                                        )}
-                                                    </span>
+                                                    <EditIcon />
 
-                                                    {/* RULE SOURCE */}
+                                                    Edit
 
-                                                    {canEdit && (
-                                                        <p className="
-                                                            mt-1
-                                                            whitespace-nowrap
-                                                            text-[13px]
-                                                            text-slate-500
-                                                        ">
-                                                            {isGlobalRule
-                                                                ? "Global default"
-                                                                : rule.source === "COMPANY"
-                                                                    ? "Company override"
-                                                                    : "Inherited global value"}
-                                                        </p>
-                                                    )}
-
-                                                    {/* GLOBAL VALUE FOR OVERRIDES */}
-
-                                                    {!isGlobalRule &&
-                                                        canEdit &&
-                                                        rule.source === "COMPANY" && (
-                                                            <p className="
-                                                                mt-1
-                                                                whitespace-nowrap
-                                                                text-[13px]
-                                                                text-slate-500
-                                                            ">
-                                                                Global:{" "}
-                                                                {formatSignedMiles(
-                                                                    rule.default_seamiles
-                                                                )}
-                                                            </p>
-                                                        )}
-
-                                                </div>
+                                                </button>
 
                                             )}
 
                                         </td>
 
-                                        {/* RULE DESCRIPTION */}
+                                    )}
 
-                                        <td className="
-                                            px-4 py-5
-                                            leading-relaxed
-                                            text-slate-600
+                                </tr>
+                            );
+                        })}
+
+
+                        {/* TWELVE STATIC PROPOSED RULES */}
+
+                        {STATIC_EARNING_RULES.map((rule) => (
+
+                            <tr
+                                key={`static-${rule.id}`}
+                                className={TABLE_ROW_STYLE}
+                            >
+
+                                <td className="px-4 py-5">
+
+                                    <PillarBadge
+                                        pillar={rule.pillar}
+                                    />
+
+                                </td>
+
+                                <td className="
+                                    px-4 py-5 font-medium
+                                    leading-relaxed text-slate-800
+                                ">
+
+                                    {rule.activity}
+
+                                    <div className="mt-1">
+
+                                        <span className="
+                                            inline-flex rounded
+                                            border border-[#D6E5F3]
+                                            bg-[#F4FAFC] px-2 py-0.5
+                                            text-[12px] font-medium
+                                            text-slate-500
                                         ">
-                                            {rule.rule}
-                                        </td>
+                                            Proposed
+                                        </span>
 
-                                        {/* ACTIONS */}
+                                    </div>
 
-                                        {canEdit && (
+                                </td>
 
-                                            <td className="px-4 py-5">
+                                <td className="px-4 py-5 text-center">
 
-                                                {isEditing ? (
+                                    <span className="font-semibold tabular-nums text-teal-700">
 
-                                                    <div className="
-                                                        flex
-                                                        items-center
-                                                        justify-end
-                                                        gap-2
-                                                    ">
+                                        +{formatNumber(rule.miles)}
 
-                                                        {/* SAVE BUTTON */}
+                                    </span>
 
-                                                        <button
-                                                            type="button"
-                                                            disabled={isSaving}
-                                                            onClick={() =>
-                                                                void handleSave(rule)
-                                                            }
-                                                            className="
-                                                                rounded-md
-                                                                bg-[#0B7285]
-                                                                px-4 py-2
-                                                                text-[16px]
-                                                                font-semibold
-                                                                text-white
-                                                                transition-colors
-                                                                hover:bg-[#095C6B]
-                                                                disabled:cursor-not-allowed
-                                                                disabled:opacity-50
-                                                            "
-                                                        >
-                                                            {isSaving
-                                                                ? "Saving..."
-                                                                : "Save"}
-                                                        </button>
+                                </td>
 
-                                                        {/* CANCEL BUTTON */}
+                                <td className="
+                                    px-4 py-5 leading-relaxed
+                                    text-slate-600
+                                ">
+                                    {rule.rule}
+                                </td>
 
-                                                        <button
-                                                            type="button"
-                                                            disabled={isSaving}
-                                                            onClick={handleCancel}
-                                                            className="
-                                                                rounded-md
-                                                                border border-slate-300
-                                                                bg-white
-                                                                px-3 py-2
-                                                                text-[16px]
-                                                                font-medium
-                                                                text-slate-700
-                                                                hover:bg-slate-100
-                                                                disabled:cursor-not-allowed
-                                                                disabled:opacity-50
-                                                            "
-                                                        >
-                                                            Cancel
-                                                        </button>
+                                <td className="
+                                    px-4 py-5 text-right
+                                    text-[16px] text-slate-500
+                                ">
+                                    Not recorded yet
+                                </td>
 
-                                                    </div>
+                                {canEdit && (
 
-                                                ) : (
+                                    <td className="
+                                        px-4 py-5 text-right
+                                        text-[14px] text-slate-500
+                                    ">
+                                        Read only
+                                    </td>
 
-                                                    <div className="flex justify-end">
+                                )}
 
-                                                        {/* EDIT BUTTON */}
+                            </tr>
 
-                                                        <button
-                                                            type="button"
-                                                            disabled={
-                                                                isSaving ||
-                                                                editingEvent !== null
-                                                            }
-                                                            onClick={() =>
-                                                                handleEdit(rule)
-                                                            }
-                                                            className="
-                                                                inline-flex
-                                                                items-center
-                                                                justify-center
-                                                                gap-2
-                                                                rounded-md
-                                                                border border-[#B7D7E2]
-                                                                bg-white
-                                                                px-3.5 py-2
-                                                                text-[16px]
-                                                                font-medium
-                                                                text-[#0B7285]
-                                                                transition-colors
-                                                                hover:border-teal-400
-                                                                hover:bg-teal-50
-                                                                disabled:cursor-not-allowed
-                                                                disabled:opacity-40
-                                                            "
-                                                        >
+                        ))}
 
-                                                            <svg
-                                                                xmlns="http://www.w3.org/2000/svg"
-                                                                viewBox="0 0 24 24"
-                                                                fill="none"
-                                                                stroke="currentColor"
-                                                                strokeWidth="1.8"
-                                                                strokeLinecap="round"
-                                                                strokeLinejoin="round"
-                                                                className="h-4 w-4"
-                                                                aria-hidden="true"
-                                                            >
-                                                                <path d="m16 3 5 5" />
+                    </tbody>
 
-                                                                <path d="M4 20l5-1 12-12-5-5L4 14z" />
-                                                            </svg>
+                </table>
 
-                                                            Edit
+            </div>
 
-                                                        </button>
+            <p className="
+                mt-4 text-[16px]
+                leading-relaxed text-slate-500
+            ">
+                Results for active activities are calculated from
+                the SeaMiles ledger.{" "}
 
-                                                    </div>
+                {roleId === 1 || roleId === 2
+                    ? "Company and vessel filters apply to the results."
+                    : "Only your own recorded activities are counted."}
 
-                                                )}
+                {" "}Proposed activities are read-only and are not
+                currently applied to SeaMiles transactions.
+            </p>
 
-                                            </td>
-                                        )}
+        </Card>
+    );
+};
 
-                                    </tr>
-                                );
-                            })}
 
-                        </tbody>
+// ======================================================
+// INFORMATION MODAL PROPS
+// ======================================================
 
-                    </table>
+interface InformationModalProps {
+
+    modal: InformationModalState;
+
+    scopeCompanyId: string | null;
+
+    onClose: () => void;
+
+    onSuccess: (message: string) => void;
+}
+
+
+// ======================================================
+// ADD / EDIT / DELETE INFORMATION MODAL
+// ======================================================
+
+const InformationModal = ({
+    modal,
+    scopeCompanyId,
+    onClose,
+    onSuccess,
+}: InformationModalProps) => {
+
+    const dialogRef =
+        useRef<HTMLDialogElement>(null);
+
+    const [title, setTitle] = useState(
+        modal.mode === "add"
+            ? ""
+            : modal.record.title
+    );
+
+    const [description, setDescription] =
+        useState(
+            modal.mode === "add"
+                ? ""
+                : modal.record.description
+        );
+
+    const [isSaving, setIsSaving] =
+        useState(false);
+
+    const [error, setError] =
+        useState("");
+
+    const section =
+        modal.mode === "add"
+            ? modal.section
+            : modal.record.section;
+
+    const sectionName =
+        section === "REWARDS"
+            ? "reward"
+            : "limit";
+
+    const isDelete =
+        modal.mode === "delete";
+
+    const isInherited =
+        modal.mode !== "add" &&
+        modal.record.source === "GLOBAL" &&
+        Boolean(scopeCompanyId);
+
+    const scopeLabel =
+        scopeCompanyId === null
+            ? "General information"
+            : "Company-specific information";
+
+
+    // ==================================================
+    // OPEN MODAL
+    // ==================================================
+
+    useEffect(() => {
+
+        const dialog = dialogRef.current;
+
+        if (dialog && !dialog.open) {
+            dialog.showModal();
+        }
+
+        return () => {
+
+            if (dialog?.open) {
+                dialog.close();
+            }
+        };
+
+    }, []);
+
+
+    // ==================================================
+    // HANDLE SUBMIT
+    // ==================================================
+
+    const handleSubmit = async (
+        event: FormEvent<HTMLFormElement>
+    ) => {
+
+        event.preventDefault();
+
+        if (isSaving) {
+            return;
+        }
+
+        setError("");
+
+        if (!isDelete) {
+
+            if (!title.trim()) {
+
+                setError("Title is required.");
+
+                return;
+            }
+
+            if (title.trim().length > 255) {
+
+                setError(
+                    "Title cannot exceed 255 characters."
+                );
+
+                return;
+            }
+
+            if (!description.trim()) {
+
+                setError("Description is required.");
+
+                return;
+            }
+
+            if (description.trim().length > 5000) {
+
+                setError(
+                    "Description cannot exceed 5000 characters."
+                );
+
+                return;
+            }
+        }
+
+        try {
+
+            setIsSaving(true);
+
+            const label =
+                sectionName === "reward"
+                    ? "Reward"
+                    : "Limit";
+
+            if (modal.mode === "add") {
+
+                await createSeaMilesInformation(
+                    {
+                        section: modal.section,
+                        title: title.trim(),
+                        description: description.trim(),
+                    },
+                    scopeCompanyId
+                );
+
+                onSuccess(
+                    `${label} added successfully.`
+                );
+
+            } else if (modal.mode === "edit") {
+
+                await updateSeaMilesInformation(
+                    modal.record.id,
+                    {
+                        title: title.trim(),
+                        description: description.trim(),
+                    },
+                    scopeCompanyId
+                );
+
+                onSuccess(
+                    `${label} updated successfully.`
+                );
+
+            } else {
+
+                await deleteSeaMilesInformation(
+                    modal.record.id,
+                    scopeCompanyId
+                );
+
+                onSuccess(
+                    `${label} deleted successfully.`
+                );
+            }
+
+        } catch (error) {
+
+            setError(
+                getErrorMessage(
+                    error,
+                    "Failed to save SeaMiles information."
+                )
+            );
+
+        } finally {
+
+            setIsSaving(false);
+        }
+    };
+
+
+    // ==================================================
+    // MODAL UI
+    // ==================================================
+
+    return (
+
+        <dialog
+            ref={dialogRef}
+            aria-labelledby="seamiles-information-modal-title"
+            onCancel={(event) => {
+
+                event.preventDefault();
+
+                if (!isSaving) {
+                    onClose();
+                }
+            }}
+            className="
+                m-auto w-[calc(100%-24px)] max-w-xl
+                max-h-[90vh] overflow-y-auto
+                rounded-xl border border-[#D6E5F3]
+                bg-[#F4FAFC] p-0 shadow-2xl
+                backdrop:bg-slate-900/50
+            "
+        >
+
+            <form onSubmit={handleSubmit}>
+
+                {/* HEADER */}
+
+                <div className="
+                    flex items-start justify-between gap-4
+                    border-b border-[#D6E5F3] px-6 py-5
+                ">
+
+                    <div>
+
+                        <h2
+                            id="seamiles-information-modal-title"
+                            className="text-[24px] font-semibold text-slate-900"
+                        >
+                            {modal.mode === "add"
+                                ? `Add ${sectionName}`
+                                : modal.mode === "edit"
+                                    ? `Edit ${sectionName}`
+                                    : `Delete ${sectionName}`}
+                        </h2>
+
+                        <p className="mt-1 text-[16px] text-slate-500">
+                            {scopeLabel}
+                        </p>
+
+                    </div>
+
+                    <button
+                        type="button"
+                        aria-label="Close modal"
+                        onClick={onClose}
+                        disabled={isSaving}
+                        className="
+                            rounded-md border border-[#D6E5F3]
+                            bg-white px-3 py-1 text-[24px]
+                            leading-none text-slate-500
+                            hover:bg-slate-100 disabled:opacity-50
+                        "
+                    >
+                        ×
+                    </button>
+
+                </div>
+
+
+                {/* BODY */}
+
+                <div className="space-y-4 px-6 py-5">
+
+                    <StatusMessage
+                        message={error}
+                        type="error"
+                    />
+
+                    {isDelete ? (
+
+                        <>
+
+                            <p className="text-[18px] leading-relaxed text-slate-700">
+
+                                Are you sure you want to delete
+                                this {sectionName}?
+
+                            </p>
+
+                            <div className="
+                                rounded-md border border-[#D6E5F3]
+                                bg-white p-4
+                            ">
+
+                                <p className="text-[18px] font-semibold text-slate-900">
+                                    {title}
+                                </p>
+
+                                <p className="
+                                    mt-2 text-[16px]
+                                    leading-relaxed text-slate-600
+                                    whitespace-pre-wrap break-words
+                                ">
+                                    {description}
+                                </p>
+
+                            </div>
+
+                            <div className="
+                                rounded-md border border-amber-200
+                                bg-amber-50 p-4 text-[16px]
+                                leading-relaxed text-amber-800
+                            ">
+
+                                {scopeCompanyId === null
+                                    ? "Deleting this general record removes it from companies that inherit it, including company overrides."
+                                    : isInherited
+                                        ? "This general record will be hidden only for the selected company. Other companies will not be affected."
+                                        : "This record will be removed only for the selected company."}
+
+                            </div>
+
+                        </>
+
+                    ) : (
+
+                        <>
+
+                            {isInherited && (
+
+                                <div className="
+                                    rounded-md border border-blue-200
+                                    bg-blue-50 p-3 text-[16px]
+                                    text-blue-800
+                                ">
+                                    Editing this general record creates
+                                    a company-specific override.
+                                </div>
+
+                            )}
+
+                            {scopeCompanyId === null && (
+
+                                <div className="
+                                    rounded-md border border-blue-200
+                                    bg-blue-50 p-3 text-[16px]
+                                    text-blue-800
+                                ">
+                                    This change affects general information
+                                    shared by companies. Existing company
+                                    overrides remain unchanged.
+                                </div>
+
+                            )}
+
+
+                            {/* TITLE */}
+
+                            <div>
+
+                                <label
+                                    htmlFor="seamiles-information-title"
+                                    className="mb-2 block text-[18px] font-medium text-slate-800"
+                                >
+                                    Title
+                                </label>
+
+                                <input
+                                    id="seamiles-information-title"
+                                    type="text"
+                                    value={title}
+                                    onChange={(event) =>
+                                        setTitle(event.target.value)
+                                    }
+                                    placeholder={`Enter ${sectionName} title`}
+                                    required
+                                    maxLength={255}
+                                    disabled={isSaving}
+                                    className={INPUT_STYLE}
+                                />
+
+                            </div>
+
+
+                            {/* DESCRIPTION */}
+
+                            <div>
+
+                                <label
+                                    htmlFor="seamiles-information-description"
+                                    className="mb-2 block text-[18px] font-medium text-slate-800"
+                                >
+                                    Description
+                                </label>
+
+                                <textarea
+                                    id="seamiles-information-description"
+                                    value={description}
+                                    onChange={(event) =>
+                                        setDescription(
+                                            event.target.value
+                                        )
+                                    }
+                                    placeholder={`Enter ${sectionName} description`}
+                                    required
+                                    maxLength={5000}
+                                    rows={5}
+                                    disabled={isSaving}
+                                    className={`${INPUT_STYLE} resize-y`}
+                                />
+
+                                <p className="mt-1 text-right text-[14px] text-slate-500">
+                                    {description.length}/5000
+                                </p>
+
+                            </div>
+
+                        </>
+
+                    )}
+
+                </div>
+
+
+                {/* FOOTER */}
+
+                <div className="
+                    flex flex-wrap justify-end gap-3
+                    border-t border-[#D6E5F3] px-6 py-4
+                ">
+
+                    <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={onClose}
+                        className={BUTTON_STYLE}
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="submit"
+                        disabled={isSaving}
+                        className={
+                            isDelete
+                                ? `
+                                    rounded-md bg-red-600 px-4 py-2.5
+                                    text-[18px] font-medium text-white
+                                    hover:bg-red-700 disabled:opacity-50
+                                `
+                                : PRIMARY_BUTTON_STYLE
+                        }
+                    >
+
+                        {isSaving
+                            ? isDelete
+                                ? "Deleting..."
+                                : "Saving..."
+                            : isDelete
+                                ? "Delete"
+                                : modal.mode === "add"
+                                    ? "Add"
+                                    : "Save changes"}
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </dialog>
+    );
+};
+
+
+// ======================================================
+// INFORMATION TABLE PROPS
+// ======================================================
+
+interface InformationTableProps {
+
+    title: string;
+
+    section: SeaMilesInformationSection;
+
+    rows: SeaMilesInformation[];
+
+    status: ResourceStatus;
+
+    canEdit: boolean;
+
+    proposed?: boolean;
+
+    onAdd: (
+        section: SeaMilesInformationSection
+    ) => void;
+
+    onEdit: (
+        record: SeaMilesInformation
+    ) => void;
+
+    onDelete: (
+        record: SeaMilesInformation
+    ) => void;
+
+    onRetry: () => void;
+}
+
+
+// ======================================================
+// INFORMATION TABLE
+// ======================================================
+
+const InformationTable = ({
+    title,
+    section,
+    rows,
+    status,
+    canEdit,
+    proposed = false,
+    onAdd,
+    onEdit,
+    onDelete,
+    onRetry,
+}: InformationTableProps) => {
+
+    const sectionName =
+        section === "REWARDS"
+            ? "reward"
+            : "limit";
+
+    return (
+
+        <Card>
+
+            <SectionHeading title={title}>
+
+                <div className="flex flex-wrap items-center gap-2">
+
+                    {proposed && <ProposedLabel />}
+
+                    {canEdit && (
+
+                        <button
+                            type="button"
+                            onClick={() => onAdd(section)}
+                            className={EDIT_BUTTON_STYLE}
+                        >
+                            + Add {sectionName}
+                        </button>
+
+                    )}
+
+                </div>
+
+            </SectionHeading>
+
+            {status === "loading" ? (
+
+                <Message>
+                    Loading {title.toLowerCase()}...
+                </Message>
+
+            ) : status === "error" ? (
+
+                <Message>
+
+                    <p>
+                        Unable to load information.
+                    </p>
+
+                    <button
+                        type="button"
+                        onClick={onRetry}
+                        className={`mt-3 ${BUTTON_STYLE}`}
+                    >
+                        Retry
+                    </button>
+
+                </Message>
+
+            ) : rows.length === 0 ? (
+
+                <Message>
+
+                    No {sectionName}s have been configured.
+
+                    {canEdit && (
+
+                        <div className="mt-3">
+
+                            <button
+                                type="button"
+                                onClick={() => onAdd(section)}
+                                className={BUTTON_STYLE}
+                            >
+                                Add {sectionName}
+                            </button>
+
+                        </div>
+
+                    )}
+
+                </Message>
+
+            ) : (
+
+                <div className="
+                    overflow-hidden rounded-md
+                    border border-[#D6E5F3] bg-white
+                    divide-y divide-[#D6E5F3]
+                ">
+
+                    {rows.map((row) => (
+
+                        <div
+                            key={String(row.id)}
+                            className="bg-white px-4 py-4 text-[18px]"
+                        >
+
+                            <div className="
+                                grid grid-cols-1
+                                sm:grid-cols-[42%_minmax(0,1fr)]
+                                gap-2 sm:gap-4
+                            ">
+
+                                <div className="min-w-0">
+
+                                    <p className="break-words font-medium text-slate-800">
+                                        {row.title}
+                                    </p>
+
+                                    {canEdit && (
+
+                                        <InformationSourceBadge
+                                            source={row.source}
+                                        />
+
+                                    )}
+
+                                </div>
+
+                                <p className="
+                                    min-w-0 whitespace-pre-wrap
+                                    break-words leading-relaxed
+                                    text-slate-600
+                                ">
+                                    {row.description}
+                                </p>
+
+                            </div>
+
+
+                            {/* EDIT / DELETE */}
+
+                            {canEdit && (
+
+                                <div className="
+                                    mt-3 flex flex-wrap
+                                    justify-end gap-2
+                                ">
+
+                                    <button
+                                        type="button"
+                                        onClick={() => onEdit(row)}
+                                        aria-label={`Edit ${row.title}`}
+                                        className={EDIT_BUTTON_STYLE}
+                                    >
+
+                                        <EditIcon />
+
+                                        Edit
+
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => onDelete(row)}
+                                        aria-label={`Delete ${row.title}`}
+                                        className={DELETE_BUTTON_STYLE}
+                                    >
+
+                                        <DeleteIcon />
+
+                                        Delete
+
+                                    </button>
+
+                                </div>
+
+                            )}
+
+                        </div>
+
+                    ))}
 
                 </div>
 
@@ -2042,87 +2845,256 @@ const EarningRules = ({
     );
 };
 
+
 // ======================================================
-// REUSABLE INFORMATION TABLE
-// WHITE ROWS
+// DYNAMIC REWARDS AND LIMITS
 // ======================================================
 
-const InformationTable = ({
-    title,
-    rows,
-    proposed = false,
+const SeaMilesInformationPanels = ({
+    companyId,
+    refreshCount,
 }: {
-    title: string;
+    companyId: string;
+    refreshCount: number;
+}) => {
 
-    rows: {
-        title: string;
-        description: string;
-    }[];
+    const [reloadCount, setReloadCount] =
+        useState(0);
 
-    proposed?: boolean;
-}) => (
-    <Card>
+    const [successMessage, setSuccessMessage] =
+        useState("");
 
-        <SectionHeading title={title}>
+    const [modal, setModal] =
+        useState<InformationModalState | null>(null);
 
-            {proposed && (
-                <ProposedLabel />
-            )}
 
-        </SectionHeading>
+    // ==================================================
+    // FETCH COMPANY-WISE INFORMATION
+    // ==================================================
 
-        <div className="
-            overflow-hidden
-            rounded-md
-            border border-[#D6E5F3]
-            bg-white
-            divide-y divide-[#D6E5F3]
-        ">
+    const loadInformation = useCallback(
+        (signal: AbortSignal) =>
 
-            {rows.map((row) => (
+            getSeaMilesInformation(
+                companyId || null,
+                signal
+            ),
 
-                <div
-                    key={row.title}
-                    className="
-                        grid
-                        grid-cols-1
-                        sm:grid-cols-[42%_1fr]
-                        gap-1 sm:gap-4
-                        bg-white
-                        px-4 py-4
-                        text-[18px]
-                    "
-                >
+        [companyId]
+    );
 
-                    <p className="
-                        font-medium
-                        text-slate-800
-                    ">
-                        {row.title}
+    const informationState =
+        useResource<SeaMilesInformationData>(
+            `information:${companyId}:${refreshCount}:${reloadCount}`,
+            loadInformation
+        );
+
+    const information =
+        informationState.data;
+
+    const rewards =
+        information?.data.rewards ?? [];
+
+    const limits =
+        information?.data.limits ?? [];
+
+
+    // ==================================================
+    // BACKEND CONTROLLED PERMISSION
+    // ==================================================
+
+    const canEdit =
+        informationState.status === "success" &&
+        information?.can_edit === true;
+
+
+    // ==================================================
+    // ADD INFORMATION
+    // ==================================================
+
+    const handleAdd = (
+        section: SeaMilesInformationSection
+    ) => {
+
+        if (!canEdit) {
+            return;
+        }
+
+        setSuccessMessage("");
+
+        setModal({
+            mode: "add",
+            section,
+        });
+    };
+
+
+    // ==================================================
+    // EDIT INFORMATION
+    // ==================================================
+
+    const handleEdit = (
+        record: SeaMilesInformation
+    ) => {
+
+        if (!canEdit) {
+            return;
+        }
+
+        setSuccessMessage("");
+
+        setModal({
+            mode: "edit",
+            record,
+        });
+    };
+
+
+    // ==================================================
+    // DELETE INFORMATION
+    // ==================================================
+
+    const handleDelete = (
+        record: SeaMilesInformation
+    ) => {
+
+        if (!canEdit) {
+            return;
+        }
+
+        setSuccessMessage("");
+
+        setModal({
+            mode: "delete",
+            record,
+        });
+    };
+
+
+    // ==================================================
+    // MUTATION SUCCESS
+    // ==================================================
+
+    const handleSuccess = (
+        message: string
+    ) => {
+
+        setModal(null);
+
+        setSuccessMessage(message);
+
+        setReloadCount(
+            (previous) => previous + 1
+        );
+    };
+
+
+    // ==================================================
+    // RETRY
+    // ==================================================
+
+    const handleRetry = () => {
+
+        setSuccessMessage("");
+
+        setReloadCount(
+            (previous) => previous + 1
+        );
+    };
+
+    return (
+
+        <div className="space-y-5">
+
+            {canEdit && information && (
+
+                <div className="
+                    rounded-md border border-[#D6E5F3]
+                    bg-[#F4FAFC] px-4 py-3
+                    text-[16px] text-slate-700
+                ">
+
+                    <p className="font-semibold">
+
+                        {information.company_id === null
+                            ? "General information"
+                            : "Company-specific information"}
+
                     </p>
 
-                    <p className="
-                        leading-relaxed
-                        text-slate-600
-                    ">
-                        {row.description}
+                    <p className="mt-1 leading-relaxed">
+
+                        {information.company_id === null
+                            ? "Manage general rewards and limits shared by companies."
+                            : "Manage rewards and limits for this company. General information can be overridden or hidden."}
+
                     </p>
 
                 </div>
 
-            ))}
+            )}
+
+            <StatusMessage
+                type="success"
+                message={successMessage}
+            />
+
+
+            {/* WHAT MILES CAN BUY */}
+
+            <InformationTable
+                title="What miles can buy"
+                section="REWARDS"
+                rows={rewards}
+                status={informationState.status}
+                canEdit={canEdit}
+                proposed
+                onAdd={handleAdd}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+                onRetry={handleRetry}
+            />
+
+
+            {/* LIMITS */}
+
+            <InformationTable
+                title="Limits"
+                section="LIMITS"
+                rows={limits}
+                status={informationState.status}
+                canEdit={canEdit}
+                onAdd={handleAdd}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+                onRetry={handleRetry}
+            />
+
+
+            {/* ADD / EDIT / DELETE MODAL */}
+
+            {modal && canEdit && information && (
+
+                <InformationModal
+                    modal={modal}
+                    scopeCompanyId={information.company_id}
+                    onClose={() => setModal(null)}
+                    onSuccess={handleSuccess}
+                />
+
+            )}
 
         </div>
+    );
+};
 
-    </Card>
-);
 
 // ======================================================
 // SIX WAYS TO LIFT ENGAGEMENT
-// WHITE TABLE ROWS
 // ======================================================
 
 const EngagementStrategies = () => (
+
     <Card>
 
         <SectionHeading title="Six ways to lift engagement" />
@@ -2131,15 +3103,9 @@ const EngagementStrategies = () => (
 
             <table className={TABLE_STYLE}>
 
-                {/* TABLE HEADER */}
-
                 <thead className={TABLE_HEADER_STYLE}>
 
-                    <tr className="
-                        text-[16px]
-                        font-semibold
-                        text-slate-700
-                    ">
+                    <tr className="text-[16px] font-semibold text-slate-700">
 
                         <th className="w-[28%] px-4 py-4">
                             Idea
@@ -2157,47 +3123,39 @@ const EngagementStrategies = () => (
 
                 </thead>
 
-                {/* TABLE BODY */}
+                <tbody>
 
-                <tbody className="bg-white">
+                    {ENGAGEMENT_STRATEGIES.map((strategy) => (
 
-                    {ENGAGEMENT_STRATEGIES.map(
-                        (strategy) => (
+                        <tr
+                            key={strategy.title}
+                            className={TABLE_ROW_STYLE}
+                        >
 
-                            <tr
-                                key={strategy.title}
-                                className={TABLE_ROW_STYLE}
-                            >
+                            <td className="
+                                px-4 py-4 font-medium
+                                leading-relaxed text-slate-800
+                            ">
+                                {strategy.title}
+                            </td>
 
-                                <td className="
-                                    px-4 py-4
-                                    font-medium
-                                    leading-relaxed
-                                    text-slate-800
-                                ">
-                                    {strategy.title}
-                                </td>
+                            <td className="
+                                px-4 py-4 leading-relaxed
+                                text-slate-600
+                            ">
+                                {strategy.description}
+                            </td>
 
-                                <td className="
-                                    px-4 py-4
-                                    leading-relaxed
-                                    text-slate-600
-                                ">
-                                    {strategy.description}
-                                </td>
+                            <td className="
+                                px-4 py-4 leading-relaxed
+                                text-slate-700
+                            ">
+                                {strategy.improve}
+                            </td>
 
-                                <td className="
-                                    px-4 py-4
-                                    leading-relaxed
-                                    text-slate-700
-                                ">
-                                    {strategy.improve}
-                                </td>
+                        </tr>
 
-                            </tr>
-
-                        )
-                    )}
+                    ))}
 
                 </tbody>
 
@@ -2208,8 +3166,9 @@ const EngagementStrategies = () => (
     </Card>
 );
 
+
 // ======================================================
-// EXPORT SEAMILES AS CSV
+// EXPORT SEAMILES CSV
 // ======================================================
 
 const exportSeaMiles = (
@@ -2225,6 +3184,7 @@ const exportSeaMiles = (
     const rows: CsvValue[][] = [];
 
     const summary = fleet.summary;
+
 
     // ==================================================
     // KPI SUMMARY
@@ -2264,6 +3224,7 @@ const exportSeaMiles = (
         summary?.not_ready_percentage,
     ]);
 
+
     // ==================================================
     // TIER DISTRIBUTION
     // ==================================================
@@ -2290,9 +3251,9 @@ const exportSeaMiles = (
                 tier.max_seamiles_exclusive,
                 tier.crew_count,
             ]);
-
         }
     );
+
 
     // ==================================================
     // LEADERBOARDS
@@ -2330,12 +3291,12 @@ const exportSeaMiles = (
                 row.description,
                 row.miles,
             ]);
-
         });
     });
 
+
     // ==================================================
-    // ESCAPE CSV VALUES AND PREVENT FORMULA INJECTION
+    // CSV ESCAPING
     // ==================================================
 
     const escapeCsv = (
@@ -2389,14 +3350,16 @@ const exportSeaMiles = (
     }, 1000);
 };
 
+
 // ======================================================
 // MAIN SEAMILES PAGE
 // ======================================================
 
 const SeaMilesPage = () => {
 
+
     // ==================================================
-    // CURRENT USER
+    // CURRENT AUTHENTICATED USER
     // ==================================================
 
     const currentUser =
@@ -2423,6 +3386,7 @@ const SeaMilesPage = () => {
         currentUser?.company_id ?? ""
     );
 
+
     // ==================================================
     // FILTERS
     // ==================================================
@@ -2441,6 +3405,13 @@ const SeaMilesPage = () => {
             ? userCompanyId
             : companyId;
 
+
+    // ==================================================
+    // FLEET PERMISSIONS
+    //
+    // SUPERADMIN AND ADMIN ONLY
+    // ==================================================
+
     const canLoadFleet =
         Boolean(userId) &&
         canViewFleet &&
@@ -2448,6 +3419,34 @@ const SeaMilesPage = () => {
             !isCompanyAdmin ||
             Boolean(userCompanyId)
         );
+
+
+    // ==================================================
+    // RESULTS PERMISSIONS
+    //
+    // ROLE 1: ALL USERS
+    // ROLE 2: OWN COMPANY CREW
+    // ROLE 3: PERSONAL ACTIVITIES
+    // ROLE 4: PERSONAL ACTIVITIES
+    // ==================================================
+
+    const canLoadResults =
+        Boolean(userId) &&
+        [1, 2, 3, 4].includes(roleId);
+
+
+    // ==================================================
+    // CONFIGURATION COMPANY SCOPE
+    //
+    // SUPERADMIN CAN SELECT ANY COMPANY
+    // OTHER USERS ARE SCOPED BY BACKEND
+    // ==================================================
+
+    const configurationCompanyId =
+        isSuperAdmin
+            ? effectiveCompanyId
+            : "";
+
 
     // ==================================================
     // FETCH COMPANY OPTIONS
@@ -2467,16 +3466,19 @@ const SeaMilesPage = () => {
             isSuperAdmin
         );
 
+
     // ==================================================
     // FETCH SHIP OPTIONS
     // ==================================================
 
     const loadShips = useCallback(
         (signal: AbortSignal) =>
+
             fetchShipOptions(
                 effectiveCompanyId,
                 signal
             ),
+
         [effectiveCompanyId]
     );
 
@@ -2493,9 +3495,9 @@ const SeaMilesPage = () => {
     const ships =
         shipsState.data ?? [];
 
+
     // ==================================================
     // FETCH PERSONAL WALLET
-    // INDEPENDENT OF FLEET FILTERS
     // ==================================================
 
     const loadWallet = useCallback(
@@ -2511,11 +3513,13 @@ const SeaMilesPage = () => {
             Boolean(userId)
         );
 
+
     // ==================================================
-    // FETCH FLEET SEAMILES ANALYTICS
+    // FLEET FILTER QUERY
     // ==================================================
 
     const query = buildSeaMilesQuery({
+
         companyId:
             effectiveCompanyId || null,
 
@@ -2523,12 +3527,19 @@ const SeaMilesPage = () => {
             shipId || null,
     });
 
+
+    // ==================================================
+    // FETCH FLEET ANALYTICS
+    // ==================================================
+
     const loadFleet = useCallback(
         (signal: AbortSignal) =>
+
             getSeaMilesEngagement(
                 query,
                 signal
             ),
+
         [query]
     );
 
@@ -2539,6 +3550,57 @@ const SeaMilesPage = () => {
             canLoadFleet
         );
 
+
+    // ==================================================
+    // FETCH LIVE RESULTS SO FAR
+    //
+    // SUPERADMIN - ALL USERS
+    // ADMIN - OWN COMPANY CREW
+    // SUBADMIN - PERSONAL
+    // CREW - PERSONAL
+    // ==================================================
+
+    const resultsQuery = buildSeaMilesQuery({
+
+        // Only Superadmin can choose company.
+        // Admin company is resolved by backend.
+
+        companyId:
+            isSuperAdmin
+                ? effectiveCompanyId || null
+                : null,
+
+        // Personal results do not use vessel filters.
+
+        shipId:
+            canViewFleet
+                ? shipId || null
+                : null,
+    });
+
+    const loadResults = useCallback(
+        (signal: AbortSignal) =>
+
+            getSeaMilesResults(
+                resultsQuery,
+                signal
+            ),
+
+        [resultsQuery]
+    );
+
+    const resultsState =
+        useResource<SeaMilesResult[]>(
+            `results:${userId}:${roleId}:${userCompanyId}:${resultsQuery}:${refreshCount}`,
+            loadResults,
+            canLoadResults
+        );
+
+
+    // ==================================================
+    // RESPONSE DATA
+    // ==================================================
+
     const wallet =
         walletState.data;
 
@@ -2548,6 +3610,7 @@ const SeaMilesPage = () => {
     const summary =
         fleet?.summary;
 
+
     // ==================================================
     // COMPANY FILTER CHANGE
     // ==================================================
@@ -2556,17 +3619,14 @@ const SeaMilesPage = () => {
         selectedCompanyId: string
     ) => {
 
-        setCompanyId(
-            selectedCompanyId
-        );
-
-        // Reset vessel selection when company changes.
+        setCompanyId(selectedCompanyId);
 
         setShipId("");
     };
 
+
     // ==================================================
-    // REFRESH PAGE DATA
+    // REFRESH ALL DATA
     // ==================================================
 
     const handleRefresh = () => {
@@ -2576,21 +3636,25 @@ const SeaMilesPage = () => {
         );
     };
 
-    const isLoading =
-        walletState.status === "loading" ||
-        fleetState.status === "loading" ||
-        companiesState.status === "loading" ||
-        shipsState.status === "loading";
+    const isLoading = [
+        walletState.status,
+        fleetState.status,
+        companiesState.status,
+        shipsState.status,
+        resultsState.status,
+    ].includes("loading");
 
     const hasError = [
         walletState.status,
         fleetState.status,
         companiesState.status,
         shipsState.status,
+        resultsState.status,
     ].includes("error");
 
+
     // ==================================================
-    // KPI FORMATTER
+    // KPI VALUE FORMATTER
     // ==================================================
 
     const getKpiValue = (
@@ -2604,12 +3668,15 @@ const SeaMilesPage = () => {
         return formatNumber(value);
     };
 
+
     // ==================================================
     // AUTHENTICATION CHECK
     // ==================================================
 
     if (!userId) {
+
         return (
+
             <div className="p-6">
 
                 <Message>
@@ -2621,59 +3688,44 @@ const SeaMilesPage = () => {
         );
     }
 
+
     // ==================================================
-    // PAGE UI
+    // MAIN PAGE UI
     // ==================================================
 
     return (
+
         <main className="
-            min-h-screen
-            w-full
-            bg-white
-            px-4 py-6
-            text-[18px]
-            text-slate-800
-            sm:px-6
-            lg:px-8
+            min-h-screen bg-white
+            p-4 sm:p-6 text-[18px] text-slate-800
         ">
 
-            <div className="
-                mx-auto
-                max-w-[1600px]
-                space-y-5
-            ">
+            <div className="mx-auto w-full space-y-5">
+
 
                 {/* ======================================
                     PAGE HEADER
                 ====================================== */}
 
                 <div className="
-                    flex
-                    flex-wrap
-                    items-start
-                    justify-between
-                    gap-4
+                    flex flex-wrap items-start
+                    justify-between gap-4
                 ">
 
                     <div>
 
                         <h1 className="
-                            text-[32px]
-                            sm:text-[34px]
-                            font-bold
-                            tracking-tight
-                            text-slate-900
+                            text-[32px] sm:text-[34px]
+                            font-bold tracking-tight text-slate-900
                         ">
                             SeaMiles account
                         </h1>
 
-                        <p className="
-                            mt-1.5
-                            text-[18px]
-                            text-slate-500
-                        ">
+                        <p className="mt-1.5 text-[18px] text-slate-500">
+
                             Rewards for training and
                             safe work on board
+
                         </p>
 
                     </div>
@@ -2682,58 +3734,44 @@ const SeaMilesPage = () => {
                         type="button"
                         onClick={handleRefresh}
                         disabled={isLoading}
-                        className="
-                            rounded-md
-                            border border-[#D6E5F3]
-                            bg-[#F4FAFC]
-                            px-4 py-2.5
-                            text-[18px]
-                            font-medium
-                            text-slate-700
-                            transition-colors
-                            hover:bg-blue-100
-                            disabled:cursor-not-allowed
-                            disabled:opacity-50
-                        "
+                        className={`
+                            ${BUTTON_STYLE}
+                            !bg-[#F4FAFC]
+                        `}
                     >
+
                         {isLoading
                             ? "Loading..."
                             : "Refresh"}
+
                     </button>
 
                 </div>
 
+
                 {/* ======================================
                     COMPANY AND VESSEL FILTERS
+                    SUPERADMIN AND ADMIN ONLY
                 ====================================== */}
 
                 {canViewFleet && (
 
                     <div className="
-                        flex
-                        flex-wrap
-                        items-center
-                        gap-4
+                        flex flex-wrap
+                        items-center gap-4
                     ">
+
 
                         {/* COMPANY FILTER */}
 
                         <div className="
-                            flex
-                            w-full
-                            items-center
-                            gap-3
-                            sm:w-auto
+                            flex w-full items-center
+                            gap-3 sm:w-auto
                         ">
 
                             <label
                                 htmlFor="seamiles-company"
-                                className="
-                                    shrink-0
-                                    text-[18px]
-                                    font-medium
-                                    text-slate-700
-                                "
+                                className="shrink-0 text-[18px] font-medium text-slate-700"
                             >
                                 Company
                             </label>
@@ -2758,10 +3796,11 @@ const SeaMilesPage = () => {
                                     <>
 
                                         <option value="">
-                                            {companiesState.status ===
-                                                "loading"
+
+                                            {companiesState.status === "loading"
                                                 ? "Loading companies..."
                                                 : "All companies"}
+
                                         </option>
 
                                         {companies.map((company) => (
@@ -2789,24 +3828,17 @@ const SeaMilesPage = () => {
 
                         </div>
 
+
                         {/* VESSEL FILTER */}
 
                         <div className="
-                            flex
-                            w-full
-                            items-center
-                            gap-3
-                            sm:w-auto
+                            flex w-full items-center
+                            gap-3 sm:w-auto
                         ">
 
                             <label
                                 htmlFor="seamiles-vessel"
-                                className="
-                                    shrink-0
-                                    text-[18px]
-                                    font-medium
-                                    text-slate-700
-                                "
+                                className="shrink-0 text-[18px] font-medium text-slate-700"
                             >
                                 Vessel
                             </label>
@@ -2827,9 +3859,11 @@ const SeaMilesPage = () => {
                             >
 
                                 <option value="">
+
                                     {shipsState.status === "loading"
                                         ? "Loading vessels..."
                                         : "All vessels"}
+
                                 </option>
 
                                 {ships.map((ship) => (
@@ -2847,6 +3881,7 @@ const SeaMilesPage = () => {
 
                         </div>
 
+
                         {/* RESET FILTERS */}
 
                         {(companyId || shipId) && (
@@ -2854,15 +3889,14 @@ const SeaMilesPage = () => {
                             <button
                                 type="button"
                                 onClick={() => {
+
                                     setCompanyId("");
 
                                     setShipId("");
                                 }}
                                 className="
-                                    text-[18px]
-                                    font-medium
-                                    text-teal-700
-                                    hover:underline
+                                    text-[18px] font-medium
+                                    text-teal-700 hover:underline
                                 "
                             >
                                 Reset filters
@@ -2874,8 +3908,9 @@ const SeaMilesPage = () => {
 
                 )}
 
+
                 {/* ======================================
-                    ERROR MESSAGE
+                    GENERAL ERROR MESSAGE
                 ====================================== */}
 
                 {hasError && (
@@ -2883,17 +3918,13 @@ const SeaMilesPage = () => {
                     <div
                         role="alert"
                         className="
-                            rounded-md
-                            border border-amber-200
-                            bg-amber-50
-                            px-4 py-3
-                            text-[18px]
-                            text-amber-800
+                            rounded-md border border-amber-200
+                            bg-amber-50 px-4 py-3
+                            text-[18px] text-amber-800
                         "
                     >
-                        Some SeaMiles information is
-                        temporarily unavailable.
-                        Please refresh the page.
+                        Some SeaMiles information is temporarily
+                        unavailable. Please refresh the page.
                     </div>
 
                 )}
@@ -2907,53 +3938,47 @@ const SeaMilesPage = () => {
 
                 )}
 
+
                 {/* ======================================
                     MY BALANCE
                 ====================================== */}
 
                 <Card>
 
-                    <h2 className="
-                        text-[22px]
-                        font-semibold
-                        text-slate-900
-                    ">
+                    <h2 className="text-[22px] font-semibold text-slate-900">
                         My balance
                     </h2>
 
                     <div className="
-                        mt-3
-                        flex
-                        flex-wrap
-                        items-baseline
-                        gap-3
+                        mt-3 flex flex-wrap
+                        items-baseline gap-3
                     ">
 
                         <span className="
-                            text-[44px]
-                            font-semibold
-                            tracking-tight
-                            leading-tight
-                            tabular-nums
-                            text-[#123F41]
+                            text-[44px] font-semibold
+                            tracking-tight leading-tight
+                            tabular-nums text-[#123F41]
                         ">
+
                             {walletState.status === "loading"
                                 ? "..."
                                 : formatMiles(
                                     wallet?.total_seamiles
                                 )}
+
                         </span>
 
-                        <span className="
-                            text-[18px]
-                            text-slate-600
-                        ">
-                            SeaMiles on your own Fathom account
+                        <span className="text-[18px] text-slate-600">
+
+                            SeaMiles on your own
+                            Fathom account
+
                         </span>
 
                     </div>
 
                 </Card>
+
 
                 {/* ======================================
                     HOW IT WORKS
@@ -2962,25 +3987,13 @@ const SeaMilesPage = () => {
                 <Card>
 
                     <div className="
-                        flex
-                        flex-wrap
-                        items-center
-                        justify-between
-                        gap-4
+                        flex flex-wrap items-center
+                        justify-between gap-4
                     ">
 
-                        <div className="
-                            flex
-                            flex-wrap
-                            items-center
-                            gap-3
-                        ">
+                        <div className="flex flex-wrap items-center gap-3">
 
-                            <h2 className="
-                                text-[22px]
-                                font-semibold
-                                text-slate-900
-                            ">
+                            <h2 className="text-[22px] font-semibold text-slate-900">
                                 How it works
                             </h2>
 
@@ -2997,6 +4010,7 @@ const SeaMilesPage = () => {
                                     !fleet?.summary
                                 }
                                 onClick={() => {
+
                                     if (fleet) {
                                         exportSeaMiles(fleet);
                                     }
@@ -3010,25 +4024,23 @@ const SeaMilesPage = () => {
 
                     </div>
 
-                    <p className="
-                        mt-4
-                        text-[18px]
-                        leading-8
-                        text-slate-600
-                    ">
+                    <p className="mt-4 text-[18px] leading-8 text-slate-600">
+
                         A reward scheme that turns training and
                         professional development into SeaMiles.
                         The totals shown below reflect earnings
-                        and deductions already recorded in
-                        Fathom. Reward redemption and additional
-                        benefits are proposed for future
-                        implementation.
+                        and deductions already recorded in Fathom.
+                        Reward redemption and additional benefits
+                        are proposed for future implementation.
+
                     </p>
 
                 </Card>
 
+
                 {/* ======================================
-                    FOUR KPIs
+                    FOUR FLEET KPIs
+                    SUPERADMIN AND ADMIN ONLY
                 ====================================== */}
 
                 {canViewFleet && (
@@ -3036,11 +4048,8 @@ const SeaMilesPage = () => {
                     <Card>
 
                         <div className="
-                            grid
-                            grid-cols-1
-                            gap-6
-                            sm:grid-cols-2
-                            xl:grid-cols-4
+                            grid grid-cols-1 sm:grid-cols-2
+                            xl:grid-cols-4 gap-6
                         ">
 
                             <KPI
@@ -3095,23 +4104,29 @@ const SeaMilesPage = () => {
 
                 )}
 
+
                 {/* ======================================
-                    GLOBAL AND COMPANY-SPECIFIC RULES
+                    HOW CREW EARN SEAMILES
+
+                    4 ACTIVE DYNAMIC RULES
+                    12 STATIC PROPOSED RULES
+
+                    LIVE RESULTS FOR ALL ROLES
                 ====================================== */}
 
                 <EarningRules
                     key={`earning-rules:${userId}:${roleId}:${userCompanyId}:${effectiveCompanyId}:${refreshCount}`}
-                    companyId={
-                        isSuperAdmin
-                            ? effectiveCompanyId
-                            : ""
-                    }
+                    companyId={configurationCompanyId}
                     refreshCount={refreshCount}
                     isSuperAdmin={isSuperAdmin}
+                    roleId={roleId}
+                    resultsState={resultsState}
                 />
+
 
                 {/* ======================================
                     FIVE TIERS
+                    SUPERADMIN AND ADMIN ONLY
                 ====================================== */}
 
                 {canViewFleet && (
@@ -3123,16 +4138,17 @@ const SeaMilesPage = () => {
 
                 )}
 
+
                 {/* ======================================
-                    LEADERBOARD + REWARDS + LIMITS
+                    LEADERBOARD
+                    DYNAMIC REWARDS
+                    DYNAMIC LIMITS
                 ====================================== */}
 
                 <div
                     className={`
-                        grid
-                        grid-cols-1
-                        gap-5
-                        items-start
+                        grid grid-cols-1
+                        items-start gap-5
                         ${
                             canViewFleet
                                 ? "xl:grid-cols-2"
@@ -3141,7 +4157,7 @@ const SeaMilesPage = () => {
                     `}
                 >
 
-                    {/* LEFT COLUMN */}
+                    {/* LEADERBOARD */}
 
                     {canViewFleet && (
 
@@ -3152,24 +4168,17 @@ const SeaMilesPage = () => {
 
                     )}
 
-                    {/* RIGHT COLUMN */}
 
-                    <div className="space-y-5">
+                    {/* REWARDS AND LIMITS */}
 
-                        <InformationTable
-                            title="What miles can buy"
-                            rows={REWARDS}
-                            proposed
-                        />
-
-                        <InformationTable
-                            title="Limits"
-                            rows={LIMITS}
-                        />
-
-                    </div>
+                    <SeaMilesInformationPanels
+                        key={`information:${userId}:${roleId}:${userCompanyId}:${configurationCompanyId}:${refreshCount}`}
+                        companyId={configurationCompanyId}
+                        refreshCount={refreshCount}
+                    />
 
                 </div>
+
 
                 {/* ======================================
                     SIX WAYS TO LIFT ENGAGEMENT
