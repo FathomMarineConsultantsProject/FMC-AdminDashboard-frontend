@@ -643,19 +643,19 @@ export const requestBulkIncidentTraining = async (
 // BULK INCIDENT TRAINING REQUEST
 // ============================================================
 
-export interface BulkIncidentTrainingResponse {
-    success: boolean;
-    message: string;
-    data: {
-        total_requested: number;
-        eligible_incidents: number;
-        successfully_requested: number;
-        already_requested: number;
-        ineligible_incidents: number;
-        failed: number;
-        training_formats: string[];
-    };
-}
+// export interface BulkIncidentTrainingResponse {
+//     success: boolean;
+//     message: string;
+//     data: {
+//         total_requested: number;
+//         eligible_incidents: number;
+//         successfully_requested: number;
+//         already_requested: number;
+//         ineligible_incidents: number;
+//         failed: number;
+//         training_formats: string[];
+//     };
+// }
 
 export const requestOperationalIncidentTraining = async (
     incidentIds: string[]
