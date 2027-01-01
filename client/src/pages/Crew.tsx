@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import * as XLSX from 'xlsx';
+import { useLocation, useNavigate } from "react-router-dom";
 import CrewTable from '../features/crew/CrewTable';
 import { AddUserModal } from '@/features/ships/AddUserModal';
 import { UserPlus } from 'lucide-react';
@@ -135,16 +136,39 @@ const formatDate = (dateString: string | null) => {
 }
 
 const Crew = () => {
+    const location = useLocation();
+    const navigate = useNavigate();
     // Auth & Role Data
     const [userRole] = useState<string>(() =>
         (localStorage.getItem('role') || "").toLowerCase().trim()
     );
     const [userCompanyId] = useState<string | null>(() => localStorage.getItem('company_id'));
     const isSuperAdmin = userRole === 'super_admin' || userRole === 'superadmin';
-    
+
     //Add user modal state
     const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
-    
+
+    // Open Add User modal when redirected from Dashboard
+    useEffect(() => {
+        if (location.state?.openAddUserModal !== true) return;
+
+        setIsAddUserModalOpen(true);
+
+        navigate(`${location.pathname}${location.search}${location.hash}`, {
+            replace: true,
+            state: {
+                ...location.state,
+                openAddUserModal: false,
+            },
+        });
+    }, [
+        location.state,
+        location.pathname,
+        location.search,
+        location.hash,
+        navigate,
+    ]);
+
     const currentUserRoleId = useMemo(() => {
         if (isSuperAdmin) return 1;
         if (userRole.includes('company')) return 2;
@@ -239,7 +263,7 @@ const Crew = () => {
     const fetchData = useCallback(async () => {
         setLoading(true);
         setError(null);
-        
+
         try {
             // Build Payload for Backend POST
             const payload = {
@@ -329,7 +353,7 @@ const Crew = () => {
 
     const handleBulkShipChange = async (ids: string[], shipId: string) => {
         try {
-            
+
             await bulkUpdateCrewShip(ids, shipId);
             alert("Ship assignments updated successfully!");
         } catch (error) {
@@ -343,9 +367,9 @@ const Crew = () => {
         try {
             setLoading(true);
             setError(null);
-            
+
             await bulkUpdateEmbarkationDates(ids, embarkationDate, disembarkationDate);
-            
+
             alert("Dates updated successfully!");
             fetchData(); // Refresh the table to show new dates
         } catch (err: unknown) {
@@ -490,8 +514,8 @@ const Crew = () => {
         if (isRanksLocked) return;
 
         // Check if the current view is completely unfiltered
-        const isUnfiltered = 
-            activeQuery.rank === "All Rank" && 
+        const isUnfiltered =
+            activeQuery.rank === "All Rank" &&
             activeQuery.status === "All Status" &&
             activeQuery.search === "";
 
@@ -510,7 +534,7 @@ const Crew = () => {
 
             // Set the dropdown options and SORT them
             setUniqueRanks(Array.from(allRanks).sort((a, b) => getRankPriority(a) - getRankPriority(b)));
-            
+
             // LOCK IT! It will never run this effect again, remaining totally constant.
             setIsRanksLocked(true);
         }
@@ -525,10 +549,10 @@ const Crew = () => {
     return (
         <div className="min-h-screen bg-white text-slate-900">
             {/* --- Add User Modal --- */}
-            <AddUserModal 
+            <AddUserModal
                 isOpen={isAddUserModalOpen}
                 onClose={() => setIsAddUserModalOpen(false)}
-                onSuccess={fetchData} 
+                onSuccess={fetchData}
                 companies={companies}
                 ships={ships}
                 currentUserRoleId={currentUserRoleId}
@@ -627,11 +651,11 @@ const Crew = () => {
                                 data={data.rows}
                                 onStatusChange={handleStatusChange}
                                 onBulkStatusChange={handleBulkStatusChange}
-                                
+
                                 onBulkShipChange={handleBulkShipChange}
                                 onBulkEmbarkationChange={handleBulkEmbarkationChange}
-                                currentUserRoleId={userRole}       
-                                currentUserCompanyId={userCompanyId} 
+                                currentUserRoleId={userRole}
+                                currentUserCompanyId={userCompanyId}
                             />
                             {/**Pagination */}
                             {data.total > 0 && (

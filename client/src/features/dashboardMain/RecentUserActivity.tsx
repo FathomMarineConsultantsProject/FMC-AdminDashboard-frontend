@@ -1,82 +1,351 @@
-
 import { useEffect, useMemo, useState } from "react";
-import {getUsersWithRecentActivity} from './api'
-import {
-    Activity,
-    Building2,
-    X,
-} from "lucide-react";
+
+import { getUsersWithRecentActivity } from "./api";
+
+// =====================================================
+// TYPES
+// =====================================================
 
 interface ActivityItem {
     event_id: string;
     source: string;
-    activity_type: string;
+    activity_type: string | null;
     training_type: string | null;
-    event_timestamp: string;
+    event_timestamp: string | null;
     progress_percentage: number | null;
     is_completed: boolean | null;
     started_at: string | null;
     completed_at: string | null;
     sync_status: string | null;
-    unity_data: Record<string, any> | null;
-    payload: Record<string, any> | null;
+    unity_data: Record<string, unknown> | null;
+    payload: Record<string, unknown> | null;
 }
 
 interface RecentActivityUser {
-    user_id: string;
-    full_name: string;
+    user_id: string | number;
+    full_name: string | null;
     seafarer_id: string | null;
     rank: string | null;
     username: string | null;
     email: string | null;
-    ship_id: string | null;
+    ship_id: string | number | null;
     ship: string | null;
-    company_id: string | null;
+    company_id: string | number | null;
     company: string | null;
     role_id: number;
     total_activities: number;
-    last_activity_at: string;
+    last_activity_at: string | null;
     activities: ActivityItem[];
 }
-
-
 
 interface Props {
     roleId: number;
 }
 
+// =====================================================
+// FORMAT DATE AND TIME
+// =====================================================
+
+const formatDate = (date?: string | null): string => {
+    if (!date) return "—";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+        return "—";
+    }
+
+    const formattedDate =
+        parsedDate.toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+        });
+
+    const formattedTime =
+        parsedDate.toLocaleTimeString("en-IN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+        });
+
+    return `${formattedDate}, ${formattedTime}`;
+};
+
+// =====================================================
+// USER INITIALS
+// =====================================================
+
+const getInitials = (
+    name?: string | null
+): string => {
+    if (!name?.trim()) return "U";
+
+    const parts = name
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+
+    if (parts.length === 1) {
+        return parts[0]
+            .slice(0, 2)
+            .toUpperCase();
+    }
+
+    return (
+        parts[0][0] +
+        parts[parts.length - 1][0]
+    ).toUpperCase();
+};
+
+// =====================================================
+// USER DETAILS
+// =====================================================
+
+const getUserDetails = (
+    user: RecentActivityUser
+): string => {
+    return [
+        user.rank,
+        user.seafarer_id ||
+            user.username ||
+            user.email,
+        user.company,
+    ]
+        .filter(Boolean)
+        .join(" · ") || "—";
+};
+
+// =====================================================
+// NORMALIZE COUNT
+// =====================================================
+
+const getCount = (
+    value: unknown
+): number | null => {
+    if (
+        typeof value !== "number" &&
+        typeof value !== "string"
+    ) {
+        return null;
+    }
+
+    if (
+        typeof value === "string" &&
+        !value.trim()
+    ) {
+        return null;
+    }
+
+    const count = Number(value);
+
+    return Number.isSafeInteger(count) && count >= 0
+        ? count
+        : null;
+};
+
+// =====================================================
+// FORMAT PEOPLE COUNT
+// =====================================================
+
+const formatPeople = (
+    count: number
+): string => {
+    return `${count.toLocaleString("en-IN")} ${
+        count === 1 ? "person" : "people"
+    }`;
+};
+
+// =====================================================
+// GET ACTUAL ACTIVITY DESCRIPTION
+// =====================================================
+
+const getActivityDescription = (
+    activity: ActivityItem
+): string => {
+    const payload = activity.payload ?? {};
+
+    const unityData = activity.unity_data ?? {};
+
+    // =================================================
+    // UNITY ACTIVITY
+    // =================================================
+
+    // Display course_name directly instead of
+    // training_type or unity_course_code.
+
+    if (activity.source === "unity") {
+        const courseName = unityData.course_name;
+
+        if (
+            typeof courseName === "string" &&
+            courseName.trim()
+        ) {
+            return courseName.trim();
+        }
+
+        return "Immersive training activity";
+    }
+
+    // =================================================
+    // LMS ACTIVITY
+    // =================================================
+
+    const rawActivityType = String(
+        activity.activity_type ||
+        payload.activityType ||
+        ""
+    ).trim();
+
+    const activityType = rawActivityType
+        .toUpperCase()
+        .replace(/[\s-]+/g, "_");
+
+    switch (activityType) {
+
+        // Single credential email
+
+        case "SEND_CREDENTIALS_SINGLE":
+            return "Sent sign-in details to 1 person";
+
+        // Bulk credential email
+
+        case "SEND_CREDENTIALS_BULK": {
+            const count = getCount(
+                payload.count
+            );
+
+            return count !== null
+                ? `Sent sign-in details for ${formatPeople(count)}`
+                : "Sent sign-in details in bulk";
+        }
+
+        // Credentials sent to multiple email addresses
+
+        case "SEND_CREDENTIALS_MULTIPLE_EMAILS": {
+            const count = getCount(
+                payload.credential_count
+            );
+
+            return count !== null
+                ? `Sent sign-in details for ${formatPeople(count)}`
+                : "Sent sign-in details to multiple emails";
+        }
+
+        // Individual credential emails
+
+        case "SEND_CREDENTIALS_INDIVIDUALLY": {
+            const count = getCount(
+                payload.sent_count
+            );
+
+            return count !== null
+                ? `Sent sign-in details to ${formatPeople(count)}`
+                : "Processed individual sign-in emails";
+        }
+
+        // Login activity
+
+        case "LOGIN":
+        case "USER_LOGIN":
+            return "Logged in";
+
+        // Logout activity
+
+        case "LOGOUT":
+        case "USER_LOGOUT":
+            return "Logged out";
+
+        // Other recorded activities
+
+        default:
+            return (
+                rawActivityType.replace(/_/g, " ") ||
+                "Activity recorded"
+            );
+    }
+};
+
+// =====================================================
+// MAIN COMPONENT
+// =====================================================
 
 const RecentUserActivity = ({ roleId }: Props) => {
-    const [users, setUsers] = useState<RecentActivityUser[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-    const [selectedCompany, setSelectedCompany] = useState("all");
-    const [selectedUser, setSelectedUser] =
-        useState<RecentActivityUser | null>(null);
+    const [users, setUsers] =
+        useState<RecentActivityUser[]>([]);
+
+    const [loading, setLoading] =
+        useState(true);
+
+    const [error, setError] =
+        useState<string | null>(null);
+
+    const [selectedCompany, setSelectedCompany] =
+        useState("all");
+
+    const [expandedUserId, setExpandedUserId] =
+        useState<string | null>(null);
+
+    // =================================================
+    // FETCH RECENT ACTIVITY
+    // =================================================
 
     useEffect(() => {
-    const fetchActivity = async () => {
-        try {
-            setLoading(true);
-            setError(null);
+        let active = true;
 
-            const response = await getUsersWithRecentActivity();
+        const fetchActivity = async () => {
+            try {
+                setLoading(true);
+                setError(null);
 
-            setUsers((response.data ?? []) as RecentActivityUser[]);
-        } catch (err) {
-            console.error("Failed to fetch recent user activity:", err);
-            setError("Failed to load recent user activity.");
-        } finally {
-            setLoading(false);
-        }
-    };
+                const response =
+                    await getUsersWithRecentActivity();
 
-    fetchActivity();
-}, []);
+                if (!active) return;
 
-    // Unique companies for Superadmin.
+                if (response?.success === false) {
+                    throw new Error(
+                        "Failed to fetch recent activity."
+                    );
+                }
+
+                setUsers(
+                    Array.isArray(response?.data)
+                        ? response.data as RecentActivityUser[]
+                        : []
+                );
+            } catch (err) {
+                console.error(
+                    "Failed to fetch recent user activity:",
+                    err
+                );
+
+                if (active) {
+                    setError(
+                        "Failed to load recent user activity."
+                    );
+                }
+            } finally {
+                if (active) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        void fetchActivity();
+
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    // =================================================
+    // GET UNIQUE COMPANIES
+    // =================================================
+
     const companies = useMemo(() => {
-        const uniqueCompanies = new Map<string, string>();
+        const uniqueCompanies =
+            new Map<string, string>();
 
         users.forEach((user) => {
             if (user.company_id && user.company) {
@@ -87,354 +356,558 @@ const RecentUserActivity = ({ roleId }: Props) => {
             }
         });
 
-        return Array.from(uniqueCompanies.entries()).map(
-            ([id, name]) => ({ id, name })
-        );
+        return Array.from(uniqueCompanies.entries())
+            .map(([id, name]) => ({
+                id,
+                name,
+            }))
+            .sort((a, b) =>
+                a.name.localeCompare(b.name)
+            );
     }, [users]);
 
-    // Admin receives only their company from the backend.
-    // Superadmin can filter across all companies.
+    // =================================================
+    // FILTER USERS BY COMPANY
+    // =================================================
+
     const filteredUsers = useMemo(() => {
-        if (roleId !== 1 || selectedCompany === "all") {
+        // Admin receives own company data
+        // directly from the backend.
+
+        if (
+            roleId !== 1 ||
+            selectedCompany === "all"
+        ) {
             return users;
         }
 
+        // Superadmin can filter by company.
+
         return users.filter(
-            (user) => String(user.company_id) === selectedCompany
+            (user) =>
+                String(user.company_id) === selectedCompany
         );
+
     }, [users, roleId, selectedCompany]);
 
-    const formatDate = (date: string | null) => {
-        if (!date) return "—";
+    // =================================================
+    // SHOW / HIDE ACTIVITY
+    // =================================================
 
-        const parsedDate = new Date(date);
-
-        if (Number.isNaN(parsedDate.getTime())) return "—";
-
-        return parsedDate.toLocaleString("en-IN", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-        });
+    const toggleUserActivity = (
+        userId: string
+    ) => {
+        setExpandedUserId((previous) =>
+            previous === userId
+                ? null
+                : userId
+        );
     };
 
-    const getRelativeTime = (date: string) => {
-        const timestamp = new Date(date).getTime();
-
-        if (Number.isNaN(timestamp)) return "—";
-
-        const diff = Date.now() - timestamp;
-        const minutes = Math.floor(diff / 60000);
-
-        if (minutes < 1) return "Just now";
-        if (minutes < 60) return `${minutes} min ago`;
-
-        const hours = Math.floor(minutes / 60);
-
-        if (hours < 24) return `${hours} hr ago`;
-
-        const days = Math.floor(hours / 24);
-
-        if (days < 30) return `${days} days ago`;
-
-        return formatDate(date);
-    };
-
-    if (loading) {
-        return (
-            <div className="flex items-center justify-center py-16">
-                <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
-                <span className="ml-3 text-sm text-gray-500">
-                    Loading recent activity...
-                </span>
-            </div>
-        );
-    }
-
-    if (error) {
-        return (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-5 text-sm text-red-600">
-                {error}
-            </div>
-        );
-    }
+    // =================================================
+    // UI
+    // =================================================
 
     return (
-        <>
-            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4">
-                    <div>
-                        <h2 className="text-lg font-semibold text-gray-800">
-                            Recent User Activity
-                        </h2>
-                        <p className="mt-1 text-sm text-gray-500">
-                            Users active within the last 15 days
-                        </p>
-                    </div>
+        <section
+            className="
+                w-full
+                min-w-0
+                rounded-[6px]
+                border border-[#D9D9D9]
+                bg-white
+                overflow-hidden
+            "
+        >
+            {/* =========================================
+                HEADER
+            ========================================== */}
 
-                    {roleId === 1 && (
-                        <div className="relative">
-                            <Building2
-                                size={16}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                            />
+            <div
+                className="
+                    flex flex-wrap
+                    items-center
+                    justify-between
+                    gap-4
+                    px-5 sm:px-6
+                    py-5
+                    border-b border-[#D9D9D9]
+                "
+            >
+                {/* Heading */}
 
-                            <select
-                                value={selectedCompany}
-                                onChange={(e) => setSelectedCompany(e.target.value)}
-                                className="rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-9 text-sm text-gray-700 outline-none focus:border-blue-500"
+                <div className="min-w-0">
+                    <h2
+                        className="
+                            text-[20px]
+                            font-semibold
+                            text-black
+                            leading-[1.4]
+                            tracking-[0.3px]
+                        "
+                    >
+                        Recent user activity
+                    </h2>
+
+                    <p
+                        className="
+                            mt-1
+                            text-[15px]
+                            font-normal
+                            text-[#555555]
+                            leading-[1.5]
+                            tracking-[0.2px]
+                        "
+                    >
+                        Active in the last 15 days
+                    </p>
+                </div>
+
+                {/* Company Filter */}
+
+                {roleId === 1 && (
+                    <select
+                        aria-label="Filter by company"
+                        value={selectedCompany}
+                        onChange={(event) => {
+                            setSelectedCompany(
+                                event.target.value
+                            );
+
+                            setExpandedUserId(null);
+                        }}
+                        className="
+                            w-full
+                            sm:w-[246px]
+                            max-w-full
+                            min-h-[46px]
+                            rounded-[4px]
+                            border border-[#D9D9D9]
+                            bg-[#F2F1E8]
+                            px-4 py-2.5
+                            text-[15px]
+                            font-normal
+                            text-black
+                            tracking-[0.2px]
+                            outline-none
+                            focus:border-[#87BCE0]
+                            cursor-pointer
+                            transition-colors
+                        "
+                    >
+                        <option value="all">
+                            All companies
+                        </option>
+
+                        {companies.map((company) => (
+                            <option
+                                key={company.id}
+                                value={company.id}
                             >
-                                <option value="all">All Companies</option>
-
-                                {companies.map((company) => (
-                                    <option key={company.id} value={company.id}>
-                                        {company.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-                </div>
-
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[950px] text-left">
-                        <thead className="bg-gray-50">
-                            <tr className="border-b border-gray-200 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                <th className="px-5 py-3">User</th>
-                                <th className="px-5 py-3">Rank</th>
-                                <th className="px-5 py-3">Company</th>
-                                {/* <th className="px-5 py-3">Ship</th> */}
-                                <th className="px-5 py-3 text-center">
-                                    Activities
-                                </th>
-                                <th className="px-5 py-3">Last Active</th>
-                                {/* <th className="px-5 py-3 text-center">
-                                    Details
-                                </th> */}
-                            </tr>
-                        </thead>
-
-                        <tbody className="divide-y divide-gray-100">
-                            {filteredUsers.length > 0 ? (
-                                filteredUsers.map((user) => (
-                                    <tr
-                                        key={user.user_id}
-                                        className="cursor-pointer transition-colors hover:bg-blue-50/50"
-                                        onClick={() => setSelectedUser(user)}
-                                    >
-                                        <td className="px-5 py-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-700">
-                                                    {user.full_name?.charAt(0)?.toUpperCase() || "U"}
-                                                </div>
-
-                                                <div>
-                                                    <p className="text-sm font-medium text-gray-800">
-                                                        {user.full_name || "Unknown User"}
-                                                    </p>
-                                                    <p className="text-xs text-gray-500">
-                                                        {user.seafarer_id || user.username || user.email || "—"}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </td>
-
-                                        <td className="px-5 py-4 text-sm text-gray-600">
-                                            {user.rank || "—"}
-                                        </td>
-
-                                        <td className="px-5 py-4 text-sm text-gray-600">
-                                            {user.company || "—"}
-                                        </td>
-
-                                        {/* <td className="px-5 py-4">
-                                            <div className="flex items-center gap-2 text-sm text-gray-600">
-                                                <Ship size={15} className="text-gray-400" />
-                                                {user.ship || "—"}
-                                            </div>
-                                        </td> */}
-
-                                        <td className="px-5 py-4 text-center">
-                                            <span className="inline-flex min-w-9 items-center justify-center rounded-full bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-700">
-                                                {user.total_activities}
-                                            </span>
-                                        </td>
-
-                                        <td className="px-5 py-4">
-                                            <div className="text-sm font-medium text-gray-700">
-                                                {getRelativeTime(user.last_activity_at)}
-                                            </div>
-                                            <div className="mt-1 text-xs text-gray-400">
-                                                {formatDate(user.last_activity_at)}
-                                            </div>
-                                        </td>
-
-                                        {/* <td className="px-5 py-4 text-center">
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setSelectedUser(user);
-                                                }}
-                                                className="rounded-lg px-3 py-1.5 text-sm font-medium text-blue-600 hover:bg-blue-50"
-                                            >
-                                                View
-                                            </button>
-                                        </td> */}
-                                    </tr>
-                                ))
-                            ) : (
-                                <tr>
-                                    <td
-                                        colSpan={7}
-                                        className="px-5 py-14 text-center"
-                                    >
-                                        <Activity
-                                            size={32}
-                                            className="mx-auto mb-3 text-gray-300"
-                                        />
-                                        <p className="text-sm font-medium text-gray-600">
-                                            No recent activity found
-                                        </p>
-                                        <p className="mt-1 text-xs text-gray-400">
-                                            No users have recorded activity in this period.
-                                        </p>
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-
-                <div className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500">
-                    Showing {filteredUsers.length} users
-                </div>
+                                {company.name}
+                            </option>
+                        ))}
+                    </select>
+                )}
             </div>
 
-            {selectedUser && (
+            {/* =========================================
+                LOADING STATE
+            ========================================== */}
+
+            {loading && (
                 <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-                    onClick={() => setSelectedUser(null)}
+                    role="status"
+                    className="divide-y divide-[#D9D9D9]"
                 >
-                    <div
-                        className="max-h-[85vh] w-full max-w-3xl overflow-hidden rounded-xl bg-white shadow-xl"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="flex items-start justify-between border-b border-gray-200 px-6 py-4">
-                            <div>
-                                <h3 className="text-lg font-semibold text-gray-800">
-                                    {selectedUser.full_name}
-                                </h3>
-                                <p className="mt-1 text-sm text-gray-500">
-                                    {selectedUser.rank || "—"} · {selectedUser.company || "—"}
-                                </p>
+                    <span className="sr-only">
+                        Loading recent user activity
+                    </span>
+
+                    {[1, 2, 3].map((item) => (
+                        <div
+                            key={item}
+                            className="
+                                flex items-center
+                                gap-4
+                                px-5 sm:px-6
+                                py-4
+                                animate-pulse
+                            "
+                        >
+                            <div
+                                className="
+                                    h-[42px]
+                                    w-[42px]
+                                    shrink-0
+                                    rounded-full
+                                    bg-gray-100
+                                "
+                            />
+
+                            <div className="flex-1 space-y-2">
+                                <div
+                                    className="
+                                        h-4 w-1/3
+                                        rounded
+                                        bg-gray-200
+                                    "
+                                />
+
+                                <div
+                                    className="
+                                        h-3 w-1/2
+                                        rounded
+                                        bg-gray-100
+                                    "
+                                />
                             </div>
 
-                            <button
-                                onClick={() => setSelectedUser(null)}
-                                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
-                            >
-                                <X size={20} />
-                            </button>
+                            <div
+                                className="
+                                    h-[44px]
+                                    w-[74px]
+                                    rounded-[4px]
+                                    bg-gray-100
+                                "
+                            />
                         </div>
-
-                        <div className="max-h-[65vh] overflow-y-auto p-6">
-                            <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                                <div className="rounded-lg bg-gray-50 p-3">
-                                    <p className="text-xs text-gray-500">Total Activities</p>
-                                    <p className="mt-1 text-xl font-semibold text-gray-800">
-                                        {selectedUser.total_activities}
-                                    </p>
-                                </div>
-
-                                <div className="rounded-lg bg-gray-50 p-3">
-                                    <p className="text-xs text-gray-500">Ship</p>
-                                    <p className="mt-1 text-sm font-medium text-gray-800">
-                                        {selectedUser.ship || "—"}
-                                    </p>
-                                </div>
-
-                                <div className="rounded-lg bg-gray-50 p-3">
-                                    <p className="text-xs text-gray-500">Last Active</p>
-                                    <p className="mt-1 text-sm font-medium text-gray-800">
-                                        {getRelativeTime(selectedUser.last_activity_at)}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <h4 className="mb-3 text-sm font-semibold text-gray-800">
-                                Activity History
-                            </h4>
-
-                            {selectedUser.activities?.length ? (
-                                <div className="space-y-3">
-                                    {selectedUser.activities.map((activity) => (
-                                        <div
-                                            key={activity.event_id}
-                                            className="rounded-lg border border-gray-200 p-4"
-                                        >
-                                            <div className="flex flex-wrap items-start justify-between gap-2">
-                                                <div>
-                                                    <p className="text-sm font-semibold text-gray-800">
-                                                        {activity.training_type ||
-                                                            activity.activity_type ||
-                                                            "Activity"}
-                                                    </p>
-
-                                                    <p className="mt-1 text-xs text-gray-500">
-                                                        {activity.activity_type?.replaceAll("_", " ")}
-                                                    </p>
-                                                </div>
-
-                                                <span
-                                                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${activity.source === "unity"
-                                                            ? "bg-purple-50 text-purple-700"
-                                                            : "bg-blue-50 text-blue-700"
-                                                        }`}
-                                                >
-                                                    {activity.source === "unity" ? "Unity" : "LMS"}
-                                                </span>
-                                            </div>
-
-                                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
-                                                <span>
-                                                    {formatDate(activity.event_timestamp)}
-                                                </span>
-
-                                                {activity.progress_percentage !== null && (
-                                                    <span>
-                                                        Progress: {activity.progress_percentage}%
-                                                    </span>
-                                                )}
-
-                                                {activity.is_completed !== null && (
-                                                    <span
-                                                        className={
-                                                            activity.is_completed
-                                                                ? "font-medium text-green-600"
-                                                                : "text-gray-500"
-                                                        }
-                                                    >
-                                                        {activity.is_completed
-                                                            ? "Completed"
-                                                            : "In Progress"}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <p className="py-8 text-center text-sm text-gray-500">
-                                    No activity details available.
-                                </p>
-                            )}
-                        </div>
-                    </div>
+                    ))}
                 </div>
             )}
-        </>
+
+            {/* =========================================
+                ERROR STATE
+            ========================================== */}
+
+            {!loading && error && (
+                <div
+                    role="alert"
+                    className="
+                        px-5 sm:px-6
+                        py-5
+                        text-[15px]
+                        text-[#8B2525]
+                    "
+                >
+                    {error}
+                </div>
+            )}
+
+            {/* =========================================
+                EMPTY STATE
+            ========================================== */}
+
+            {!loading &&
+                !error &&
+                filteredUsers.length === 0 && (
+                    <div
+                        className="
+                            px-5 sm:px-6
+                            py-5
+                            text-[15px]
+                            text-[#555555]
+                        "
+                    >
+                        No recent user activity found.
+                    </div>
+                )}
+
+            {/* =========================================
+                USER ACTIVITY LIST
+            ========================================== */}
+
+            {!loading &&
+                !error &&
+                filteredUsers.length > 0 && (
+                    <div className="divide-y divide-[#D9D9D9]">
+
+                        {filteredUsers.map((user) => {
+                            const userId =
+                                String(user.user_id);
+
+                            const isExpanded =
+                                expandedUserId === userId;
+
+                            const activityCount =
+                                Number(user.total_activities);
+
+                            return (
+                                <div
+                                    key={userId}
+                                    className="
+                                        bg-white
+                                        px-5 sm:px-6
+                                        py-4
+                                    "
+                                >
+                                    {/* =========================
+                                        USER SUMMARY ROW
+                                    ========================== */}
+
+                                    <div
+                                        className="
+                                            flex flex-wrap
+                                            items-center
+                                            justify-between
+                                            gap-x-4
+                                            gap-y-3
+                                        "
+                                    >
+                                        {/* Avatar and User Details */}
+
+                                        <div
+                                            className="
+                                                flex
+                                                items-center
+                                                gap-3.5
+                                                min-w-0
+                                            "
+                                            style={{
+                                                flex: "1 1 220px",
+                                            }}
+                                        >
+                                            {/* Avatar */}
+
+                                            <div
+                                                className="
+                                                    flex
+                                                    items-center
+                                                    justify-center
+                                                    h-[42px]
+                                                    w-[42px]
+                                                    shrink-0
+                                                    rounded-full
+                                                    bg-[#F4DCCB]
+                                                    text-[#8B4A25]
+                                                    text-[15px]
+                                                    font-medium
+                                                "
+                                            >
+                                                {getInitials(
+                                                    user.full_name
+                                                )}
+                                            </div>
+
+                                            {/* Name and Metadata */}
+
+                                            <div className="min-w-0">
+                                                <h3
+                                                    className="
+                                                        text-[17px]
+                                                        font-medium
+                                                        text-black
+                                                        leading-[1.4]
+                                                        tracking-[0.2px]
+                                                        break-words
+                                                    "
+                                                >
+                                                    {user.full_name ||
+                                                        "Unknown user"}
+                                                </h3>
+
+                                                <p
+                                                    className="
+                                                        text-[15px]
+                                                        font-normal
+                                                        text-[#555555]
+                                                        leading-[1.4]
+                                                        tracking-[0.2px]
+                                                        break-words
+                                                    "
+                                                >
+                                                    {getUserDetails(user)}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {/* Activity Summary and Action */}
+
+                                        <div
+                                            className="
+                                                flex
+                                                items-center
+                                                justify-end
+                                                gap-4
+                                                ml-auto
+                                            "
+                                        >
+                                            {/* Activity Count */}
+
+                                            <div className="text-right">
+                                                <p
+                                                    className="
+                                                        text-[15px]
+                                                        font-semibold
+                                                        text-[#344A50]
+                                                        leading-[1.4]
+                                                        tracking-[0.2px]
+                                                    "
+                                                >
+                                                    {activityCount.toLocaleString(
+                                                        "en-IN"
+                                                    )}{" "}
+
+                                                    {activityCount === 1
+                                                        ? "activity"
+                                                        : "activities"}
+                                                </p>
+
+                                                {/* Last Activity */}
+
+                                                <p
+                                                    className="
+                                                        text-[14px]
+                                                        font-normal
+                                                        text-[#555555]
+                                                        leading-[1.4]
+                                                        tracking-[0.2px]
+                                                    "
+                                                >
+                                                    last{" "}
+
+                                                    {formatDate(
+                                                        user.last_activity_at
+                                                    )}
+                                                </p>
+                                            </div>
+
+                                            {/* Show / Hide Button */}
+
+                                            <button
+                                                type="button"
+                                                aria-expanded={isExpanded}
+                                                aria-controls={`activity-${userId}`}
+                                                onClick={() =>
+                                                    toggleUserActivity(
+                                                        userId
+                                                    )
+                                                }
+                                                className="
+                                                    inline-flex
+                                                    items-center
+                                                    justify-center
+                                                    shrink-0
+                                                    min-w-[74px]
+                                                    min-h-[44px]
+                                                    rounded-[4px]
+                                                    border border-[#B8B8B8]
+                                                    bg-white
+                                                    px-4 py-2.5
+                                                    text-[14px]
+                                                    font-medium
+                                                    text-black
+                                                    tracking-[0.2px]
+                                                    hover:bg-[#E5F3FC]
+                                                    hover:border-[#87BCE0]
+                                                    cursor-pointer
+                                                    transition-colors
+                                                    duration-150
+                                                "
+                                            >
+                                                {isExpanded
+                                                    ? "Hide"
+                                                    : "Show"}
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* =========================
+                                        EXPANDED ACTIVITY HISTORY
+                                    ========================== */}
+
+                                    {isExpanded && (
+                                        <div
+                                            id={`activity-${userId}`}
+                                            className="
+                                                mt-3
+                                                rounded-[4px]
+                                                bg-[#F2F1E8]
+                                                px-[18px]
+                                                py-2.5
+                                            "
+                                        >
+                                            {user.activities?.length ? (
+                                                <div
+                                                    className="
+                                                        max-h-[420px]
+                                                        overflow-y-auto
+                                                        pr-4
+                                                    "
+                                                >
+                                                    {user.activities.map(
+                                                        (activity) => (
+                                                            <div
+                                                                key={`${activity.source}-${activity.event_id}`}
+                                                                className="
+                                                                    flex flex-wrap
+                                                                    items-start
+                                                                    justify-between
+                                                                    gap-x-4
+                                                                    gap-y-1
+                                                                    py-[6px]
+                                                                "
+                                                            >
+                                                                {/* Actual Activity Name */}
+
+                                                                <p
+                                                                    className="
+                                                                        flex-1
+                                                                        min-w-[140px]
+                                                                        text-[15px]
+                                                                        font-normal
+                                                                        text-black
+                                                                        leading-[1.5]
+                                                                        tracking-[0.2px]
+                                                                        break-words
+                                                                    "
+                                                                >
+                                                                    {getActivityDescription(
+                                                                        activity
+                                                                    )}
+                                                                </p>
+
+                                                                {/* Activity Date and Time */}
+
+                                                                <span
+                                                                    className="
+                                                                        shrink-0
+                                                                        ml-auto
+                                                                        text-[14px]
+                                                                        font-normal
+                                                                        text-[#555555]
+                                                                        leading-[1.6]
+                                                                        text-right
+                                                                        whitespace-nowrap
+                                                                    "
+                                                                >
+                                                                    {formatDate(
+                                                                        activity.event_timestamp
+                                                                    )}
+                                                                </span>
+                                                            </div>
+                                                        )
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <p
+                                                    className="
+                                                        py-2
+                                                        text-[15px]
+                                                        text-[#555555]
+                                                    "
+                                                >
+                                                    No activity details available.
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+        </section>
     );
 };
 

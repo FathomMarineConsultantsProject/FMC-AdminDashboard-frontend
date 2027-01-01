@@ -61,6 +61,7 @@ const isAssessmentCompleted = (item: Assessment) =>
     item.is_completed === true;
 
 // Display pending assignments first
+
 function sortPendingFirst<T>(
     items: T[],
     isCompleted: (item: T) => boolean
@@ -73,6 +74,7 @@ function sortPendingFirst<T>(
 }
 
 // Format date
+
 function formatDate(value?: string | null) {
     if (!value) return null;
 
@@ -92,6 +94,7 @@ function formatDate(value?: string | null) {
 }
 
 // Check overdue assessment
+
 function isOverdue(value?: string | null) {
     if (!value) return false;
 
@@ -114,8 +117,10 @@ function isOverdue(value?: string | null) {
 }
 
 // Check assessment attempt limit
+
 function attemptsExhausted(item: Assessment) {
     const attempts = Number(item.attempt_count ?? 0);
+
     const maxAttempts = Number(item.max_attempts ?? 0);
 
     return (
@@ -142,13 +147,16 @@ function StatusBadge({
     return (
         <span
             className={`
-                inline-flex items-center shrink-0
-                rounded-full border px-3 py-1
-                text-xs font-semibold
+                inline-flex items-center
+                shrink-0
+                rounded-[3px]
+                px-3 py-1
+                text-[12px]
+                font-medium
                 ${
                     completed
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        : "bg-amber-50 text-amber-700 border-amber-200"
+                        ? "bg-[#E0EBE3] text-[#276749]"
+                        : "bg-[#F9EBCF] text-[#72520B]"
                 }
             `}
         >
@@ -163,16 +171,30 @@ function StatusBadge({
 
 const primaryButton = `
     inline-flex items-center justify-center
-    shrink-0 rounded-lg bg-blue-700
-    px-4 py-2 text-xs font-semibold text-white
-    hover:bg-blue-800 transition-colors
+    shrink-0
+    rounded-[4px]
+    bg-blue-700
+    px-4 py-2
+    text-[13px]
+    font-medium
+    text-white
+    hover:bg-blue-800
+    cursor-pointer
+    transition-colors
 `;
 
 const secondaryButton = `
     inline-flex items-center justify-center
-    shrink-0 rounded-lg border border-slate-200
-    bg-white px-4 py-2 text-xs font-semibold
-    text-slate-700 hover:bg-slate-50
+    shrink-0
+    rounded-[4px]
+    border border-[#B8B8B8]
+    bg-white
+    px-4 py-2
+    text-[13px]
+    font-medium
+    text-black
+    hover:bg-[#E5F3FC]
+    cursor-pointer
     transition-colors
 `;
 
@@ -198,47 +220,78 @@ function AssignmentPanel({
     emptyMessage: string;
 }) {
     return (
-        <section className="min-w-0 rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <section
+            className="
+                w-full
+                min-w-0
+                rounded-[6px]
+                border border-[#D9D9D9]
+                bg-white
+                px-5 sm:px-6
+                py-[18px]
+            "
+        >
+            {/* Card Heading */}
 
-            {/* Header */}
-            <div className="px-5 py-4 border-b border-slate-200 bg-slate-50">
-                <h3 className="text-base font-bold text-slate-800">
-                    {title}
-                </h3>
-            </div>
+            <h3
+                className="
+                    text-[18px]
+                    font-medium
+                    text-black
+                    leading-[1.5]
+                    tracking-[0.2px]
+                "
+            >
+                {title}
+            </h3>
 
-            {/* Loading */}
+            {/* Loading State */}
+
             {loading ? (
                 <div
                     role="status"
-                    className="p-4 space-y-3"
+                    className="
+                        mt-3
+                        animate-pulse
+                        space-y-3
+                    "
                 >
                     <span className="sr-only">
                         Loading {title.toLowerCase()}
                     </span>
 
-                    {[1, 2, 3].map((item) => (
-                        <div
-                            key={item}
-                            className="animate-pulse p-4 rounded-lg border border-slate-100 space-y-3"
-                        >
-                            <div className="h-4 w-3/4 bg-slate-200 rounded" />
+                    <div
+                        className="
+                            h-4 w-3/4
+                            bg-gray-200
+                            rounded
+                        "
+                    />
 
-                            <div className="h-3 w-1/2 bg-slate-100 rounded" />
-
-                            <div className="h-7 w-24 bg-slate-100 rounded" />
-                        </div>
-                    ))}
+                    <div
+                        className="
+                            h-3 w-1/2
+                            bg-gray-100
+                            rounded
+                        "
+                    />
                 </div>
 
             ) : error ? (
 
-                /* Error */
+                /* Error State */
+
                 <div
                     role="alert"
-                    className="p-8 text-center"
+                    className="mt-2"
                 >
-                    <p className="text-sm text-red-600">
+                    <p
+                        className="
+                            text-[15px]
+                            text-[#8B2525]
+                            leading-relaxed
+                        "
+                    >
                         {error}
                     </p>
 
@@ -253,17 +306,35 @@ function AssignmentPanel({
 
             ) : count === 0 ? (
 
-                /* Empty */
-                <div className="min-h-40 flex items-center justify-center p-6">
-                    <p className="text-sm text-slate-500 text-center">
-                        {emptyMessage}
-                    </p>
-                </div>
+                /* Compact Empty State */
+
+                <p
+                    className="
+                        mt-1
+                        text-[15px]
+                        font-normal
+                        text-[#555555]
+                        leading-[1.5]
+                        tracking-[0.2px]
+                    "
+                >
+                    {emptyMessage}
+                </p>
 
             ) : (
 
                 /* Assignment List */
-                <div className="max-h-[420px] overflow-y-auto divide-y divide-slate-100">
+
+                <div
+                    className="
+                        mt-3
+                        max-h-[420px]
+                        overflow-y-auto
+                        divide-y divide-[#D9D9D9]
+                        border-t border-[#D9D9D9]
+                        bg-white
+                    "
+                >
                     {children}
                 </div>
             )}
@@ -372,6 +443,7 @@ const MyAssignments = () => {
                 }
 
                 // Avoid duplicate assessment records
+
                 const uniqueAssessments =
                     new Map<string, Assessment>();
 
@@ -445,13 +517,34 @@ const MyAssignments = () => {
     // =================================================
 
     return (
-        <div className="w-full bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-5">
+        <section className="w-full min-w-0">
 
-            <h2 className="text-lg font-bold text-slate-900">
+            {/* Main Section Heading */}
+
+            <h2
+                className="
+                    mb-3
+                    text-[20px]
+                    font-semibold
+                    text-black
+                    leading-[1.4]
+                    tracking-[0.3px]
+                "
+            >
                 My Assignments
             </h2>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+            {/* Two Equal Columns */}
+
+            <div
+                className="
+                    grid
+                    grid-cols-1
+                    md:grid-cols-2
+                    gap-[18px]
+                    items-start
+                "
+            >
 
                 {/* =====================================
                     ASSIGNED TRAINING
@@ -480,45 +573,68 @@ const MyAssignments = () => {
                         return (
                             <div
                                 key={item.course_id}
-                                className="p-4 space-y-3 hover:bg-slate-50 transition-colors"
+                                className="
+                                    py-4
+                                    space-y-3
+                                    hover:bg-[#F4FAFC]
+                                    transition-colors
+                                "
                             >
 
                                 {/* Title and Status */}
-                                <div className="flex items-start justify-between gap-3">
 
-                                    <h4 className="text-sm font-semibold text-slate-900 min-w-0 break-words">
+                                <div
+                                    className="
+                                        flex items-start
+                                        justify-between gap-3
+                                    "
+                                >
+                                    <h4
+                                        className="
+                                            text-[16px]
+                                            font-medium
+                                            text-black
+                                            min-w-0
+                                            break-words
+                                            leading-relaxed
+                                        "
+                                    >
                                         {item.title}
                                     </h4>
 
                                     <StatusBadge
                                         completed={completed}
                                     />
-
                                 </div>
 
                                 {/* Details and Action */}
-                                <div className="flex flex-wrap items-end justify-between gap-3">
 
+                                <div
+                                    className="
+                                        flex flex-wrap
+                                        items-end
+                                        justify-between
+                                        gap-3
+                                    "
+                                >
                                     <div className="space-y-1">
-
                                         {item.department && (
-                                            <p className="text-xs text-slate-500">
+                                            <p className="text-[14px] text-[#555555]">
                                                 {item.department}
                                             </p>
                                         )}
 
                                         {enrolledDate && (
-                                            <p className="text-xs text-slate-500">
+                                            <p className="text-[14px] text-[#555555]">
                                                 Enrolled: {enrolledDate}
                                             </p>
                                         )}
 
                                         {completed && completedDate && (
-                                            <p className="text-xs text-slate-500">
+                                            <p className="text-[14px] text-[#555555]">
                                                 Completed: {completedDate}
                                             </p>
                                         )}
-
                                     </div>
 
                                     <button
@@ -540,9 +656,7 @@ const MyAssignments = () => {
                                             ? "View Training"
                                             : "Start Training"}
                                     </button>
-
                                 </div>
-
                             </div>
                         );
                     })}
@@ -579,6 +693,7 @@ const MyAssignments = () => {
                             isOverdue(item.due_date);
 
                         // Check linked training eligibility
+
                         const trainingRequired =
                             item.can_take === false ||
                             (
@@ -586,7 +701,8 @@ const MyAssignments = () => {
                                 item.can_take !== true
                             );
 
-                        // Check if assessment can be opened
+                        // Check assessment eligibility
+
                         const canTakeAssessment =
                             !completed &&
                             !trainingRequired &&
@@ -599,35 +715,64 @@ const MyAssignments = () => {
                         return (
                             <div
                                 key={item.assessment_id}
-                                className="p-4 space-y-3 hover:bg-slate-50 transition-colors"
+                                className="
+                                    py-4
+                                    space-y-3
+                                    hover:bg-[#F4FAFC]
+                                    transition-colors
+                                "
                             >
 
                                 {/* Title and Status */}
-                                <div className="flex items-start justify-between gap-3">
 
-                                    <h4 className="text-sm font-semibold text-slate-900 min-w-0 break-words">
+                                <div
+                                    className="
+                                        flex items-start
+                                        justify-between gap-3
+                                    "
+                                >
+                                    <h4
+                                        className="
+                                            text-[16px]
+                                            font-medium
+                                            text-black
+                                            min-w-0
+                                            break-words
+                                            leading-relaxed
+                                        "
+                                    >
                                         {item.title}
                                     </h4>
 
                                     <StatusBadge
                                         completed={completed}
                                     />
-
                                 </div>
 
                                 {/* Details and Action */}
-                                <div className="flex flex-wrap items-end justify-between gap-3">
 
+                                <div
+                                    className="
+                                        flex flex-wrap
+                                        items-end
+                                        justify-between
+                                        gap-3
+                                    "
+                                >
                                     <div className="space-y-1">
-
                                         {item.category && (
-                                            <p className="text-xs text-slate-500">
+                                            <p className="text-[14px] text-[#555555]">
                                                 {item.category}
                                             </p>
                                         )}
 
-                                        <div className="flex flex-wrap gap-2 text-xs text-slate-500">
-
+                                        <div
+                                            className="
+                                                flex flex-wrap gap-2
+                                                text-[14px]
+                                                text-[#555555]
+                                            "
+                                        >
                                             {item.question_count != null && (
                                                 <span>
                                                     {item.question_count} Questions
@@ -639,15 +784,14 @@ const MyAssignments = () => {
                                                     {item.duration_minutes} Minutes
                                                 </span>
                                             )}
-
                                         </div>
 
                                         {dueDate && (
                                             <p
-                                                className={`text-xs ${
+                                                className={`text-[14px] ${
                                                     overdue
-                                                        ? "text-red-600 font-semibold"
-                                                        : "text-slate-500"
+                                                        ? "text-[#8B2525] font-medium"
+                                                        : "text-[#555555]"
                                                 }`}
                                             >
                                                 {overdue
@@ -659,14 +803,14 @@ const MyAssignments = () => {
                                         )}
 
                                         {!dueDate && assignedDate && (
-                                            <p className="text-xs text-slate-500">
+                                            <p className="text-[14px] text-[#555555]">
                                                 Assigned: {assignedDate}
                                             </p>
                                         )}
-
                                     </div>
 
-                                    {/* Start assessment */}
+                                    {/* Start Assessment */}
+
                                     {canTakeAssessment && (
                                         <button
                                             type="button"
@@ -683,7 +827,8 @@ const MyAssignments = () => {
                                         </button>
                                     )}
 
-                                    {/* Open required training */}
+                                    {/* Open Required Training */}
+
                                     {!completed &&
                                         trainingRequired &&
                                         item.linked_course_id != null && (
@@ -702,27 +847,25 @@ const MyAssignments = () => {
                                             </button>
                                         )}
 
-                                    {/* Awaiting evaluation or attempt limit */}
+                                    {/* Awaiting Evaluation or Attempt Limit */}
+
                                     {!completed &&
                                         !trainingRequired &&
                                         !canTakeAssessment && (
-                                            <p className="text-xs text-slate-500">
+                                            <p className="text-[13px] text-[#555555]">
                                                 {item.attempt_status === "submitted"
                                                     ? "Awaiting evaluation"
                                                     : "No attempts remaining"}
                                             </p>
                                         )}
-
                                 </div>
-
                             </div>
                         );
                     })}
                 </AssignmentPanel>
 
             </div>
-
-        </div>
+        </section>
     );
 };
 
