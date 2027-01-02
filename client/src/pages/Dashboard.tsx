@@ -17,6 +17,7 @@ import RecentUsersTable from "@/features/dashboardMain/RecentUsersTable";
 import RecentUserActivity from "@/features/dashboardMain/RecentUserActivity";
 import LatestTrainingAdded from "@/features/dashboardMain/LatestTrainingAdded";
 import FleetInNumbers from "@/features/dashboardMain/FleetInNumbers";
+import HowThisIsWorkedOut from "@/features/dashboardMain/HowThisIsWorkedOut";
 
 // ============================================================
 // DASHBOARD APIs
@@ -40,6 +41,8 @@ interface DashboardSummary {
     totalCompanies: number;
     totalShips: number;
     totalSeafarers: number;
+
+    dataGeneratedAt: string | null;
 
     fleetReadiness: FleetReadinessKPI;
 
@@ -172,11 +175,28 @@ const formatCount = (
     singular: string,
     plural: string
 ): string => {
-    return `${formatNumber(count)} ${
-        count === 1 ? singular : plural
-    }`;
+    return `${formatNumber(count)} ${count === 1 ? singular : plural
+        }`;
 };
 
+
+const formatDashboardDate = (
+    value: string | null
+): string => {
+    if (!value) return "—";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return "—";
+    }
+
+    return date.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+    });
+};
 // ============================================================
 // FETCH DASHBOARD SUMMARY
 // ============================================================
@@ -202,17 +222,13 @@ const fetchDashboardSummary = async (
         ),
     ]);
 
-    // ========================================================
-    // CRITICAL INCIDENTS
-    // ========================================================
+    // Critical incidents
 
     const criticalIncidents = Number(
         incidentsData.total_count ?? 0
     );
 
-    // ========================================================
-    // OPERATIONAL ALERTS
-    // ========================================================
+    // Operational alerts
 
     const generalAlertCount = Number(
         alertsData.total_alerts ?? 0
@@ -224,16 +240,12 @@ const fetchDashboardSummary = async (
         generalAlertCount +
         (criticalIncidents > 0 ? 1 : 0);
 
-    // ========================================================
-    // TOTAL COMPANIES
-    // ========================================================
+    // Total companies
 
     const totalCompanies =
         companiesResponse.data.rows.length;
 
-    // ========================================================
-    // TOTAL SHIPS
-    // ========================================================
+    // Total ships
 
     const totalShips = new Set(
         fleetData.training_completion_by_ship.map(
@@ -241,9 +253,7 @@ const fetchDashboardSummary = async (
         )
     ).size;
 
-    // ========================================================
-    // FLEET READINESS
-    // ========================================================
+    // Fleet readiness
 
     const fleetReadiness =
         fleetData.kpis.fully_ready_seafarers;
@@ -252,16 +262,15 @@ const fetchDashboardSummary = async (
         fleetReadiness.total_seafarers
     );
 
-    // ========================================================
-    // RETURN DASHBOARD SUMMARY
-    // ========================================================
-
     return {
         itemsToDealWith,
         criticalIncidents,
         totalCompanies,
         totalShips,
         totalSeafarers,
+
+        dataGeneratedAt: alertsData.generated_at ?? null,
+
         fleetReadiness,
 
         trainingCompletionByShip:
@@ -315,6 +324,26 @@ export default function Dashboard() {
 
     const [summaryRefreshKey, setSummaryRefreshKey] =
         useState(0);
+
+    // ========================================================
+    // HOW THIS IS WORKED OUT MODAL
+    // ========================================================
+
+    const [showHowItWorks, setShowHowItWorks] =
+        useState(false);
+
+    const [alertRulesRefreshKey, setAlertRulesRefreshKey] =
+        useState(0);
+
+    // ========================================================
+    // REFRESH AFTER DASHBOARD ALERT RULES ARE UPDATED
+    // ========================================================
+
+    const handleAlertRulesUpdated = () => {
+        setAlertRulesRefreshKey(
+            (previous) => previous + 1
+        );
+    };
 
     // ========================================================
     // REFRESH AFTER INCIDENT TRAINING REQUEST
@@ -399,6 +428,7 @@ export default function Dashboard() {
         roleId,
         refreshKey,
         summaryRefreshKey,
+        alertRulesRefreshKey,
     ]);
 
     // ========================================================
@@ -410,13 +440,15 @@ export default function Dashboard() {
         return (
             <div
                 className="
-                    w-full min-w-0
+                    w-full
+                    min-w-0
                     pb-12
                     space-y-5
-                    font-sans text-slate-900
+                    font-sans
+                    text-slate-900
                 "
             >
-                {/* Top four dashboard KPIs */}
+                {/* Top dashboard KPIs */}
 
                 <DashboardKPIs />
 
@@ -443,145 +475,206 @@ export default function Dashboard() {
         <div
             key={refreshKey}
             className="
-                w-full min-w-0
-                mx-auto pb-12
-                font-sans text-slate-900
-                flex flex-col
+                w-full
+                min-w-0
+                mx-auto
+                pb-12
+                font-sans
+                text-slate-900
+                flex
+                flex-col
                 gap-[22px]
             "
         >
-            {/* ============================================= */}
-            {/* DASHBOARD HEADER                              */}
-            {/* ============================================= */}
+            {/* =========================================================
+    DASHBOARD HEADER
+========================================================= */}
 
-            <header className="w-full min-w-0">
-                <h1
-                    className="
-                        text-3xl sm:text-[30px]
-                        font-semibold
-                        leading-tight
-                        text-slate-900
-                    "
-                >
-                    Dashboard
-                </h1>
+<header className="w-full min-w-0">
 
-                {/* Summary loading */}
+    <h1
+        className="
+            text-[26px]
+            font-semibold
+            leading-[1.3]
+            text-black
+        "
+    >
+        Dashboard
+    </h1>
 
-                {summaryLoading && (
-                    <div
-                        className="
-                            mt-3
-                            h-4
-                            w-full max-w-2xl
-                            animate-pulse
-                            rounded
-                            bg-slate-200
-                        "
-                    />
-                )}
+    {/* Summary loading */}
 
-                {/* Summary error */}
+    {summaryLoading && (
+        <div
+            className="
+                mt-2
+                h-4
+                w-full
+                max-w-[760px]
+                animate-pulse
+                rounded
+                bg-slate-200
+            "
+        />
+    )}
 
-                {!summaryLoading && summaryError && (
-                    <p className="mt-2 text-sm text-slate-500">
-                        Unable to load dashboard summary.
-                    </p>
-                )}
+    {/* Summary error */}
 
-                {/* Dashboard summary */}
+    {!summaryLoading && summaryError && (
+        <p className="mt-1 text-[15px] text-black">
+            Unable to load dashboard summary.
+        </p>
+    )}
 
-                {!summaryLoading &&
-                    !summaryError &&
-                    summary && (
-                        <p
-                            className="
-                                mt-2
-                                text-sm sm:text-[18px]
-                                leading-relaxed
-                                text-slate-800
-                            "
-                        >
-                            <strong className="font-semibold text-slate-900">
-                                {summary.itemsToDealWith > 0 ? (
-                                    <>
-                                        {formatCount(
-                                            summary.itemsToDealWith,
-                                            "item",
-                                            "items"
-                                        )}
+    {/* Dashboard summary */}
 
-                                        {" to deal with"}
+    {!summaryLoading &&
+        !summaryError &&
+        summary && (
+            <p
+                className="
+                    mt-1.5
+                    max-w-[780px]
+                    text-[15px]
+                    font-normal
+                    leading-[1.6]
+                    text-black
+                "
+            >
+                {/* Priority summary */}
 
-                                        {summary.criticalIncidents > 0 && (
-                                            <>
-                                                {", starting with "}
-
-                                                {formatCount(
-                                                    summary.criticalIncidents,
-                                                    "critical incident",
-                                                    "critical incidents"
-                                                )}
-                                            </>
-                                        )}
-
-                                        {"."}
-                                    </>
-                                ) : (
-                                    "No items to deal with."
-                                )}
-                            </strong>
-
-                            {" "}
-
+                <strong className="font-semibold text-black">
+                    {summary.itemsToDealWith > 0 ? (
+                        <>
                             {formatCount(
-                                summary.totalCompanies,
-                                "company",
-                                "companies"
+                                summary.itemsToDealWith,
+                                "item",
+                                "items"
                             )}
 
-                            {", "}
+                            {" to deal with"}
 
-                            {formatCount(
-                                summary.totalShips,
-                                "ship",
-                                "ships"
-                            )}
+                            {summary.criticalIncidents > 0 && (
+                                <>
+                                    {", starting with "}
 
-                            {" and "}
-
-                            {formatCount(
-                                summary.totalSeafarers,
-                                "seafarer",
-                                "seafarers"
+                                    {formatCount(
+                                        summary.criticalIncidents,
+                                        "critical incident",
+                                        "critical incidents"
+                                    )}
+                                </>
                             )}
 
                             {"."}
-                        </p>
+                        </>
+                    ) : (
+                        "No items to deal with."
                     )}
-            </header>
+                </strong>
 
-            {/* ============================================= */}
-            {/* ROW 1 - OPERATIONAL SECTIONS                  */}
-            {/* WIDTH DISTRIBUTION FROM INDEX.HTML            */}
-            {/* ============================================= */}
+                {" "}
+
+                {/* Company count */}
+
+                {formatCount(
+                    summary.totalCompanies,
+                    "company",
+                    "companies"
+                )}
+
+                {", "}
+
+                {/* Ship count */}
+
+                {formatCount(
+                    summary.totalShips,
+                    "ship",
+                    "ships"
+                )}
+
+                {" and "}
+
+                {/* Seafarer count */}
+
+                {formatCount(
+                    summary.totalSeafarers,
+                    "seafarer",
+                    "seafarers"
+                )}
+
+                {". "}
+
+                {/* Data source and date */}
+
+                {"Data from Fathom"}
+
+                {summary.dataGeneratedAt && (
+                    <>
+                        {", "}
+
+                        {formatDashboardDate(
+                            summary.dataGeneratedAt
+                        )}
+                    </>
+                )}
+
+                {". "}
+
+                {/* How this is worked out */}
+
+                <button
+                    type="button"
+                    onClick={() => setShowHowItWorks(true)}
+                    className="
+                        inline
+                        text-[15px]
+                        font-medium
+                        text-[#205C58]
+                        underline
+                        underline-offset-2
+                        hover:text-[#143D42]
+                        cursor-pointer
+                    "
+                >
+                    How this is worked out
+                </button>
+            </p>
+        )}
+</header>
+
+            {/* =================================================
+                HOW THIS IS WORKED OUT MODAL
+            ================================================= */}
+
+            <HowThisIsWorkedOut
+                open={showHowItWorks}
+                onClose={() => setShowHowItWorks(false)}
+                onRulesUpdated={handleAlertRulesUpdated}
+            />
+
+            {/* =================================================
+                ROW 1 - OPERATIONAL SECTIONS
+            ================================================= */}
 
             <div
                 className="
-                    w-full min-w-0
-                    flex flex-wrap
+                    w-full
+                    min-w-0
+                    flex
+                    flex-wrap
                     items-start
                     gap-5
                 "
             >
-                {/* ========================================= */}
-                {/* LEFT COLUMN - REMAINING AVAILABLE WIDTH   */}
-                {/* ========================================= */}
+                {/* LEFT COLUMN */}
 
                 <div
                     className="
                         min-w-0
-                        flex flex-col
+                        flex
+                        flex-col
                         gap-4
                     "
                     style={{
@@ -592,6 +685,7 @@ export default function Dashboard() {
 
                     <div className="w-full min-w-0">
                         <OperationalAlerts
+                            rulesRefreshKey={alertRulesRefreshKey}
                             ships={
                                 summary?.trainingCompletionByShip
                             }
@@ -603,16 +697,14 @@ export default function Dashboard() {
                     </div>
                 </div>
 
-                {/* ========================================= */}
-                {/* RIGHT COLUMN - PREFERRED WIDTH 344PX      */}
-                {/* SUPER ADMIN ONLY                          */}
-                {/* ========================================= */}
+                {/* RIGHT COLUMN - SUPER ADMIN ONLY */}
 
                 {isSuperAdmin && (
                     <div
                         className="
                             min-w-0
-                            flex flex-col
+                            flex
+                            flex-col
                             gap-4
                             lg:mt-[57px]
                         "
@@ -639,14 +731,16 @@ export default function Dashboard() {
                 )}
             </div>
 
-            {/* ============================================= */}
-            {/* ROW 2 - QUICK ACTIONS                         */}
-            {/* ============================================= */}
+            {/* =================================================
+                ROW 2 - QUICK ACTIONS
+            ================================================= */}
 
             <div
                 className="
-                    w-full min-w-0
-                    flex flex-wrap
+                    w-full
+                    min-w-0
+                    flex
+                    flex-wrap
                     items-center
                     gap-2
                 "
@@ -663,9 +757,11 @@ export default function Dashboard() {
                         items-center
                         justify-center
                         min-h-[44px]
-                        px-5 py-2.5
+                        px-5
+                        py-2.5
                         rounded-[6px]
-                        border border-[#143D42]
+                        border
+                        border-[#143D42]
                         bg-[#143D42]
                         text-white
                         text-[15px]
@@ -692,9 +788,11 @@ export default function Dashboard() {
                         items-center
                         justify-center
                         min-h-[44px]
-                        px-4 py-2.5
+                        px-4
+                        py-2.5
                         rounded-[6px]
-                        border border-[#D1D5DB]
+                        border
+                        border-[#D1D5DB]
                         bg-white
                         text-black
                         text-[15px]
@@ -722,9 +820,11 @@ export default function Dashboard() {
                         items-center
                         justify-center
                         min-h-[44px]
-                        px-4 py-2.5
+                        px-4
+                        py-2.5
                         rounded-[6px]
-                        border border-[#D1D5DB]
+                        border
+                        border-[#D1D5DB]
                         bg-white
                         text-black
                         text-[15px]
@@ -752,9 +852,11 @@ export default function Dashboard() {
                         items-center
                         justify-center
                         min-h-[44px]
-                        px-4 py-2.5
+                        px-4
+                        py-2.5
                         rounded-[6px]
-                        border border-[#D1D5DB]
+                        border
+                        border-[#D1D5DB]
                         bg-white
                         text-black
                         text-[15px]
@@ -786,7 +888,8 @@ export default function Dashboard() {
                         w-[44px]
                         shrink-0
                         rounded-[6px]
-                        border border-[#D1D5DB]
+                        border
+                        border-[#D1D5DB]
                         bg-white
                         text-[#143D42]
                         hover:bg-[#E5F3FC]
@@ -809,10 +912,9 @@ export default function Dashboard() {
                 </button>
             </div>
 
-            {/* ============================================= */}
-            {/* ROW 3 - TOP FOUR DASHBOARD KPIs               */}
-            {/* REUSE FLEET IN NUMBERS READINESS DATA         */}
-            {/* ============================================= */}
+            {/* =================================================
+                ROW 3 - TOP FOUR DASHBOARD KPIs
+            ================================================= */}
 
             <div className="w-full min-w-0">
                 <DashboardKPIs
@@ -822,35 +924,35 @@ export default function Dashboard() {
                 />
             </div>
 
-            {/* ============================================= */}
-            {/* ROW 4 - MY ASSIGNMENTS                        */}
-            {/* ============================================= */}
+            {/* =================================================
+                ROW 4 - MY ASSIGNMENTS
+            ================================================= */}
 
             <div className="w-full min-w-0">
                 <MyAssignments />
             </div>
 
-            {/* ============================================= */}
-            {/* ROW 5 - RECENT USERS AND LATEST TRAINING      */}
-            {/* WIDTH DISTRIBUTION FROM INDEX.HTML            */}
-            {/* ============================================= */}
+            {/* =================================================
+                ROW 5 - RECENT USERS AND LATEST TRAINING
+            ================================================= */}
 
             <div
                 className="
-                    w-full min-w-0
-                    flex flex-wrap
+                    w-full
+                    min-w-0
+                    flex
+                    flex-wrap
                     items-start
                     gap-5
                 "
             >
-                {/* ========================================= */}
-                {/* LEFT COLUMN - REMAINING AVAILABLE WIDTH   */}
-                {/* ========================================= */}
+                {/* LEFT COLUMN */}
 
                 <div
                     className="
                         min-w-0
-                        flex flex-col
+                        flex
+                        flex-col
                         gap-4
                     "
                     style={{
@@ -874,14 +976,13 @@ export default function Dashboard() {
                     </div>
                 </div>
 
-                {/* ========================================= */}
-                {/* RIGHT COLUMN - PREFERRED WIDTH 344PX      */}
-                {/* ========================================= */}
+                {/* RIGHT COLUMN */}
 
                 <div
                     className="
                         min-w-0
-                        flex flex-col
+                        flex
+                        flex-col
                         gap-4
                     "
                     style={{
@@ -894,9 +995,9 @@ export default function Dashboard() {
                 </div>
             </div>
 
-            {/* ============================================= */}
-            {/* ROW 6 - FLEET IN NUMBERS                      */}
-            {/* ============================================= */}
+            {/* =================================================
+                ROW 6 - FLEET IN NUMBERS
+            ================================================= */}
 
             <div className="w-full min-w-0">
                 <FleetInNumbers

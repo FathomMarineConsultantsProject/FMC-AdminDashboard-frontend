@@ -15,7 +15,27 @@ export interface RecentUser {
     added_on: string | null;
     last_updated: string | null;
 }
+// ============================================================
+// RECENT USERS SUMMARY
+// ============================================================
 
+export interface RecentUsersSummary {
+    totalUsers: number;
+
+    totalCompanies: number;
+
+    totalShips: number;
+
+    companyName: string | null;
+
+    registrationDate: string | null;
+
+    allCrew: boolean;
+
+    usersWithoutCompany: number;
+
+    usersWithoutShip: number;
+}
 interface DayWiseUsersResponse {
     success: boolean;
     totalNewUsers?: number;
@@ -33,6 +53,9 @@ export interface RecentUsersResponse {
     success: boolean;
     count: number;
     totalNewUsers: number;
+
+    summary: RecentUsersSummary;
+
     data: RecentUser[];
 }
 
@@ -118,14 +141,78 @@ export interface DashboardKPIData {
 // CRITICAL INCIDENTS
 // ============================================================
 
+// ============================================================
+// DASHBOARD ALERT RULE TYPES
+// ============================================================
+
+export type DashboardAlertRuleKey =
+    | "course_completion_days"
+    | "contract_lookahead_days"
+    | "ship_inactive_days";
+
+export interface DashboardAlertRuleValues {
+    course_completion_days: number;
+    contract_lookahead_days: number;
+    ship_inactive_days: number;
+}
+
+export type DashboardAlertRuleOptions = Record<
+    DashboardAlertRuleKey,
+    number[]
+>;
+
+export interface DashboardAlertRules
+    extends DashboardAlertRuleValues {
+    id: number;
+
+    updated_by: number | null;
+
+    created_at?: string;
+    updated_at: string;
+}
+
+export interface DashboardAlertRulesData
+    extends DashboardAlertRules {
+    can_edit: boolean;
+
+    allowed_options: DashboardAlertRuleOptions;
+}
+
+// ============================================================
+// DASHBOARD ALERT PRIORITY
+// ============================================================
+
+export interface DashboardAlertPriority {
+    severity: number | null;
+    urgency: number | null;
+    reach: number | null;
+
+    score: number | null;
+
+    urgency_days: number | null;
+
+    affected_seafarers: number | null;
+    total_seafarers: number | null;
+}
+
+// ============================================================
+// CRITICAL INCIDENTS
+// ============================================================
+
 export interface DashboardCriticalIncident {
     incident_id: string;
+
     title: string;
     severity: string;
     status: string;
+
     occurred_at: string | null;
     created_at: string | null;
+
+    company_id?: string | null;
     company_name?: string | null;
+
+    ship_id?: number | string | null;
     ship_name?: string | null;
 }
 
@@ -133,9 +220,43 @@ export interface CriticalIncidentsData {
     scope?: DashboardScope;
 
     total_count: number;
+
     oldest_incident_at: string | null;
+    oldest_incident_days: number | null;
+
+    identifiable_vessel_count: number;
+
+    affected_seafarers: number | null;
+
+    total_seafarers: number;
+
+    reach_basis: string;
 
     incidents: DashboardCriticalIncident[];
+
+    priority: DashboardAlertPriority | null;
+
+    generated_at: string;
+}
+
+// ============================================================
+// ALERT-RELATED SHIP DETAILS
+// ============================================================
+
+export interface DashboardAlertShip {
+    ship_id: number | string;
+    ship_name: string;
+
+    company_id: string | null;
+
+    training_assigned: number;
+    training_completed: number;
+
+    overdue_assignments: number;
+
+    oldest_overdue_assignment: string | null;
+
+    last_training_activity_at: string | null;
 }
 
 // ============================================================
@@ -144,17 +265,101 @@ export interface CriticalIncidentsData {
 
 export interface DashboardAlert {
     key: string;
+
     title: string;
     description: string;
+
     count: number;
-    severity: "critical" | "high" | "medium" | "low";
+
+    severity:
+        | "critical"
+        | "high"
+        | "medium"
+        | "low";
+
     unit: string;
+
+    // Returned for ship-related alerts.
+    ships?: DashboardAlertShip[];
+
+    // Numerical alert priority.
+    priority?: DashboardAlertPriority;
 }
 
 export interface GeneralAlertsData {
     scope: DashboardScope;
+
+    rules: DashboardAlertRuleValues;
+
+    total_seafarers: number;
+
     total_alerts: number;
+
     alerts: DashboardAlert[];
+
+    generated_at: string;
+}
+
+// ============================================================
+// DASHBOARD RANKED ALERT
+// ============================================================
+
+export interface DashboardRankedAlert
+    extends DashboardAlertPriority {
+    rank: number | null;
+
+    key: string;
+
+    title: string;
+    description?: string;
+
+    category:
+        | "exceptions"
+        | "failed_syncs"
+        | "overdue_training";
+
+    count: number;
+
+    unit: string;
+
+    reach_basis?: string;
+}
+
+// ============================================================
+// DASHBOARD ALERT RANKINGS RESPONSE
+// ============================================================
+
+export interface DashboardAlertRankingsData {
+    scope: DashboardScope;
+
+    rules: DashboardAlertRules & {
+        can_edit: boolean;
+    };
+
+    allowed_rule_options: DashboardAlertRuleOptions;
+
+    scoring: {
+        max_severity: number;
+        max_urgency: number;
+        max_reach: number;
+        max_score: number;
+    };
+
+    total_seafarers: number;
+
+    total_alerts: number;
+
+    filter_counts: {
+        everything: number;
+        exceptions: number;
+        failed_syncs: number;
+        overdue_training: number;
+    };
+
+    highest_priority_alert: DashboardRankedAlert | null;
+
+    rankings: DashboardRankedAlert[];
+
     generated_at: string;
 }
 
@@ -395,17 +600,223 @@ const fetchAllRecentUsers = async (): Promise<NewUsersResponse> => {
         data: users,
     };
 };
+// ============================================================
+// BUILD RECENT USERS SUMMARY
+// ============================================================
 
-// Dashboard: maximum 10 users from the last 7 days
+const buildRecentUsersSummary = (
+    users: RecentUser[]
+): RecentUsersSummary => {
+
+    const totalUsers = users.length;
+
+    // ========================================================
+    // NO RECENT USERS
+    // ========================================================
+
+    if (totalUsers === 0) {
+        return {
+            totalUsers: 0,
+            totalCompanies: 0,
+            totalShips: 0,
+            companyName: null,
+            registrationDate: null,
+            allCrew: false,
+            usersWithoutCompany: 0,
+            usersWithoutShip: 0,
+        };
+    }
+
+    // ========================================================
+    // DISTINCT COMPANIES AND SHIPS
+    // ========================================================
+
+    const companyIds = new Set<string>();
+
+    const shipIds = new Set<string>();
+
+    const registrationDates = new Set<string>();
+
+    let usersWithoutCompany = 0;
+
+    let usersWithoutShip = 0;
+
+    let usersWithoutRegistrationDate = 0;
+
+    for (const user of users) {
+
+        // Company ID
+
+        const companyId =
+            user.company_id == null
+                ? ""
+                : String(user.company_id).trim();
+
+        if (companyId) {
+            companyIds.add(companyId);
+        } else {
+            usersWithoutCompany++;
+        }
+
+        // Ship ID
+
+        const shipId =
+            user.ship_id == null
+                ? ""
+                : String(user.ship_id).trim();
+
+        if (shipId) {
+            shipIds.add(shipId);
+        } else {
+            usersWithoutShip++;
+        }
+
+        // Registration date
+
+        if (user.added_on) {
+            const date = new Date(user.added_on);
+
+            if (!Number.isNaN(date.getTime())) {
+
+                const year = date.getFullYear();
+
+                const month = String(
+                    date.getMonth() + 1
+                ).padStart(2, "0");
+
+                const day = String(
+                    date.getDate()
+                ).padStart(2, "0");
+
+                registrationDates.add(
+                    `${year}-${month}-${day}`
+                );
+
+            } else {
+                usersWithoutRegistrationDate++;
+            }
+
+        } else {
+            usersWithoutRegistrationDate++;
+        }
+    }
+
+    // ========================================================
+    // CHECK WHETHER ALL USERS BELONG TO ONE COMPANY
+    // ========================================================
+
+    const isSingleCompany =
+        companyIds.size === 1 &&
+        usersWithoutCompany === 0;
+
+    const companyName =
+        isSingleCompany
+
+            ? users.find(
+                (user) =>
+                    Boolean(user.company?.trim())
+            )?.company?.trim() ?? null
+
+            : null;
+
+    // ========================================================
+    // CHECK WHETHER ALL USERS REGISTERED ON THE SAME DATE
+    // ========================================================
+
+    const isSingleRegistrationDate =
+        registrationDates.size === 1 &&
+        usersWithoutRegistrationDate === 0;
+
+    const registrationDate =
+        isSingleRegistrationDate
+
+            ? Array.from(registrationDates)[0]
+
+            : null;
+
+    // ========================================================
+    // CHECK WHETHER ALL USERS ARE CREW OR MASTERS
+    // ========================================================
+
+    const allCrew = users.every((user) => {
+
+        const roleId = Number(user.role_id);
+
+        const rank = String(user.rank ?? "")
+            .trim()
+            .toUpperCase();
+
+        return (
+            roleId === 4 ||
+
+            (
+                roleId === 3 &&
+
+                ["MASTER", "MSTR", "CAPTAIN"].includes(rank)
+            )
+        );
+    });
+
+    // ========================================================
+    // RETURN SUMMARY
+    // ========================================================
+
+    return {
+        totalUsers,
+
+        totalCompanies:
+            companyIds.size,
+
+        totalShips:
+            shipIds.size,
+
+        companyName,
+
+        registrationDate,
+
+        allCrew,
+
+        usersWithoutCompany,
+
+        usersWithoutShip,
+    };
+};
+// ============================================================
+// GET RECENT USERS FOR DASHBOARD
+// ============================================================
+
 export const getRecentUsers =
     async (): Promise<RecentUsersResponse> => {
-        const response = await fetchAllRecentUsers();
+
+        const response =
+            await fetchAllRecentUsers();
+
+        if (!response.success) {
+            throw new Error(
+                "Unable to fetch recently added users."
+            );
+        }
+
+        // Calculate summary using ALL recent users.
+
+        const summary =
+            buildRecentUsersSummary(response.data);
+
+        // Only display the first ten users on the dashboard.
+
+        const recentUsers =
+            response.data.slice(0, 10);
 
         return {
             success: response.success,
-            count: Math.min(response.data.length, 10),
+
+            count: recentUsers.length,
+
             totalNewUsers: response.data.length,
-            data: response.data.slice(0, 10),
+
+            summary,
+
+            data: recentUsers,
         };
     };
 
@@ -499,6 +910,13 @@ export const getCriticalIncidents = async (
         { signal }
     );
 
+    if (!response.data.success) {
+        throw new Error(
+            response.data.message ||
+                "Unable to load critical incidents."
+        );
+    }
+
     return response.data.data;
 };
 
@@ -515,6 +933,13 @@ export const getGeneralAlerts = async (
         "/api/dashboard/general-alerts",
         { signal }
     );
+
+    if (!response.data.success) {
+        throw new Error(
+            response.data.message ||
+                "Unable to load general alerts."
+        );
+    }
 
     return response.data.data;
 };
@@ -672,4 +1097,77 @@ export const requestOperationalIncidentTraining = async (
     }
 
     return response.data;
+};
+
+// ============================================================
+// GET DASHBOARD ALERT RULES
+// ============================================================
+
+export const getDashboardAlertRules = async (
+    signal?: AbortSignal
+): Promise<DashboardAlertRulesData> => {
+    const response = await api.get<
+        DashboardResponse<DashboardAlertRulesData>
+    >(
+        "/api/dashboard/alert-rules",
+        { signal }
+    );
+
+    if (!response.data.success) {
+        throw new Error(
+            response.data.message ||
+                "Unable to load dashboard alert rules."
+        );
+    }
+
+    return response.data.data;
+};
+
+// ============================================================
+// UPDATE DASHBOARD ALERT RULES
+// ============================================================
+
+export const updateDashboardAlertRules = async (
+    payload: Partial<DashboardAlertRuleValues>
+): Promise<DashboardAlertRules> => {
+    const response = await api.patch<
+        DashboardResponse<DashboardAlertRules>
+    >(
+        "/api/dashboard/alert-rules",
+        payload
+    );
+
+    if (!response.data.success) {
+        throw new Error(
+            response.data.message ||
+                "Unable to update dashboard alert rules."
+        );
+    }
+
+    return response.data.data;
+};
+
+
+// ============================================================
+// GET DASHBOARD ALERT RANKINGS
+// ============================================================
+
+export const getDashboardAlertRankings = async (
+    signal?: AbortSignal
+): Promise<DashboardAlertRankingsData> => {
+    const response = await api.get<
+        DashboardResponse<DashboardAlertRankingsData>
+    >(
+        "/api/dashboard/alert-rankings",
+        { signal }
+    );
+
+    if (!response.data.success) {
+        throw new Error(
+            response.data.message ||
+                "Unable to load dashboard alert rankings."
+        );
+    }
+
+    return response.data.data;
 };

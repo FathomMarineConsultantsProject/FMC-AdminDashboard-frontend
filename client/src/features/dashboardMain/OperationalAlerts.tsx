@@ -10,6 +10,7 @@ import {
     type GeneralAlertsData,
     type DashboardAlert,
     type DashboardCriticalIncident,
+    type DashboardAlertShip,
     type ShipTrainingCompletion,
 } from "./api";
 
@@ -26,7 +27,15 @@ type AlertFilter =
 interface OperationalAlertsProps {
     ships?: ShipTrainingCompletion[];
     fleetLoading?: boolean;
+    rulesRefreshKey?: number;
     onTrainingRequested?: () => void;
+}
+
+interface ExceptionSummaryItem {
+    key: string;
+    title: string;
+    countLabel: string;
+    score: number | null;
 }
 
 // ============================================================
@@ -37,20 +46,67 @@ const FAILED_SYNCS_KEY = "ships_training_inactive";
 
 const OVERDUE_TRAINING_KEY = "ships_no_training_completion";
 
-const ONBOARD_WITHOUT_SHIP_KEY = "onboard_without_ship";
-
 // ============================================================
 // ACTION BUTTON LABELS
 // ============================================================
 
 const ACTION_LABELS: Record<string, string> = {
     expired_subscriptions: "Send renewal notices",
+
     upcoming_officer_disembarkation: "Send to crewing",
+
     ships_no_training_completion: "Remind the Masters",
+
     ships_training_inactive: "Ask ships to check in",
+
     ready_seafarers_failed_assessment: "Assign retakes",
+
     assessments_without_reviewer: "Ask Masters to sign off",
+
     onboard_without_ship: "Ask companies to update",
+};
+
+// ============================================================
+// EXCEPTION SUMMARY LABELS
+// ============================================================
+
+const EXCEPTION_LABELS: Record<
+    string,
+    {
+        title: string;
+        singular: string;
+        plural: string;
+    }
+> = {
+    expired_subscriptions: {
+        title: "Expired company subscriptions",
+        singular: "company",
+        plural: "companies",
+    },
+
+    upcoming_officer_disembarkation: {
+        title: "Senior officers scheduled to disembark",
+        singular: "officer",
+        plural: "officers",
+    },
+
+    ready_seafarers_failed_assessment: {
+        title: "Ready seafarers with unresolved assessment failures",
+        singular: "seafarer",
+        plural: "seafarers",
+    },
+
+    assessments_without_reviewer: {
+        title: "Assessment results without a recorded reviewer",
+        singular: "result",
+        plural: "results",
+    },
+
+    onboard_without_ship: {
+        title: "Onboard seafarers without a recorded ship",
+        singular: "seafarer",
+        plural: "seafarers",
+    },
 };
 
 // ============================================================
@@ -58,7 +114,8 @@ const ACTION_LABELS: Record<string, string> = {
 // ============================================================
 
 const CARD_CLASS = `
-    w-full min-w-0
+    w-full
+    min-w-0
     bg-white
     border border-[#D9D9D9]
     rounded-[6px]
@@ -112,6 +169,16 @@ const formatNumber = (value: number): string => {
     return Number(value).toLocaleString("en-IN");
 };
 
+const formatCount = (
+    count: number,
+    singular: string,
+    plural: string
+): string => {
+    return `${formatNumber(count)} ${
+        count === 1 ? singular : plural
+    }`;
+};
+
 const formatDate = (
     value: string | null | undefined
 ): string => {
@@ -135,10 +202,10 @@ const formatDate = (
 // ============================================================
 
 export default function OperationalAlerts({
-    ships,
-    fleetLoading = false,
+    rulesRefreshKey = 0,
     onTrainingRequested,
 }: OperationalAlertsProps) {
+
     const navigate = useNavigate();
 
     // ========================================================
@@ -202,14 +269,13 @@ export default function OperationalAlerts({
                 alertsResult,
             ] = await Promise.allSettled([
                 getCriticalIncidents(controller.signal),
+
                 getGeneralAlerts(controller.signal),
             ]);
 
             if (controller.signal.aborted) {
                 return;
             }
-
-            // Critical incidents
 
             if (incidentsResult.status === "fulfilled") {
                 setIncidentData(incidentsResult.value);
@@ -225,8 +291,6 @@ export default function OperationalAlerts({
                     "Unable to load critical incidents."
                 );
             }
-
-            // General alerts
 
             if (alertsResult.status === "fulfilled") {
                 setAlertsData(alertsResult.value);
@@ -252,17 +316,27 @@ export default function OperationalAlerts({
             controller.abort();
         };
 
-    }, [refreshKey]);
+    }, [refreshKey, rulesRefreshKey]);
 
     // ========================================================
-    // ACTIVE ALERTS
+    // CRITICAL INCIDENTS
     // ========================================================
 
     const incidents =
         incidentData?.incidents ?? [];
 
+    // Show only three on the dashboard.
+    // The request training modal still uses all incidents.
+
+    const previewIncidents =
+        incidents.slice(0, 3);
+
     const hasCriticalIncidents =
         Number(incidentData?.total_count ?? 0) > 0;
+
+    // ========================================================
+    // GENERAL ALERTS
+    // ========================================================
 
     const generalAlerts =
         (alertsData?.alerts ?? []).filter(
@@ -283,8 +357,63 @@ export default function OperationalAlerts({
             alert.key !== OVERDUE_TRAINING_KEY
     );
 
-    const hasOnboardWithoutShipAlert = generalAlerts.some(
-        (alert) => alert.key === ONBOARD_WITHOUT_SHIP_KEY
+    // ========================================================
+    // EXCEPTION SUMMARY DATA
+    // ========================================================
+
+    const exceptionSummaryItems: ExceptionSummaryItem[] =
+        exceptions.map((alert) => {
+            const config =
+                EXCEPTION_LABELS[alert.key];
+
+            const count = Number(alert.count);
+
+            return {
+                key: alert.key,
+
+                title:
+                    config?.title ?? alert.title,
+
+                countLabel: config
+
+                    ? formatCount(
+                        count,
+                        config.singular,
+                        config.plural
+                    )
+
+                    : formatNumber(count),
+
+                score:
+                    alert.priority?.score ?? null,
+            };
+        });
+
+    // Include critical incidents as one exception category.
+
+    if (hasCriticalIncidents && incidentData) {
+        exceptionSummaryItems.push({
+            key: "critical_incidents",
+
+            title: "Critical incidents without training",
+
+            countLabel: formatCount(
+                Number(incidentData.total_count),
+                "incident",
+                "incidents"
+            ),
+
+            score:
+                incidentData.priority?.score ?? null,
+        });
+    }
+
+    // Sort all exception categories by priority.
+
+    exceptionSummaryItems.sort(
+        (a, b) =>
+            (b.score ?? -1) - (a.score ?? -1) ||
+            a.key.localeCompare(b.key)
     );
 
     // ========================================================
@@ -298,7 +427,7 @@ export default function OperationalAlerts({
         generalAlerts.length + incidentCategoryCount;
 
     const exceptionsCount =
-        exceptions.length + incidentCategoryCount;
+        exceptionSummaryItems.length;
 
     const failedSyncsCount =
         failedSyncsAlert ? 1 : 0;
@@ -311,37 +440,40 @@ export default function OperationalAlerts({
         label: string;
         count: number | null;
     }[] = [
-            {
-                key: "everything",
-                label: "Everything",
-                count:
-                    alertsData && incidentData
-                        ? everythingCount
-                        : null,
-            },
-            {
-                key: "exceptions",
-                label: "Exceptions",
-                count:
-                    alertsData && incidentData
-                        ? exceptionsCount
-                        : null,
-            },
-            {
-                key: "failed_syncs",
-                label: "Failed syncs",
-                count: alertsData
-                    ? failedSyncsCount
+        {
+            key: "everything",
+            label: "Everything",
+            count:
+                alertsData && incidentData
+                    ? everythingCount
                     : null,
-            },
-            {
-                key: "overdue_training",
-                label: "Overdue training",
-                count: alertsData
-                    ? overdueTrainingCount
+        },
+
+        {
+            key: "exceptions",
+            label: "Exceptions",
+            count:
+                alertsData && incidentData
+                    ? exceptionsCount
                     : null,
-            },
-        ];
+        },
+
+        {
+            key: "failed_syncs",
+            label: "Failed syncs",
+            count: alertsData
+                ? failedSyncsCount
+                : null,
+        },
+
+        {
+            key: "overdue_training",
+            label: "Overdue training",
+            count: alertsData
+                ? overdueTrainingCount
+                : null,
+        },
+    ];
 
     // ========================================================
     // FILTERED GENERAL ALERTS
@@ -349,75 +481,57 @@ export default function OperationalAlerts({
 
     const visibleGeneralAlerts =
         activeFilter === "everything"
+
             ? generalAlerts
+
             : activeFilter === "exceptions"
+
                 ? exceptions
+
                 : [];
 
+    // Critical incidents featured card is shown only
+    // under Everything.
+
     const showCriticalIncidents =
-        activeFilter === "everything" ||
+        activeFilter === "everything";
+
+    // Dedicated exception summary.
+
+    const showExceptionsCard =
         activeFilter === "exceptions";
+
+    // Existing individual alert rows.
 
     const showGeneralAlerts =
         activeFilter === "everything" ||
         activeFilter === "exceptions";
 
-    // ========================================================
-    // FAILED SYNCS - REAL SHIP DATA
-    // ========================================================
+    // Both Everything and Exceptions depend on incidents.
 
-    const generatedAt = new Date(
-        alertsData?.generated_at ?? Date.now()
-    ).getTime();
-
-    const referenceTime =
-        Number.isFinite(generatedAt)
-            ? generatedAt
-            : Date.now();
-
-    const cutoffDate =
-        referenceTime - 45 * 24 * 60 * 60 * 1000;
-
-    const inactiveShips = (ships ?? [])
-        .filter((ship) => {
-            if (!ship.last_training_activity_at) {
-                return false;
-            }
-
-            const lastActivity = new Date(
-                ship.last_training_activity_at
-            ).getTime();
-
-            return (
-                Number.isFinite(lastActivity) &&
-                lastActivity < cutoffDate
-            );
-        })
-        .sort(
-            (a, b) =>
-                new Date(
-                    a.last_training_activity_at!
-                ).getTime() -
-                new Date(
-                    b.last_training_activity_at!
-                ).getTime()
-        );
+    const requiresIncidentData =
+        activeFilter === "everything" ||
+        activeFilter === "exceptions";
 
     // ========================================================
-    // OVERDUE TRAINING - REAL SHIP DATA
+    // DYNAMIC DASHBOARD RULES
     // ========================================================
 
-    const overdueShips = (ships ?? [])
-        .filter(
-            (ship) =>
-                Number(ship.training_assigned) > 0 &&
-                Number(ship.training_completed) === 0
-        )
-        .sort(
-            (a, b) =>
-                Number(b.training_assigned) -
-                Number(a.training_assigned)
-        );
+    const courseCompletionDays =
+        alertsData?.rules?.course_completion_days ?? 90;
+
+    const shipInactiveDays =
+        alertsData?.rules?.ship_inactive_days ?? 45;
+
+    // ========================================================
+    // AFFECTED SHIPS - BACKEND CALCULATED
+    // ========================================================
+
+    const inactiveShips =
+        failedSyncsAlert?.ships;
+
+    const overdueShips =
+        overdueTrainingAlert?.ships;
 
     // ========================================================
     // STATIC ACTION HANDLER
@@ -430,7 +544,7 @@ export default function OperationalAlerts({
     };
 
     // ========================================================
-    // BULK INCIDENT TRAINING MODAL
+    // OPEN BULK TRAINING MODAL
     // ========================================================
 
     const openTrainingModal = () => {
@@ -438,12 +552,19 @@ export default function OperationalAlerts({
             return;
         }
 
+        // All incidents, not only the dashboard preview.
+
         setSelectedIncidents([...incidents]);
+
         setRequestError("");
         setNotice("");
 
         dialogRef.current?.showModal();
     };
+
+    // ========================================================
+    // CLOSE BULK TRAINING MODAL
+    // ========================================================
 
     const closeTrainingModal = () => {
         if (requesting) return;
@@ -455,7 +576,7 @@ export default function OperationalAlerts({
     };
 
     // ========================================================
-    // REQUEST TRAINING FOR ALL CRITICAL INCIDENTS
+    // BULK INCIDENT TRAINING REQUEST
     // ========================================================
 
     const handleRequestTraining = async () => {
@@ -498,9 +619,10 @@ export default function OperationalAlerts({
                 messageParts.push(
                     `Training requested for ${formatNumber(
                         requested
-                    )} ${requested === 1
-                        ? "incident"
-                        : "incidents"
+                    )} ${
+                        requested === 1
+                            ? "incident"
+                            : "incidents"
                     }.`
                 );
             }
@@ -530,13 +652,9 @@ export default function OperationalAlerts({
 
             setSelectedIncidents([]);
 
-            // Refresh operational alerts
-
             setRefreshKey(
                 (previous) => previous + 1
             );
-
-            // Refresh dashboard summary and request list
 
             onTrainingRequested?.();
 
@@ -549,7 +667,9 @@ export default function OperationalAlerts({
             const message = isAxiosError<{
                 message?: string;
             }>(error)
+
                 ? error.response?.data?.message
+
                 : undefined;
 
             setRequestError(
@@ -587,8 +707,6 @@ export default function OperationalAlerts({
                     transition-colors
                 "
             >
-                {/* Alert Information */}
-
                 <div className="flex-1 min-w-0">
                     <h3
                         className="
@@ -613,8 +731,6 @@ export default function OperationalAlerts({
                         {alert.description}
                     </p>
                 </div>
-
-                {/* Action Button */}
 
                 {actionLabel && (
                     <button
@@ -652,191 +768,285 @@ export default function OperationalAlerts({
                 text-center
             `}
         >
-            <p className="text-[17px] text-[#555555]">
+            <p className="text-[17px] text-black">
                 {message}
             </p>
         </div>
     );
 
     // ========================================================
-    // SHIP DETAIL CARD
+    // EXCEPTIONS SUMMARY CARD
+    // ========================================================
+
+    const renderExceptionsCard = () => {
+        return (
+            <section className={`${CARD_CLASS} p-5`}>
+
+                {/* Exception Count */}
+
+                <h2
+                    className="
+                        text-[22px]
+                        font-semibold
+                        text-black
+                        leading-[1.35]
+                    "
+                >
+                    {formatCount(
+                        exceptionsCount,
+                        "operational exception",
+                        "operational exceptions"
+                    )}{" "}
+
+                    {exceptionsCount === 1
+                        ? "requires attention"
+                        : "require attention"}
+                </h2>
+
+                {/* Exception Summary */}
+
+                <p
+                    className="
+                        mt-3
+                        text-[16px]
+                        text-black
+                        leading-relaxed
+                    "
+                >
+                    Issues affecting vessel safety, crew readiness,
+                    subscriptions and record accuracy.
+                </p>
+
+                {/* All exception categories */}
+
+                <div
+                    className="
+                        mt-5
+                        w-full
+                        min-w-0
+                        divide-y
+                        divide-[#D9D9D9]
+                        border-b
+                        border-[#D9D9D9]
+                    "
+                >
+                    {exceptionSummaryItems.map((item) => (
+                        <div
+                            key={item.key}
+                            className="
+                                flex
+                                items-start
+                                justify-between
+                                gap-4
+                                py-2.5
+                            "
+                        >
+                            <p
+                                className="
+                                    flex-1
+                                    min-w-0
+                                    text-[15px]
+                                    font-medium
+                                    text-black
+                                    leading-[1.5]
+                                    break-words
+                                "
+                            >
+                                {item.title}
+                            </p>
+
+                            <span
+                                className="
+                                    shrink-0
+                                    text-[14px]
+                                    font-normal
+                                    text-black
+                                    text-right
+                                    whitespace-nowrap
+                                    leading-[1.5]
+                                "
+                            >
+                                {item.countLabel}
+                            </span>
+                        </div>
+                    ))}
+                </div>
+            </section>
+        );
+    };
+
+    // ========================================================
+    // FAILED SYNCS AND OVERDUE TRAINING CARD
     // ========================================================
 
     const renderShipDetailCard = (
         alert: DashboardAlert,
-        affectedShips: ShipTrainingCompletion[],
+        affectedShips: DashboardAlertShip[] | undefined,
         type: "inactive" | "overdue"
     ) => {
         const actionLabel =
             type === "inactive"
+
                 ? "Ask ships to check in"
+
                 : "Remind the Masters";
 
+        // Match the reference design with four visible ships.
+
+        const previewShips =
+            affectedShips?.slice(0, 4) ?? [];
+
         return (
-            <section
-                className={`
-                    ${CARD_CLASS}
-                    p-5
-                `}
-            >
-                <div
+            <section className={`${CARD_CLASS} p-5`}>
+
+                {/* Alert Heading */}
+
+                <h2
                     className="
-                        flex flex-wrap
-                        items-start
-                        gap-6
+                        text-[22px]
+                        font-semibold
+                        text-black
+                        leading-[1.35]
                     "
                 >
-                    {/* Left Side - Summary */}
+                    {alert.title}
+                </h2>
 
-                    <div
-                        className="min-w-0"
-                        style={{
-                            flex: "3 1 280px",
-                        }}
+                {/* Alert Description */}
+
+                <p
+                    className="
+                        mt-3
+                        text-[16px]
+                        text-black
+                        leading-relaxed
+                    "
+                >
+                    {type === "inactive"
+
+                        ? "Fathom doesn't record failed syncs, so this uses the date of each ship's latest recorded training enrollment or completion."
+
+                        : alert.description}
+                </p>
+
+                {/* Action Buttons */}
+
+                <div
+                    className="
+                        mt-4
+                        flex
+                        flex-wrap
+                        items-center
+                        gap-2
+                    "
+                >
+                    <button
+                        type="button"
+                        onClick={() =>
+                            handleStaticAction(
+                                actionLabel
+                            )
+                        }
+                        className={PRIMARY_BUTTON_CLASS}
                     >
-                        <h2
-                            className="
-                                text-[22px]
-                                font-semibold
-                                text-black
-                                leading-[1.35]
-                            "
-                        >
-                            {alert.title}
-                        </h2>
+                        {actionLabel}
+                    </button>
 
-                        <p
-                            className="
-                                mt-3
-                                text-[16px]
-                                text-[#555555]
-                                leading-[1.7]
-                            "
-                        >
-                            {alert.description}
-                        </p>
+                    <button
+                        type="button"
+                        onClick={() =>
+                            navigate("/training-dashboard")
+                        }
+                        className={SECONDARY_BUTTON_CLASS}
+                    >
+                        Open training report
+                    </button>
+                </div>
 
-                        <p
-                            className="
-                                mt-1
-                                text-[15px]
-                                text-[#555555]
-                                leading-relaxed
-                            "
-                        >
-                            {type === "inactive"
-                                ? "Actual failed sync events are not recorded."
-                                : "Training due dates are not currently tracked."}
-                        </p>
+                {/* Affected Ships Below Action Buttons */}
 
-                        <div className="mt-4 flex flex-wrap gap-2">
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    handleStaticAction(
-                                        actionLabel
-                                    )
-                                }
-                                className={PRIMARY_BUTTON_CLASS}
-                            >
-                                {actionLabel}
-                            </button>
+                {!affectedShips ? (
 
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    navigate("/training-dashboard")
-                                }
-                                className={SECONDARY_BUTTON_CLASS}
-                            >
-                                Open training report
-                            </button>
-                        </div>
-                    </div>
+                    <p className="mt-5 text-[15px] text-black">
+                        Ship details are currently unavailable.
+                    </p>
 
-                    {/* Right Side - Affected Ships */}
+                ) : previewShips.length === 0 ? (
+
+                    <p className="mt-5 text-[15px] text-black">
+                        No matching ship details were returned.
+                    </p>
+
+                ) : (
 
                     <div
                         className="
+                            mt-5
+                            w-full
                             min-w-0
-                            max-h-[250px]
-                            overflow-y-auto
-                            pr-3
+                            divide-y
+                            divide-[#D9D9D9]
+                            border-b
+                            border-[#D9D9D9]
                         "
-                        style={{
-                            flex: "2 1 220px",
-                        }}
                     >
-                        {fleetLoading ? (
-                            <p className="py-4 text-[16px] text-[#555555]">
-                                Loading ship details...
-                            </p>
+                        {previewShips.map((ship) => (
+                            <div
+                                key={ship.ship_id}
+                                className="
+                                    flex
+                                    items-start
+                                    justify-between
+                                    gap-4
+                                    py-2.5
+                                "
+                            >
 
-                        ) : !ships ? (
+                                {/* Ship Name */}
 
-                            <p className="py-4 text-[16px] text-[#555555]">
-                                Ship details are currently unavailable.
-                            </p>
+                                <p
+                                    className="
+                                        flex-1
+                                        min-w-0
+                                        text-[15px]
+                                        font-medium
+                                        text-black
+                                        leading-[1.5]
+                                        break-words
+                                    "
+                                >
+                                    {ship.ship_name}
+                                </p>
 
-                        ) : affectedShips.length === 0 ? (
+                                {/* Ship Details */}
 
-                            <p className="py-4 text-[16px] text-[#555555]">
-                                No matching ship details were returned.
-                            </p>
+                                <span
+                                    className="
+                                        shrink-0
+                                        text-[14px]
+                                        font-normal
+                                        text-black
+                                        text-right
+                                        whitespace-nowrap
+                                        leading-[1.5]
+                                    "
+                                >
+                                    {type === "inactive"
 
-                        ) : (
+                                        ? `Last seen ${formatDate(
+                                            ship.last_training_activity_at
+                                        )}`
 
-                            <div className="divide-y divide-[#D9D9D9]">
-                                {affectedShips.map((ship) => (
-                                    <div
-                                        key={ship.ship_id}
-                                        className="
-                                            flex
-                                            items-center
-                                            justify-between
-                                            gap-3
-                                            py-3
-                                            border-b
-                                            last:border-b-0
-                                            border-[#D9D9D9]
-                                        "
-                                    >
-                                        <span
-                                            className="
-                                                min-w-0
-                                                text-[16px]
-                                                font-medium
-                                                text-black
-                                                break-words
-                                            "
-                                        >
-                                            {ship.ship_name}
-                                        </span>
-
-                                        <span
-                                            className="
-                                                shrink-0
-                                                text-[15px]
-                                                text-[#555555]
-                                                text-right
-                                            "
-                                        >
-                                            {type === "inactive"
-                                                ? `Last seen ${formatDate(
-                                                    ship.last_training_activity_at
-                                                )}`
-                                                : `${formatNumber(
-                                                    ship.training_completed
-                                                )} of ${formatNumber(
-                                                    ship.training_assigned
-                                                )}`}
-                                        </span>
-                                    </div>
-                                ))}
+                                        : `${formatNumber(
+                                            ship.training_completed
+                                        )} of ${formatNumber(
+                                            ship.overdue_assignments
+                                        )}`}
+                                </span>
                             </div>
-                        )}
+                        ))}
                     </div>
-                </div>
+                )}
             </section>
         );
     };
@@ -848,9 +1058,9 @@ export default function OperationalAlerts({
     return (
         <section className="w-full min-w-0 space-y-4">
 
-            {/* ============================================= */}
-            {/* FILTER BUTTONS                                */}
-            {/* ============================================= */}
+            {/* =================================================
+                FILTER BUTTONS
+            ================================================= */}
 
             <div className="flex flex-wrap items-center gap-2">
                 {filters.map((filter) => (
@@ -880,17 +1090,19 @@ export default function OperationalAlerts({
                             transition-colors
 
                             ${activeFilter === filter.key
+
                                 ? `
-                                        bg-[#E5EFED]
-                                        text-[#143D42]
-                                        border-[#A9BFBA]
-                                    `
+                                    bg-[#E5EFED]
+                                    text-[#143D42]
+                                    border-[#A9BFBA]
+                                `
+
                                 : `
-                                        bg-white
-                                        text-black
-                                        border-[#D9D9D9]
-                                        hover:bg-[#E5F3FC]
-                                    `
+                                    bg-white
+                                    text-black
+                                    border-[#D9D9D9]
+                                    hover:bg-[#E5F3FC]
+                                `
                             }
                         `}
                     >
@@ -905,9 +1117,9 @@ export default function OperationalAlerts({
                 ))}
             </div>
 
-            {/* ============================================= */}
-            {/* STATUS MESSAGE                                */}
-            {/* ============================================= */}
+            {/* =================================================
+                STATUS MESSAGE
+            ================================================= */}
 
             {notice && (
                 <div
@@ -942,9 +1154,9 @@ export default function OperationalAlerts({
                 </div>
             )}
 
-            {/* ============================================= */}
-            {/* LOADING STATE                                 */}
-            {/* ============================================= */}
+            {/* =================================================
+                LOADING STATE
+            ================================================= */}
 
             {loading && (
                 <div className="space-y-3 animate-pulse">
@@ -956,15 +1168,15 @@ export default function OperationalAlerts({
                 </div>
             )}
 
-            {/* ============================================= */}
-            {/* ERROR STATE                                   */}
-            {/* ============================================= */}
+            {/* =================================================
+                ERROR STATE
+            ================================================= */}
 
             {!loading &&
                 (
                     alertsError ||
                     (
-                        showCriticalIncidents &&
+                        requiresIncidentData &&
                         incidentError
                     )
                 ) && (
@@ -978,7 +1190,7 @@ export default function OperationalAlerts({
                             text-[#8B2525]
                         "
                     >
-                        {showCriticalIncidents &&
+                        {requiresIncidentData &&
                             incidentError && (
                                 <p>{incidentError}</p>
                             )}
@@ -1006,303 +1218,252 @@ export default function OperationalAlerts({
                     </div>
                 )}
 
-            {/* ============================================= */}
-            {/* CRITICAL INCIDENTS                            */}
-            {/* EVERYTHING AND EXCEPTIONS                     */}
-            {/* ============================================= */}
+            {/* =================================================
+                EVERYTHING FILTER
+                CRITICAL INCIDENTS WITHOUT TRAINING
+            ================================================= */}
 
             {!loading &&
                 showCriticalIncidents &&
                 hasCriticalIncidents &&
                 incidentData && (
                     <div className={`${CARD_CLASS} p-5`}>
-                        <div
+
+                        {/* Critical Incident Heading */}
+
+                        <h2
                             className="
-                                flex flex-wrap
-                                items-start
-                                gap-6
+                                text-[22px]
+                                font-semibold
+                                text-black
+                                leading-[1.35]
                             "
                         >
-                            {/* Left - Summary */}
+                            {formatNumber(
+                                incidentData.total_count
+                            )}{" "}
 
-                            <div
-                                className="min-w-0"
-                                style={{
-                                    flex: "3 1 280px",
-                                }}
+                            {incidentData.total_count === 1
+
+                                ? "critical incident still open"
+
+                                : "critical incidents still open"}
+
+                            <span className="block">
+                                with no training requested
+                            </span>
+                        </h2>
+
+                        {/* Oldest Incident Date */}
+
+                        <p
+                            className="
+                                mt-3
+                                text-[16px]
+                                text-black
+                                leading-relaxed
+                            "
+                        >
+                            {incidentData.oldest_incident_at
+
+                                ? `The oldest has been open since ${formatDate(
+                                    incidentData.oldest_incident_at
+                                )}.`
+
+                                : "Oldest incident date unavailable."}
+                        </p>
+
+                        {/* Action Buttons */}
+
+                        <div
+                            className="
+                                mt-4
+                                flex
+                                flex-wrap
+                                items-center
+                                gap-2
+                            "
+                        >
+                            <button
+                                type="button"
+                                disabled={
+                                    requesting ||
+                                    incidents.length === 0
+                                }
+                                onClick={openTrainingModal}
+                                className={PRIMARY_BUTTON_CLASS}
                             >
-                                <h2
-                                    className="
-                                        text-[22px]
-                                        font-semibold
-                                        text-black
-                                        leading-[1.35]
-                                    "
-                                >
-                                    {formatNumber(
-                                        incidentData.total_count
-                                    )}{" "}
+                                Request training for all
+                            </button>
 
-                                    {incidentData.total_count === 1
-                                        ? "critical incident still open"
-                                        : "critical incidents still open"}
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    navigate("/incidents")
+                                }
+                                className={SECONDARY_BUTTON_CLASS}
+                            >
+                                Open incidents
+                            </button>
+                        </div>
 
-                                    {" with no training requested"}
-                                </h2>
+                        {/* Latest Three Critical Incidents */}
 
-                                <p
-                                    className="
-                                        mt-3
-                                        text-[16px]
-                                        text-[#555555]
-                                        leading-relaxed
-                                    "
-                                >
-                                    {incidentData.oldest_incident_at
-                                        ? `The oldest has been open since ${formatDate(
-                                            incidentData.oldest_incident_at
-                                        )}.`
-                                        : "Oldest incident date unavailable."}
-                                </p>
-
+                        <div
+                            className="
+                                mt-5
+                                w-full
+                                min-w-0
+                                divide-y
+                                divide-[#D9D9D9]
+                                border-b
+                                border-[#D9D9D9]
+                            "
+                        >
+                            {previewIncidents.map((incident) => (
                                 <div
+                                    key={incident.incident_id}
                                     className="
-                                        mt-4
-                                        flex flex-wrap
-                                        items-center
-                                        gap-2
+                                        flex
+                                        items-start
+                                        justify-between
+                                        gap-4
+                                        py-2.5
                                     "
                                 >
-                                    <button
-                                        type="button"
-                                        disabled={
-                                            requesting ||
-                                            incidents.length === 0
-                                        }
-                                        onClick={openTrainingModal}
-                                        className={PRIMARY_BUTTON_CLASS}
-                                    >
-                                        Request training for all
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            navigate("/incidents")
-                                        }
-                                        className={SECONDARY_BUTTON_CLASS}
-                                    >
-                                        Open incidents
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Right - Incident List */}
-
-                            <div
-                                className="
-                                    min-w-0
-                                    max-h-[260px]
-                                    overflow-y-auto
-                                    pr-3
-                                    divide-y divide-[#D9D9D9]
-                                "
-                                style={{
-                                    flex: "2 1 220px",
-                                }}
-                            >
-                                {incidents.map((incident) => (
-                                    <div
-                                        key={incident.incident_id}
+                                    <p
                                         className="
-                                            flex
-                                            items-start
-                                            justify-between
-                                            gap-3
-                                            py-3
-                                            first:pt-0
+                                            flex-1
+                                            min-w-0
+                                            text-[15px]
+                                            font-medium
+                                            text-black
+                                            leading-[1.5]
+                                            break-words
                                         "
                                     >
-                                        <div className="min-w-0">
-                                            <p
-                                                className="
-                                                    text-[16px]
-                                                    font-medium
-                                                    text-black
-                                                    leading-[1.5]
-                                                    break-words
-                                                "
-                                            >
-                                                {incident.title}
-                                            </p>
+                                        {incident.title}
+                                    </p>
 
-                                            {/* {(incident.ship_name ||
-                                                incident.company_name) && (
-                                                    <p
-                                                        className="
-                                                            mt-1
-                                                            text-[14px]
-                                                            text-[#555555]
-                                                        "
-                                                    >
-                                                        {[
-                                                            incident.ship_name,
-                                                            incident.company_name,
-                                                        ]
-                                                            .filter(Boolean)
-                                                            .join(" · ")}
-                                                    </p>
-                                                )} */}
-                                        </div>
-
-                                        <span
-                                            className="
-                                                shrink-0
-                                                text-[15px]
-                                                text-[#555555]
-                                                text-right
-                                            "
-                                        >
-                                            {formatDate(
-                                                incident.occurred_at ??
-                                                incident.created_at
-                                            )}
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
+                                    <span
+                                        className="
+                                            shrink-0
+                                            text-[14px]
+                                            font-normal
+                                            text-black
+                                            text-right
+                                            whitespace-nowrap
+                                            leading-[1.5]
+                                        "
+                                    >
+                                        {formatDate(
+                                            incident.occurred_at ??
+                                            incident.created_at
+                                        )}
+                                    </span>
+                                </div>
+                            ))}
                         </div>
                     </div>
                 )}
 
-            {/* ============================================= */}
-            {/* GENERAL ALERTS                                */}
-            {/* EVERYTHING AND EXCEPTIONS                     */}
-            {/* ============================================= */}
+            {/* =================================================
+                EXCEPTIONS FILTER
+                DEDICATED SUMMARY CARD
+            ================================================= */}
+
+            {!loading &&
+                showExceptionsCard &&
+                alertsData &&
+                incidentData && (
+                    exceptionsCount > 0
+
+                        ? renderExceptionsCard()
+
+                        : renderEmptyState(
+                            "No operational exceptions require attention."
+                        )
+                )}
+
+            {/* =================================================
+                GENERAL ALERTS
+                EVERYTHING AND EXCEPTIONS
+            ================================================= */}
 
             {!loading &&
                 showGeneralAlerts &&
-                alertsData && (
+                alertsData &&
+                visibleGeneralAlerts.length > 0 && (
                     <div
                         className={`
                             ${CARD_CLASS}
-                            divide-y divide-[#D9D9D9]
+                            divide-y
+                            divide-[#D9D9D9]
                         `}
                     >
                         {visibleGeneralAlerts.map(
                             renderAlertRow
                         )}
-
-                        {/* No active general alerts */}
-
-                        {visibleGeneralAlerts.length === 0 && (
-                            <div className="px-5 py-6">
-                                <p className="text-[16px] text-[#555555]">
-                                    No active general alerts in this category.
-                                </p>
-                            </div>
-                        )}
-
-                        {/* Static Placeholder - Onboard without ship */}
-
-                        {!hasOnboardWithoutShipAlert && (
-                            <div
-                                className="
-                                    flex flex-col
-                                    sm:flex-row
-                                    sm:items-center
-                                    sm:justify-between
-                                    gap-4
-                                    px-5 py-4
-                                    bg-white
-                                    hover:bg-[#F4FAFC]
-                                    transition-colors
-                                "
-                            >
-                                <div className="flex-1 min-w-0">
-                                    <h3
-                                        className="
-                                            text-[17px]
-                                            font-semibold
-                                            text-black
-                                            leading-[1.5]
-                                        "
-                                    >
-                                        Seafarers marked onboard with no ship recorded
-                                    </h3>
-
-                                    <p
-                                        className="
-                                            mt-1
-                                            text-[16px]
-                                            text-[#555555]
-                                            leading-relaxed
-                                        "
-                                    >
-                                        Data not available yet.
-                                    </p>
-                                </div>
-
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        handleStaticAction(
-                                            "Ask companies to update"
-                                        )
-                                    }
-                                    className={`
-                                        ${SECONDARY_BUTTON_CLASS}
-                                        w-full sm:w-[220px]
-                                        shrink-0
-                                        whitespace-nowrap
-                                    `}
-                                >
-                                    Ask companies to update
-                                </button>
-                            </div>
-                        )}
                     </div>
                 )}
 
-            {/* ============================================= */}
-            {/* FAILED SYNCS FILTER                           */}
-            {/* ============================================= */}
+            {/* =================================================
+                EVERYTHING EMPTY STATE
+            ================================================= */}
+
+            {!loading &&
+                activeFilter === "everything" &&
+                alertsData &&
+                incidentData &&
+                everythingCount === 0 && (
+                    renderEmptyState(
+                        "No operational alerts require attention."
+                    )
+                )}
+
+            {/* =================================================
+                FAILED SYNCS FILTER
+            ================================================= */}
 
             {!loading &&
                 activeFilter === "failed_syncs" &&
                 alertsData && (
                     failedSyncsAlert
+
                         ? renderShipDetailCard(
                             failedSyncsAlert,
                             inactiveShips,
                             "inactive"
                         )
+
                         : renderEmptyState(
-                            "No ships with recorded training inactivity of over 45 days."
+                            `No ships with recorded training inactivity of over ${shipInactiveDays} days.`
                         )
                 )}
 
-            {/* ============================================= */}
-            {/* OVERDUE TRAINING FILTER                       */}
-            {/* ============================================= */}
+            {/* =================================================
+                OVERDUE TRAINING FILTER
+            ================================================= */}
 
             {!loading &&
                 activeFilter === "overdue_training" &&
                 alertsData && (
                     overdueTrainingAlert
+
                         ? renderShipDetailCard(
                             overdueTrainingAlert,
                             overdueShips,
                             "overdue"
                         )
+
                         : renderEmptyState(
-                            "No ships with assigned training and zero completions."
+                            `No ships with overdue training after the configured ${courseCompletionDays}-day completion period and zero completions.`
                         )
                 )}
 
-            {/* ============================================= */}
-            {/* BULK TRAINING REQUEST MODAL                   */}
-            {/* ============================================= */}
+            {/* =================================================
+                BULK TRAINING REQUEST MODAL
+            ================================================= */}
 
             <dialog
                 ref={dialogRef}
@@ -1327,8 +1488,6 @@ export default function OperationalAlerts({
                     backdrop:bg-black/40
                 "
             >
-                {/* Modal Title */}
-
                 <h2
                     id="bulk-training-title"
                     className="
@@ -1339,11 +1498,15 @@ export default function OperationalAlerts({
                     "
                 >
                     Request training for{" "}
+
                     {formatNumber(
                         selectedIncidents.length
                     )}{" "}
+
                     {selectedIncidents.length === 1
+
                         ? "critical incident?"
+
                         : "critical incidents?"}
                 </h2>
 
@@ -1359,7 +1522,7 @@ export default function OperationalAlerts({
                     for every eligible incident in the list.
                 </p>
 
-                {/* Selected Incidents */}
+                {/* All Selected Incidents */}
 
                 <div
                     className="
@@ -1387,6 +1550,7 @@ export default function OperationalAlerts({
                             <span className="ml-1.5 text-[#555555]">
                                 {[
                                     incident.ship_name,
+
                                     formatDate(
                                         incident.occurred_at ??
                                         incident.created_at
@@ -1399,7 +1563,7 @@ export default function OperationalAlerts({
                     ))}
                 </div>
 
-                {/* Error Message */}
+                {/* Request Error */}
 
                 {requestError && (
                     <p
@@ -1414,12 +1578,13 @@ export default function OperationalAlerts({
                     </p>
                 )}
 
-                {/* Modal Buttons */}
+                {/* Modal Action Buttons */}
 
                 <div
                     className="
                         mt-5
-                        flex flex-wrap
+                        flex
+                        flex-wrap
                         items-center
                         justify-end
                         gap-2
@@ -1444,7 +1609,9 @@ export default function OperationalAlerts({
                         className={PRIMARY_BUTTON_CLASS}
                     >
                         {requesting
+
                             ? "Requesting training..."
+
                             : "Request training"}
                     </button>
                 </div>

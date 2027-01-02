@@ -792,6 +792,10 @@ function CompetencyGaps({
 // MOST READY VESSELS
 // ============================================================
 
+// ============================================================
+// MOST READY VESSELS
+// ============================================================
+
 function MostReadyVessels({
     vessels,
     onViewAll,
@@ -835,7 +839,7 @@ function MostReadyVessels({
                         grid-cols-1
                         sm:grid-cols-2
                         xl:grid-cols-4
-                        gap-x-6
+                        gap-x-4
                         gap-y-4
                     "
                 >
@@ -851,7 +855,7 @@ function MostReadyVessels({
                                 key={vessel.ship_id}
                                 className="
                                     flex items-center
-                                    gap-3
+                                    gap-2.5
                                     min-w-0
                                 "
                             >
@@ -859,7 +863,7 @@ function MostReadyVessels({
 
                                 <div
                                     className="
-                                        w-10 h-10
+                                        w-9 h-9
                                         rounded-[4px]
                                         bg-[#E8EDEA]
                                         shrink-0
@@ -868,7 +872,7 @@ function MostReadyVessels({
                                     "
                                 >
                                     <Ship
-                                        size={19}
+                                        size={17}
                                         strokeWidth={1.8}
                                         className="text-[#205C58]"
                                     />
@@ -878,11 +882,12 @@ function MostReadyVessels({
 
                                 <div className="min-w-0 flex-1">
                                     <h4
+                                        title={vessel.ship_name}
                                         className="
-                                            text-[18px]
+                                            text-[16px]
                                             font-medium
                                             text-black
-                                            leading-[1.5]
+                                            leading-[1.4]
                                             break-words
                                         "
                                     >
@@ -891,7 +896,7 @@ function MostReadyVessels({
 
                                     <p
                                         className="
-                                            text-[16px]
+                                            text-[14px]
                                             font-normal
                                             text-black
                                             leading-[1.4]
@@ -906,7 +911,7 @@ function MostReadyVessels({
 
                                     <p
                                         className="
-                                            text-[16px]
+                                            text-[14px]
                                             font-normal
                                             text-black
                                             leading-[1.4]
@@ -926,14 +931,15 @@ function MostReadyVessels({
                                         inline-flex
                                         items-center
                                         justify-center
-                                        min-w-[46px]
+                                        min-w-[42px]
                                         shrink-0
                                         rounded-[3px]
                                         px-2 py-0.5
-                                        text-[16px]
+                                        text-[14px]
                                         font-medium
-                                        leading-[1.5]
+                                        leading-[1.4]
                                         tabular-nums
+                                        whitespace-nowrap
                                         ${style.background}
                                         ${style.text}
                                     `}

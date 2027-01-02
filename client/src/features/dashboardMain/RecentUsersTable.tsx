@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { getRecentUsers } from "./api";
-import type { RecentUser } from "./api";
+
+import type {
+    RecentUser,
+    RecentUsersSummary,
+} from "./api";
 
 // =====================================================
 // FORMAT DATE
@@ -31,6 +35,193 @@ const formatDate = (value: string | null): string => {
 };
 
 // =====================================================
+// FORMAT NUMBER
+// =====================================================
+
+const formatNumber = (value: number): string => {
+    return Number(value).toLocaleString("en-IN");
+};
+
+// =====================================================
+// FORMAT SUMMARY DATE
+// =====================================================
+
+const formatSummaryDate = (
+    value: string | null
+): string | null => {
+    if (!value) return null;
+
+    const date = new Date(`${value}T00:00:00`);
+
+    if (Number.isNaN(date.getTime())) {
+        return null;
+    }
+
+    return date.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+    });
+};
+
+// =====================================================
+// FORMAT SINGULAR AND PLURAL COUNTS
+// =====================================================
+
+const formatCount = (
+    count: number,
+    singular: string,
+    plural: string
+): string => {
+    return `${formatNumber(count)} ${
+        count === 1 ? singular : plural
+    }`;
+};
+
+// =====================================================
+// BUILD DYNAMIC SUMMARY MESSAGE
+// =====================================================
+
+const buildSummaryMessage = (
+    summary: RecentUsersSummary
+): string => {
+    const {
+        totalUsers,
+        totalCompanies,
+        totalShips,
+        companyName,
+        registrationDate,
+        allCrew,
+        usersWithoutCompany,
+        usersWithoutShip,
+    } = summary;
+
+    // No users registered
+
+    if (totalUsers === 0) {
+        return "No new users were registered in the last 7 days.";
+    }
+
+    const formattedUsers = formatNumber(totalUsers);
+
+    const formattedDate =
+        formatSummaryDate(registrationDate);
+
+    const registrationPeriod = formattedDate
+        ? `on ${formattedDate}`
+        : "in the last 7 days";
+
+    let message = "";
+
+    // =================================================
+    // SINGLE COMPANY
+    // =================================================
+
+    if (companyName && usersWithoutCompany === 0) {
+
+        // Single user
+
+        if (totalUsers === 1) {
+            message = allCrew
+                ? `1 ${companyName} crew member registered ${registrationPeriod}`
+                : `1 user from ${companyName} registered ${registrationPeriod}`;
+        }
+
+        // Multiple users registered on the same date
+
+        else if (formattedDate) {
+            message = allCrew
+                ? `The ${formattedUsers} added on ${formattedDate} are all ${companyName} crew`
+                : `The ${formattedUsers} users added on ${formattedDate} all belong to ${companyName}`;
+        }
+
+        // Multiple users registered on different dates
+
+        else {
+            message = allCrew
+                ? `${formattedUsers} ${companyName} crew members registered in the last 7 days`
+                : `${formattedUsers} users from ${companyName} registered in the last 7 days`;
+        }
+
+        // Ship information
+
+        if (totalShips > 0) {
+            const shipCount = formatCount(
+                totalShips,
+                "ship",
+                "ships"
+            );
+
+            message += formattedDate
+                ? `, on ${shipCount}`
+                : `, across ${shipCount}`;
+        }
+    }
+
+    // =================================================
+    // MULTIPLE COMPANIES
+    // =================================================
+
+    else {
+        message = `${formatCount(
+            totalUsers,
+            "user",
+            "users"
+        )} registered ${registrationPeriod}`;
+
+        const information: string[] = [];
+
+        if (totalCompanies > 0) {
+            information.push(
+                formatCount(
+                    totalCompanies,
+                    "company",
+                    "companies"
+                )
+            );
+        }
+
+        if (totalShips > 0) {
+            information.push(
+                formatCount(
+                    totalShips,
+                    "ship",
+                    "ships"
+                )
+            );
+        }
+
+        if (information.length > 0) {
+            message += ` across ${information.join(" and ")}`;
+        }
+    }
+
+    message += ".";
+
+    // Missing company information
+
+    if (usersWithoutCompany > 0) {
+        message += ` Company information is missing for ${formatCount(
+            usersWithoutCompany,
+            "user",
+            "users"
+        )}.`;
+    }
+
+    // Missing ship information
+
+    if (usersWithoutShip > 0) {
+        message += ` Ship information is missing for ${formatCount(
+            usersWithoutShip,
+            "user",
+            "users"
+        )}.`;
+    }
+
+    return message;
+};
+
+// =====================================================
 // COMPONENT
 // =====================================================
 
@@ -42,6 +233,9 @@ const RecentUsersTable = () => {
 
     const [totalNewUsers, setTotalNewUsers] =
         useState(0);
+
+    const [summary, setSummary] =
+        useState<RecentUsersSummary | null>(null);
 
     const [loading, setLoading] =
         useState(true);
@@ -74,6 +268,11 @@ const RecentUsersTable = () => {
                         0
                     )
                 );
+
+                // Store summary for all recently added users
+
+                setSummary(response.summary);
+
             } catch (err) {
                 console.error(
                     "Failed to fetch recent users:",
@@ -85,6 +284,7 @@ const RecentUsersTable = () => {
                         "Unable to load recently added users."
                     );
                 }
+
             } finally {
                 if (active) {
                     setLoading(false);
@@ -97,6 +297,7 @@ const RecentUsersTable = () => {
         return () => {
             active = false;
         };
+
     }, []);
 
     // =================================================
@@ -112,6 +313,20 @@ const RecentUsersTable = () => {
     };
 
     // =================================================
+    // DYNAMIC SUMMARY MESSAGE
+    // =================================================
+
+    const summaryMessage = summary
+        ? buildSummaryMessage(summary)
+        : "Users registered in the last 7 days.";
+
+    const subscriptionLinkLabel =
+        summary?.companyName &&
+        summary.totalUsers > 0
+            ? "Check the subscription"
+            : "Check subscriptions";
+
+    // =================================================
     // UI
     // =================================================
 
@@ -125,7 +340,7 @@ const RecentUsersTable = () => {
                 border border-[#D9D9D9]
                 overflow-hidden
                 text-black
-        [&_*]:!text-black
+                [&_*]:!text-black
             "
         >
             {/* Header */}
@@ -214,20 +429,37 @@ const RecentUsersTable = () => {
                     </button>
                 </div>
 
-                {/* Section Description */}
+                {/* ===================================== */}
+                {/* DYNAMIC SECTION DESCRIPTION           */}
+                {/* ===================================== */}
 
                 <p
+                    aria-live="polite"
                     className="
                         mt-2
                         text-[15px]
                         font-normal
-                        text-[#555555]
+                        text-black
                         leading-[1.7]
                         tracking-[0.2px]
-                        max-w-[62ch]
                     "
                 >
-                    Users registered in the last 7 days.
+                    {summaryMessage}
+
+                    {" "}
+
+                    <Link
+                        to="/subscription-management"
+                        className="
+                            font-medium
+                            text-black
+                            underline
+                            underline-offset-4
+                            cursor-pointer
+                        "
+                    >
+                        {subscriptionLinkLabel}
+                    </Link>
                 </p>
             </div>
 
