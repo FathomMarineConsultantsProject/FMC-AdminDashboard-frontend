@@ -417,6 +417,8 @@ const RecentUserActivity = ({ roleId }: Props) => {
                 border border-[#D9D9D9]
                 bg-white
                 overflow-hidden
+                text-black
+        [&_*]:!text-black
             "
         >
             {/* =========================================

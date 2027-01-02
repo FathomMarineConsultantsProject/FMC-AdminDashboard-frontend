@@ -124,6 +124,8 @@ const RecentUsersTable = () => {
                 rounded-[6px]
                 border border-[#D9D9D9]
                 overflow-hidden
+                text-black
+        [&_*]:!text-black
             "
         >
             {/* Header */}

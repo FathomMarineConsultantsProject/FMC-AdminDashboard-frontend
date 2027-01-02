@@ -280,7 +280,7 @@ export default function DashboardKPIs({
             aria-label="Dashboard KPIs"
             className="
                 w-full min-w-0
-                bg-[#F4FAFC]
+                bg-white
                 rounded-[6px]
                 border border-[#D5DDE1]
                 text-black

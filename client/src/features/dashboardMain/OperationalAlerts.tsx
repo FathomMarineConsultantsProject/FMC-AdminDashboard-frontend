@@ -1136,7 +1136,7 @@ export default function OperationalAlerts({
                                                 {incident.title}
                                             </p>
 
-                                            {(incident.ship_name ||
+                                            {/* {(incident.ship_name ||
                                                 incident.company_name) && (
                                                     <p
                                                         className="
@@ -1152,7 +1152,7 @@ export default function OperationalAlerts({
                                                             .filter(Boolean)
                                                             .join(" · ")}
                                                     </p>
-                                                )}
+                                                )} */}
                                         </div>
 
                                         <span

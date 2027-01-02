@@ -614,6 +614,7 @@ export default function Dashboard() {
                             min-w-0
                             flex flex-col
                             gap-4
+                            lg:mt-[57px]
                         "
                         style={{
                             flex: "1 1 344px",
