@@ -1,16 +1,6 @@
-import {
-    useEffect,
-    useState,
-    type ReactNode,
-} from "react";
-
+import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-
-import {
-    Ship,
-    ArrowRight,
-    RefreshCw,
-} from "lucide-react";
+import { Ship, ArrowRight, RefreshCw } from "lucide-react";
 
 import {
     getFleetInNumbers,
@@ -27,26 +17,16 @@ import {
 // FORMATTING UTILITIES
 // ============================================================
 
-const formatNumber = (
-    value?: number | null
-): string => {
-    if (
-        value == null ||
-        !Number.isFinite(Number(value))
-    ) {
+const formatNumber = (value?: number | null): string => {
+    if (value == null || !Number.isFinite(Number(value))) {
         return "—";
     }
 
     return new Intl.NumberFormat("en-IN").format(value);
 };
 
-const formatPercentage = (
-    value?: number | null
-): string => {
-    if (
-        value == null ||
-        !Number.isFinite(Number(value))
-    ) {
+const formatPercentage = (value?: number | null): string => {
+    if (value == null || !Number.isFinite(Number(value))) {
         return "—";
     }
 
@@ -55,19 +35,14 @@ const formatPercentage = (
     })}%`;
 };
 
-const clampPercentage = (
-    value?: number | null
-): number => {
+const clampPercentage = (value?: number | null): number => {
     const number = Number(value);
 
     if (!Number.isFinite(number)) {
         return 0;
     }
 
-    return Math.min(
-        100,
-        Math.max(0, number)
-    );
+    return Math.min(100, Math.max(0, number));
 };
 
 // ============================================================
@@ -92,7 +67,7 @@ const LINK_CLASS = `
     inline-flex
     items-center
     gap-1.5
-    text-[16px]
+    text-[18px]
     font-medium
     text-[#205C58]
     shrink-0
@@ -234,7 +209,7 @@ function SectionHeader({
             >
                 <h3
                     className="
-                        text-[22px]
+                        text-[24px]
                         font-semibold
                         text-black
                         leading-[1.4]
@@ -251,9 +226,9 @@ function SectionHeader({
                 <p
                     className="
                         mt-1
-                        text-[16px]
+                        text-[18px]
                         font-normal
-                        text-[#555555]
+                        text-black
                         leading-[1.5]
                         tracking-[0.2px]
                     "
@@ -278,8 +253,7 @@ function ProgressBar({
     color?: string;
     label?: string;
 }) {
-    const percentage =
-        clampPercentage(value);
+    const percentage = clampPercentage(value);
 
     return (
         <div
@@ -383,9 +357,9 @@ function FullyReadyCard({
                 >
                     <span
                         className="
-                            text-[20px]
+                            text-[22px]
                             font-semibold
-                            text-[#17292B]
+                            text-black
                             tabular-nums
                         "
                     >
@@ -401,9 +375,9 @@ function FullyReadyCard({
             <div className="min-w-0">
                 <h3
                     className="
-                        text-[17px]
+                        text-[19px]
                         font-medium
-                        text-[#3E4F50]
+                        text-black
                         leading-[1.5]
                     "
                 >
@@ -413,33 +387,28 @@ function FullyReadyCard({
                 <p
                     className="
                         mt-0.5
-                        text-[20px]
+                        text-[22px]
                         font-semibold
-                        text-[#17292B]
+                        text-black
                         leading-[1.4]
                         tabular-nums
                     "
                 >
                     {formatNumber(data.fully_ready)}
-
                     {" of "}
-
                     {formatNumber(data.total_seafarers)}
                 </p>
 
                 <p
                     className="
                         mt-0.5
-                        text-[15px]
+                        text-[17px]
                         font-medium
-                        text-[#7A4F00]
+                        text-black
                         leading-[1.5]
                     "
                 >
-                    {formatNumber(
-                        data.conditionally_ready
-                    )}
-
+                    {formatNumber(data.conditionally_ready)}
                     {" conditionally ready"}
                 </p>
             </div>
@@ -470,9 +439,9 @@ function TrainingCompletionCard({
             <div>
                 <h3
                     className="
-                        text-[17px]
+                        text-[19px]
                         font-medium
-                        text-[#3E4F50]
+                        text-black
                         leading-[1.5]
                     "
                 >
@@ -482,7 +451,7 @@ function TrainingCompletionCard({
                 <p
                     className="
                         mt-1
-                        text-[30px]
+                        text-[32px]
                         font-semibold
                         text-[#765800]
                         leading-[1.3]
@@ -499,18 +468,15 @@ function TrainingCompletionCard({
 
             <p
                 className="
-                    text-[15px]
+                    text-[17px]
                     font-normal
-                    text-[#3E4F50]
+                    text-black
                     leading-[1.5]
                 "
             >
                 {formatNumber(data.total_completed)}
-
                 {" of "}
-
                 {formatNumber(data.total_assigned)}
-
                 {" assigned courses completed"}
             </p>
         </div>
@@ -541,9 +507,9 @@ function ActiveLearnersCard({
             <div>
                 <h3
                     className="
-                        text-[17px]
+                        text-[19px]
                         font-medium
-                        text-[#3E4F50]
+                        text-black
                         leading-[1.5]
                     "
                 >
@@ -561,28 +527,24 @@ function ActiveLearnersCard({
                 >
                     <span
                         className="
-                            text-[30px]
+                            text-[32px]
                             font-semibold
                             text-[#655174]
                             leading-[1.3]
                             tabular-nums
                         "
                     >
-                        {formatNumber(
-                            data.active_learners
-                        )}
+                        {formatNumber(data.active_learners)}
                     </span>
 
                     <span
                         className="
-                            text-[16px]
+                            text-[18px]
                             font-medium
-                            text-[#3E4F50]
+                            text-black
                         "
                     >
-                        of {formatNumber(
-                            data.total_seafarers
-                        )}
+                        of {formatNumber(data.total_seafarers)}
                     </span>
                 </div>
             </div>
@@ -591,18 +553,15 @@ function ActiveLearnersCard({
 
             <p
                 className="
-                    text-[15px]
+                    text-[17px]
                     font-normal
-                    text-[#3E4F50]
+                    text-black
                     leading-[1.5]
                 "
             >
                 {formatNumber(data.total_courses)}
-
                 {" courses · "}
-
                 {formatNumber(data.total_assessments)}
-
                 {" assessments"}
             </p>
         </div>
@@ -638,14 +597,13 @@ function TrainingCompletionByShip({
                         className={LINK_CLASS}
                     >
                         Full report
-
                         <ArrowRight size={14} />
                     </button>
                 }
             />
 
             {sortedShips.length === 0 ? (
-                <p className="py-5 text-[16px] text-[#555555]">
+                <p className="py-5 text-[18px] text-black">
                     No vessels available.
                 </p>
             ) : (
@@ -689,7 +647,7 @@ function TrainingCompletionByShip({
                                 <span
                                     className="
                                         min-w-0
-                                        text-[16px]
+                                        text-[18px]
                                         font-medium
                                         text-black
                                         leading-[20px]
@@ -711,7 +669,7 @@ function TrainingCompletionByShip({
 
                                 <span
                                     className="
-                                        text-[16px]
+                                        text-[18px]
                                         font-medium
                                         text-right
                                         text-black
@@ -755,14 +713,13 @@ function CompetencyGaps({
                         className={LINK_CLASS}
                     >
                         Open matrix
-
                         <ArrowRight size={14} />
                     </button>
                 }
             />
 
             {gaps.length === 0 ? (
-                <p className="py-5 text-[16px] text-[#555555]">
+                <p className="py-5 text-[18px] text-black">
                     No competency data available.
                 </p>
             ) : (
@@ -775,10 +732,9 @@ function CompetencyGaps({
                     "
                 >
                     {gaps.map((domain) => {
-                        const style =
-                            getCompetencyStyle(
-                                clampPercentage(domain.score)
-                            );
+                        const style = getCompetencyStyle(
+                            clampPercentage(domain.score)
+                        );
 
                         return (
                             <div
@@ -797,18 +753,16 @@ function CompetencyGaps({
                                 {/* Domain Label */}
 
                                 <p
-                                    className={`
-                                        text-[14px]
+                                    className="
+                                        text-[16px]
                                         font-medium
+                                        text-black
                                         leading-[1.5]
                                         tracking-[0.1px]
                                         break-words
-                                        ${style.text}
-                                    `}
+                                    "
                                 >
-                                    {formatDomainName(
-                                        domain.domain
-                                    )}
+                                    {formatDomainName(domain.domain)}
                                 </p>
 
                                 {/* Competency Score */}
@@ -816,16 +770,14 @@ function CompetencyGaps({
                                 <p
                                     className={`
                                         mt-0.5
-                                        text-[26px]
+                                        text-[28px]
                                         font-medium
                                         leading-[1.3]
                                         tabular-nums
                                         ${style.text}
                                     `}
                                 >
-                                    {formatPercentage(
-                                        domain.score
-                                    )}
+                                    {formatPercentage(domain.score)}
                                 </p>
                             </div>
                         );
@@ -873,7 +825,7 @@ function MostReadyVessels({
             />
 
             {topVessels.length === 0 ? (
-                <p className="py-5 text-[16px] text-[#555555]">
+                <p className="py-5 text-[18px] text-black">
                     No vessels available.
                 </p>
             ) : (
@@ -888,12 +840,11 @@ function MostReadyVessels({
                     "
                 >
                     {topVessels.map((vessel) => {
-                        const style =
-                            getVesselReadinessStyle(
-                                clampPercentage(
-                                    vessel.readiness_percentage
-                                )
-                            );
+                        const style = getVesselReadinessStyle(
+                            clampPercentage(
+                                vessel.readiness_percentage
+                            )
+                        );
 
                         return (
                             <div
@@ -928,7 +879,7 @@ function MostReadyVessels({
                                 <div className="min-w-0 flex-1">
                                     <h4
                                         className="
-                                            text-[16px]
+                                            text-[18px]
                                             font-medium
                                             text-black
                                             leading-[1.5]
@@ -940,18 +891,14 @@ function MostReadyVessels({
 
                                     <p
                                         className="
-                                            text-[14px]
+                                            text-[16px]
                                             font-normal
-                                            text-[#555555]
+                                            text-black
                                             leading-[1.4]
                                         "
                                     >
-                                        {formatNumber(
-                                            vessel.total_crew
-                                        )}
-
+                                        {formatNumber(vessel.total_crew)}
                                         {" crew · "}
-
                                         {vessel.company_name || "—"}
                                     </p>
 
@@ -959,22 +906,15 @@ function MostReadyVessels({
 
                                     <p
                                         className="
-                                            text-[14px]
+                                            text-[16px]
                                             font-normal
-                                            text-[#555555]
+                                            text-black
                                             leading-[1.4]
                                         "
                                     >
-                                        {formatNumber(
-                                            vessel.assessed_crew
-                                        )}
-
+                                        {formatNumber(vessel.assessed_crew)}
                                         {" of "}
-
-                                        {formatNumber(
-                                            vessel.total_crew
-                                        )}
-
+                                        {formatNumber(vessel.total_crew)}
                                         {" assessed"}
                                     </p>
                                 </div>
@@ -990,7 +930,7 @@ function MostReadyVessels({
                                         shrink-0
                                         rounded-[3px]
                                         px-2 py-0.5
-                                        text-[14px]
+                                        text-[16px]
                                         font-medium
                                         leading-[1.5]
                                         tabular-nums
@@ -1046,10 +986,9 @@ export default function FleetInNumbers({
                 setLoading(true);
                 setError(null);
 
-                const response =
-                    await getFleetInNumbers(
-                        controller.signal
-                    );
+                const response = await getFleetInNumbers(
+                    controller.signal
+                );
 
                 if (!controller.signal.aborted) {
                     setData(response);
@@ -1083,9 +1022,7 @@ export default function FleetInNumbers({
     // ========================================================
 
     const refresh = () => {
-        setRefreshKey(
-            (previous) => previous + 1
-        );
+        setRefreshKey((previous) => previous + 1);
     };
 
     // ========================================================
@@ -1099,7 +1036,7 @@ export default function FleetInNumbers({
 
             <h2
                 className="
-                    text-[26px]
+                    text-[28px]
                     font-semibold
                     text-black
                     leading-[1.4]
@@ -1130,29 +1067,11 @@ export default function FleetInNumbers({
                                 space-y-4
                             `}
                         >
-                            <div
-                                className="
-                                    w-2/3 h-4
-                                    rounded
-                                    bg-gray-200
-                                "
-                            />
+                            <div className="w-2/3 h-4 rounded bg-gray-200" />
 
-                            <div
-                                className="
-                                    w-1/3 h-8
-                                    rounded
-                                    bg-gray-200
-                                "
-                            />
+                            <div className="w-1/3 h-8 rounded bg-gray-200" />
 
-                            <div
-                                className="
-                                    w-full h-3
-                                    rounded
-                                    bg-gray-100
-                                "
-                            />
+                            <div className="w-full h-3 rounded bg-gray-100" />
                         </div>
                     ))}
                 </div>
@@ -1171,7 +1090,7 @@ export default function FleetInNumbers({
                         flex items-center
                         justify-between
                         gap-3
-                        text-[16px]
+                        text-[18px]
                         text-[#8B2525]
                     `}
                 >
@@ -1190,7 +1109,6 @@ export default function FleetInNumbers({
                         "
                     >
                         <RefreshCw size={14} />
-
                         Retry
                     </button>
                 </div>
@@ -1216,21 +1134,15 @@ export default function FleetInNumbers({
                         }}
                     >
                         <FullyReadyCard
-                            data={
-                                data.kpis.fully_ready_seafarers
-                            }
+                            data={data.kpis.fully_ready_seafarers}
                         />
 
                         <TrainingCompletionCard
-                            data={
-                                data.kpis.training_completion
-                            }
+                            data={data.kpis.training_completion}
                         />
 
                         <ActiveLearnersCard
-                            data={
-                                data.kpis.active_learners
-                            }
+                            data={data.kpis.active_learners}
                         />
                     </div>
 
@@ -1249,30 +1161,17 @@ export default function FleetInNumbers({
                                 "repeat(auto-fit, minmax(min(420px, 100%), 1fr))",
                         }}
                     >
-                        {/* Training Completion by Ship */}
-
                         <TrainingCompletionByShip
-                            ships={
-                                data.training_completion_by_ship ??
-                                []
-                            }
+                            ships={data.training_completion_by_ship ?? []}
                             onViewReport={() =>
-                                navigate(
-                                    trainingAnalyticsPath
-                                )
+                                navigate(trainingAnalyticsPath)
                             }
                         />
 
-                        {/* Competency Gaps */}
-
                         <CompetencyGaps
-                            gaps={
-                                data.competency_gaps ?? []
-                            }
+                            gaps={data.competency_gaps ?? []}
                             onOpenMatrix={() =>
-                                navigate(
-                                    competencyMatrixPath
-                                )
+                                navigate(competencyMatrixPath)
                             }
                         />
                     </div>
@@ -1280,13 +1179,9 @@ export default function FleetInNumbers({
                     {/* ROW 3 - MOST READY VESSELS */}
 
                     <MostReadyVessels
-                        vessels={
-                            data.most_ready_vessels ?? []
-                        }
+                        vessels={data.most_ready_vessels ?? []}
                         onViewAll={() =>
-                            navigate(
-                                vesselReadinessPath
-                            )
+                            navigate(vesselReadinessPath)
                         }
                     />
                 </>

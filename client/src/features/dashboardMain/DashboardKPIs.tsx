@@ -414,7 +414,7 @@ export default function DashboardKPIs({
                                         className="
                                             min-w-0
                                             text-left
-                                            text-[16px]
+                                            text-[20px]
                                             font-medium
                                             leading-[1.4]
                                             text-black
@@ -427,7 +427,7 @@ export default function DashboardKPIs({
                                     <h3
                                         className="
                                             min-w-0
-                                            text-[18px]
+                                            text-[20px]
                                             font-medium
                                             leading-[1.4]
                                             text-black
@@ -472,7 +472,7 @@ export default function DashboardKPIs({
                             ) : (
                                 <p
                                     className={`
-                                        text-[28px]
+                                        text-[35px]
                                         font-bold
                                         leading-[1.2]
                                         tabular-nums
@@ -490,7 +490,7 @@ export default function DashboardKPIs({
 
                             <p
                                 className="
-                                    text-[15px]
+                                    text-[18px]
                                     font-normal
                                     leading-[1.4]
                                     text-black

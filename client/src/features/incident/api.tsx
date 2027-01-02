@@ -244,3 +244,42 @@ export const deleteIncident = async (
         throw error;
     }
 };
+
+
+export type IncidentTrainingDecision = "Approved" | "Declined";
+
+export interface UpdateIncidentTrainingRequestResponse {
+    success: boolean;
+    message: string;
+    data: {
+        id: number | string;
+        incident_id: string;
+        requested_by: number;
+        requested_by_name: string;
+        requested_by_username: string | null;
+        company_id: string | null;
+        role_id: number;
+        training_formats: string[];
+        status: IncidentTrainingDecision;
+        requested_at: string;
+        created_at: string;
+        updated_at: string;
+    };
+}
+
+export const updateIncidentTrainingRequestStatus = async (
+    requestId: number | string,
+    status: IncidentTrainingDecision
+): Promise<UpdateIncidentTrainingRequestResponse> => {
+    const response =
+        await api.patch<UpdateIncidentTrainingRequestResponse>(
+            `/api/incidents/training-requests/${encodeURIComponent(
+                String(requestId)
+            )}/status`,
+            {
+                status,
+            }
+        );
+
+    return response.data;
+};
